@@ -190,7 +190,9 @@ void sustainedProjectionFailure() {
     const auto retained = lp::encodeDeferred(queue.snapshot());
     worker_fault::Scope faults;
     queue.setCalculationPaused(false);
-    eventually([] { return worker_fault::failures.load() >= 2; });
+    // allocation() reserves an index before taking the clock reading. Wait for
+    // the release of the second timestamp itself, not the earlier counter.
+    eventually([] { return worker_fault::secondFailure.load(std::memory_order_acquire) != 0; });
     const auto interval = worker_fault::secondFailure.load() - worker_fault::firstFailure.load();
     check(interval >= std::chrono::duration_cast<std::chrono::nanoseconds>(95ms).count(),
           "worker retries allocation failure without the bounded cooldown");

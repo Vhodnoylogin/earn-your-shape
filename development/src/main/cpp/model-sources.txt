@@ -1,0 +1,9 @@
+config/Config.cpp
+model/Training.cpp
+model/Nutrition.cpp
+model/Projection.cpp
+model/Validation.hpp
+serialization/Record.hpp
+serialization/State.cpp
+include/living_physique/Core.hpp
+include/living_physique/Config.hpp

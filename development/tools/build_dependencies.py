@@ -66,7 +66,7 @@ def main() -> None:
         subprocess.run([cmake, "--build", str(build), "--target", "install",
                         "--parallel", str(args.jobs)], check=True)
     settings = dict(cmake=cmake, generator="Ninja", prefix=str(prefix), commonlib=str(sdk),
-                    projectionDir=str(inputs / "projection"), skeeHeader=str(header))
+                    skeeHeader=str(header))
     out = work / "build.local.json"
     out.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     print("Copy or merge these settings into the checkout's build.local.json:", out)
