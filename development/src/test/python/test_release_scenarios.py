@@ -1,4 +1,5 @@
 """Offline structure checks for the private SE scenarios. Never start a game here."""
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -6,6 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 try:
     import modes
+    import movement
     import photographs
 finally:
     del sys.path[0]
@@ -16,6 +18,18 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_actual_movement_uses_no_training_api(self):
+        steps = movement.scenario()["steps"]
+        self.assertNotIn("SubmitActivity", [s["args"].get("function") for s in steps])
+        controls = [s for s in steps if s["args"].get("request", {}).get("action") == "move"]
+        self.assertEqual(len(controls), 4)
+        for step in controls:
+            self.assertFalse(step.get("poll"))
+            self.assertEqual(step["args"]["operation"], "input.perform")
+            self.assertEqual(step["args"]["request"], dict(domain="se-gameplay", action="move",
+                                                          direction="forward", durationSeconds=.8))
+            self.assertIn(dict(path="inputReceipt.up.released", equals=True), step["assert"])
+
     def test_installed_mode_before_requests(self):
         for mode in range(3):
             doc = modes.scenario(mode)
@@ -47,6 +61,32 @@ class ReleaseScenarios(unittest.TestCase):
                 modes.scenario(2, invalid)
         with self.assertRaises(ValueError):
             modes.scenario(1, prompt)
+
+    def test_official_hunger_and_cost_use_distinct_units(self):
+        prompt = {"text": "dialogue", "choices": ["yes", "no"]}
+        steps = modes.scenario(2, prompt)["steps"]
+        settings = json.loads((Path(__file__).resolve().parents[2] / "main/resources/settings.json").read_bytes())
+        by_name = {s["name"]: s for s in steps}
+
+        def bounds(name):
+            limits = {k: v for s in by_name[name]["assert"] if s["path"] == "returned"
+                      for k, v in s.items() if k in ("min", "max")}
+            return limits["min"], limits["max"]
+
+        seconds = by_name["Submit swim under Survival"]["args"]["args"][1]
+        nutrition = settings["nutrition"]
+        capacity = nutrition["basalPerDay"] * nutrition["reserveDays"]
+        expected = -seconds * settings["activities"]["swim"]["energyPerUnit"] / capacity
+        low, high = bounds("Activity draws reserve")
+        self.assertLessEqual(low, expected)
+        self.assertLessEqual(expected, high)
+        self.assertLess(high, 0.)
+        self.assertLess(high - low, .001)
+        self.assertGreater(bounds("Hunger before apple")[0], bounds("Hunger after apple")[1])
+        self.assertGreater(bounds("Hunger after apple 4")[0], 80)
+        self.assertLess(bounds("Hunger after apple 5")[1], 80)
+        self.assertGreater(bounds("Surplus only once fed")[0], 0.)
+        self.assertEqual([returned(by_name[f"Stock after {i}"]) for i in range(1, 7)], [5, 4, 3, 2, 1, 0])
 
     def test_skyui_mode_and_save(self):
         steps = modes.scenario(0)["steps"]

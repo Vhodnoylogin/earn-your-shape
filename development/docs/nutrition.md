@@ -67,7 +67,9 @@ Each admitted event credits the configured foodPortion. Ordinary potions,
 weapons and unequip events do not count. Each selected actor receives its own
 food event; NPC actions do not change the player reserve. Inventory menus may be
 paused while food is consumed, so this event does not use the locomotion menu
-filter. This requires actual in-game event delivery qualification. Scripted
+filter. The [SE tests](../src/test/release/0.3.0.md) verify apple consumption
+through Actor.EquipItem, an inventory decrease and a later reserve reading.
+They do not exercise manual selection in a paused inventory. Scripted
 feeding without an equipped food form (including werewolf/Namira feeding) is
 not an automatically detected meal. Food size/nutrition differences are not
 inferred from price, weight, healing or visual appearance.
@@ -135,8 +137,10 @@ The runtime holds its previous observed sample over the next interval; the first
 observation after session/configuration changes is used when history is absent.
 Sleep/travel/loading gaps do not provide a reconstructed hunger history. The
 workbench uses the explicitly supplied sample over each requested interval.
-This implementation claims neither exact meal energy nor historical hunger
-reconstruction. SE/AE/VR game delivery and timing remain unqualified.
+The [0.3.0 tests on SE 1.7.104](../src/test/release/0.3.0.md) check the
+official prompt, the enabled flag, changes in hunger and the LP reserve.
+They cover a fresh player and scripted meals. The relative order of both
+systems' updates can vary. Other game versions and VR remain unverified.
 
 Local read-only primary evidence inspected on 2026-11-02:
 

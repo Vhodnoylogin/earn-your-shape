@@ -34,6 +34,14 @@ button labels). The script checks the full dialogue twice before accepting
 the first button in a new, disposable world. It reads the two official
 globals without ever writing them. Review the before/after hunger readings.
 
+For an independent locomotion regression use
+`python -B development/src/test/release/movement.py <new-scenario.json>`.
+Run this scenario in the disposable muscle-only profile through the same
+queue-managed runner. Four separate forward input pulses request 0.8 seconds
+each through the native SE gameplay provider. Each requires displacement
+and a confirmed key release. Compare leg and arm condition before and after
+loading the owned save. No exercise amount is submitted by this test.
+
 For the separate 90-day photography scenario, [LPReleaseClock.psc](papyrus/LPReleaseClock.psc)
 is a test-only global script. It accepts only the disposable QASmoke cell
 and the default time scale of 20. It advances the clock by up to 2.1 game

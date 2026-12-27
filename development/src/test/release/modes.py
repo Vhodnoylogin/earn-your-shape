@@ -94,17 +94,28 @@ def activate(q, message):
     q.wait("scheduled player sample", 4.2)
     q.call("Bethesda Survival is active", probe, "Enabled", [], 1.)
     q.call("LP now reads active Survival", probe, "Delegated", [], True)
-    q.call("Hunger before apple", probe, "Hunger", [], {"min": 1., "max": 1000.})
+    # This test uses the shipped SE creation and a fresh save. Initial
+    # hunger is 145, stage 1 starts at 80, an apple relieves 18 points.
+    q.call("Hunger before apple", probe, "Hunger", [], {"min": 145., "max": 150.})
     q.await_value("No duplicated maintenance after switch", "Reserve", {"min": -.002, "max": 0.})
-    apple = {"form": "0x00064B2E"}
-    q.call("Eat an apple in Survival", "Actor", "EquipItem", [apple, False, True], subject=PLAYER)
-    q.wait("Survival hunger relief", 2.)
-    q.call("One apple consumed under Survival", "ObjectReference", "GetItemCount", [apple], 4, subject=PLAYER)
-    q.call("Hunger after apple", probe, "Hunger", [], {"min": 0., "max": 1000.})
+    q.consume_apple(2, 6, 3.5)
+    q.call("Hunger after apple", probe, "Hunger", [], {"min": 127., "max": 132.})
     q.await_value("No surplus above hunger threshold", "Reserve", {"min": -.003, "max": 0.})
-    q.call("Submit swim under Survival", "LivingPhysique", "SubmitActivity", ["swim", 600.], True)
-    q.await_value("Activity draws reserve", "Reserve", {"min": -.157, "max": -.152})
-    q.call("Hunger after swim", probe, "Hunger", [], {"min": 0., "max": 1000.})
+    seconds = 600.
+    cost = seconds * .0008 / (3 * 14)
+    q.call("Submit swim under Survival", "LivingPhysique", "SubmitActivity", ["swim", seconds], True)
+    q.await_value("Activity draws reserve", "Reserve", {"min": -cost - .0005, "max": -cost + .00001})
+    q.call("Hunger after swim", probe, "Hunger", [], {"min": 127., "max": 132.})
+    for index in (3, 4, 5, 6):
+        q.consume_apple(index, 6, 3.5)
+        hunger = 145. - 18. * (index - 1)
+        q.call(f"Hunger after apple {index}", probe, "Hunger", [], {"min": hunger, "max": hunger + 6.})
+        if index == 4:
+            q.await_value("Still hungry", "Reserve", {"min": -cost - .001, "max": -cost + .00001})
+    # The threshold-crossing meal can be observed either side of Bethesda's
+    # update. The final apple is entirely below 80 and must add one portion.
+    q.await_value("Surplus only once fed", "Reserve", {"min": 1. / 42 - cost - .001,
+                                                        "max": 2. / 42 - cost + .00001})
     q.call("Official mode stays on", probe, "Delegated", [], True)
 
 

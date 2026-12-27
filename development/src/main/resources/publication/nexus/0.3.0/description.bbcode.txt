@@ -39,7 +39,7 @@ With SkyUI, open [b]Mod Configuration → Living Physique → General → Mode[/
 
 [size=4][b]Reading the comparisons[/b][/size]
 
-The in-game sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Idle animations continue during capture.
+The comparison sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Idle animations continue during capture.
 
 [url=https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0]Interactive gallery in English and Russian[/url] — download the Gallery ZIP, extract it and open index.html.
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 PLAYER = "0x00000014"
 BASE = "0x00000007"
+APPLE = "0x00064B2E"
 
 
 class Sequence:
@@ -64,11 +65,15 @@ class Sequence:
             self.steps[-1]["timeout"] = 120
 
     def meals(self, count, eat=None):
-        apple = {"form": "0x00064B2E"}
+        apple = {"form": APPLE}
         self.call("Empty test stock", "ObjectReference", "GetItemCount", [apple], 0, subject=PLAYER)
         self.call("Stock test food", "ObjectReference", "AddItem", [apple, count, True], subject=PLAYER)
         self.call("Test stock", "ObjectReference", "GetItemCount", [apple], count, subject=PLAYER)
         for i in range(1, (count if eat is None else eat) + 1):
-            self.call(f"Consume apple {i}", "Actor", "EquipItem", [apple, False, True], subject=PLAYER)
-            self.wait(f"consumption {i}", .45)
-            self.call(f"Stock after {i}", "ObjectReference", "GetItemCount", [apple], count - i, subject=PLAYER)
+            self.consume_apple(i, count)
+
+    def consume_apple(self, index, count, settle=.45):
+        apple = {"form": APPLE}
+        self.call(f"Consume apple {index}", "Actor", "EquipItem", [apple, False, True], subject=PLAYER)
+        self.wait(f"consumption {index}", settle)
+        self.call(f"Stock after {index}", "ObjectReference", "GetItemCount", [apple], count - index, subject=PLAYER)
