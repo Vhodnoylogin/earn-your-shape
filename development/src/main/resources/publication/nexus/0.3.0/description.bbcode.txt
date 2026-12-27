@@ -51,6 +51,6 @@ The game checks cover Skyrim SE 1.7.104 for Windows x64. Other game versions, VR
 
 Living Physique writes its own [font=Courier New]LivingPhysique.Morphs[/font] key. Other keys are preserved. RaceMenu's aggregation setting affects how morphs combine. If a change is missing, check the selected profile, the winning TRI file and LivingPhysique.log.
 
-The optional Morphbench editor lets you preview workouts and export profiles. You can play without installing Morphbench or CLAW.
+The optional [url=https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0]MorphBench 0.11.0[/url] editor lets you preview workouts and export profiles. You can play without installing Morphbench or CLAW.
 
 Free and open source. The original code is licensed under MIT. Third-party dependencies have their own terms. [url=https://github.com/Vhodnoylogin/living-physique]Source and player guides[/url]

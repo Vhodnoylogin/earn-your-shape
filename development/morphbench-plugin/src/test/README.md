@@ -43,7 +43,7 @@ through its catalog subdirectories. Pass `--models <file.json>` to `run.cjs`
 with the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
 catalog-relative NIF path. Keep each matching TRI in the installed mod. No
 staging of game models is needed. Use `--screenshots off` for numerical
-verification and add `--snapshots required` when testing the RC3 snapshot
+verification and add `--snapshots required` when testing the RC3 or 0.11.0 snapshot
 capability. RC2 exercises the per-shape fallback. Keep browser profiles,
 local paths and raw reports outside version control.
 

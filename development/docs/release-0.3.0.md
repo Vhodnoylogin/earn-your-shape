@@ -17,7 +17,7 @@ Install SKSE, Address Library, the x64 Visual C++ runtime and RaceMenu with Body
 ## Other downloads
 
 - [Interactive comparisons](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-Gallery.zip) — extract and open `index.html` locally. The screenshots use one HIMBO character, a fixed camera per pair, an accelerated calendar and scripted exercise. The food comparison shows the same trained character before and after a scripted surplus.
-- [Morphbench editor](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-Morphbench-0.3.0.zip) — load in Morphbench 0.11 to preview workouts and tune profiles. The editor reads paired geometry on the same revision where supported, with a fallback for earlier SDK v1 hosts.
+- [Morphbench editor](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-Morphbench-0.3.0.zip) — load in [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0) to preview workouts and tune profiles. The editor reads paired geometry on the same revision where supported, with a fallback for earlier SDK v1 hosts.
 - [Source and build inputs](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-source.zip) — includes the mod, editor and reviewed dependencies. Both builds use the same projection from CLAW 0.14.0. See the [build guide](https://github.com/Vhodnoylogin/living-physique/blob/v0.3.0/development/docs/build.md) for required external tools.
 
 Game checks cover Windows x64 and Skyrim SE 1.7.104. The four editor profiles were checked separately. VR and other game versions remain unverified.

@@ -9,7 +9,8 @@ are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphb
 preview operations, with no second simulation formula.
 
 The 0.3.0 editor was tested with HIMBO, CBBE, 3BA and BHUNP in
-Morphbench 0.11.0 RC2 and RC3 using SDK v1. See [tests](src/test/README.md).
+[MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
+using SDK v1. RC2 and RC3 also passed. See [tests](src/test/README.md).
 The workbench edits both matrices, regional growth/decline rates, grace and
 quotas with an immediate C++ scenario preview. It exports native settings.json
 and body profile JSON files, alongside replayable workbench reports. Optional
