@@ -67,6 +67,7 @@ python -B $select $foodTrial food $foodExport front angle side
 node game.cjs $trainingExport $foodExport $gallery
 node check-game.cjs $gallery
 node render-cover.cjs $gallery $emptyMediaDirectory angle
+python -B ../gallery_archive.py $trainingExport $foodExport $newGalleryZip
 ```
 
 Stop on the first nonzero exit. The selector checks the managed receipt,
@@ -85,3 +86,8 @@ and pointer control. The cover and header are browser renders of a local
 title layout with two unmodified in-game images. Use the original pairs for
 the Nexus comparison sliders. Exclude scratch exports, run data, saved games
 and local paths from the release.
+
+The final command recreates the viewer in a temporary directory beside
+the destination using the two selected exports. Only the viewer files and
+named PNG frames enter the ZIP. It reopens the archive and compares every
+member against its input. Keep the cover and header outside this ZIP.

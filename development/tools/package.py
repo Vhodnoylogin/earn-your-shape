@@ -10,11 +10,12 @@ from pathlib import Path
 import re
 import struct
 import sys
-import zipfile
+from zipfile import BadZipFile
 
 sys.dont_write_bytecode = True
 from build import ROOT, local_path, output_path
 import installer
+from release_zip import write_verified
 
 
 def digest(data: bytes) -> str:
@@ -173,30 +174,19 @@ def main() -> int:
         "sourceSha256": source_hashes(),
     }
     manifest_data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name, data in sorted(payload.items()):
-            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, data)
-    with zipfile.ZipFile(output) as archive:
-        if archive.testzip() is not None or set(archive.namelist()) != set(payload):
-            raise ValueError("Generated package failed its integrity check")
-        for name, data in payload.items():
-            if digest(archive.read(name)) != digest(data):
-                raise ValueError(f"Generated package differs from its input: {name}")
+    # Keep the original installer compression and file attributes.
+    write_verified(output, payload, level=6, replace=True, attributes=0o100644 << 16)
     output.with_suffix(".manifest.json").write_bytes(manifest_data)
     print(f"Created {output}")
     print(f"SHA256 {digest(output.read_bytes())}")
     print("FOMOD: three mutually exclusive starting modes, optional SkyUI menu.")
-    print("Game qualification is pending. Packaging does not execute visual tests or install files.")
+    print("Packaging does not execute game tests or install files.")
     return 0
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (ValueError, OSError, zipfile.BadZipFile) as error:
+    except (ValueError, OSError, BadZipFile) as error:
         print(f"Packaging failed: {error}", file=sys.stderr)
         raise SystemExit(1)

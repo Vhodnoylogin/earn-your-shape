@@ -9,10 +9,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZipFile
 
 from build import ROOT, output_path
 from build_dependencies import verified_inputs
+from release_zip import write_verified
 
 sys.path.insert(0, str(ROOT / "development/src/main/python"))
 from projection import resolve
@@ -56,12 +57,9 @@ def collect(upstream: Path, common: Path | None) -> dict[str, bytes]:
 
     forbidden = {".exe", ".dll", ".esp", ".pex", ".nif", ".tri", ".dds", ".bsa", ".zip", ".7z",
                  ".rar", ".log", ".dmp", ".skse", ".ess", ".pdb", ".obj", ".pyc"}
-    if len({n.casefold() for n in files}) != len(files):
-        raise ValueError("Duplicate case-insensitive archive paths")
     hashes = {}
     for name, data in sorted(files.items()):
         if (Path(name).suffix.lower() in forbidden or name.endswith("build.local.json") or
-                name.startswith("/") or "\\" in name or ":" in name or ".." in name.split("/") or
                 data.startswith((b"PK\x03\x04", b"7z\xbc\xaf\x27\x1c", b"Rar!"))):
             raise ValueError(f"Unexpected source companion member: {name}")
         hashes[name] = digest(data)
@@ -81,19 +79,7 @@ def main() -> None:
     if output.suffix.lower() != ".zip":
         parser.error("Choose a new ZIP file")
     files = collect(args.upstream.resolve(strict=True), args.projection_dir)
-    stream = io.BytesIO()
-    with ZipFile(stream, "w") as archive:
-        for name, data in sorted(files.items()):
-            entry = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            entry.create_system = 0
-            entry.external_attr = 0x20
-            archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-    with ZipFile(stream) as check:
-        if len(check.infolist()) != len(files) or any(check.read(k) != v for k, v in files.items()):
-            raise ValueError("Source verification failed")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as dest:
-        dest.write(stream.getvalue())
+    write_verified(output, files)
     print(f"{output}  {len(files)} files  {digest(output.read_bytes())}")
 
 
