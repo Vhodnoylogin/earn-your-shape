@@ -54,6 +54,14 @@ The [Morphbench editor](development/morphbench-plugin/README.md) exercises
 the same C++ model on all four profiles. Clothing, custom presets,
 animation and physics can change the in-game result.
 
+**Reproducing the screenshots.** The [tested setup](development/src/test/release/0.3.0.md#test-setup)
+uses the HIMBO Vanilla High Poly Nevernude build with morphs and matching BnP
+Male Skin 2.1 head, body and hand textures. You can choose any supported body.
+If the neck tone changes abruptly, inspect the winning texture files in your
+mod manager. During testing, a direct jump from the main menu
+to a cell also skipped the player's skin tint. The photographed character
+went through character creation and retained the tint after a reload.
+
 Production code and resources live in `development/src/main/`.
 Offline tests and inspection scenarios live in `development/src/test/`. Generated files are
 kept in ignored `target/` or an explicit external build directory. The development checkout excludes game assets and external SDKs.
