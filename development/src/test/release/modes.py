@@ -79,11 +79,17 @@ def activate(q, message):
     q.step("Move disposable player outdoors", "console", dict(action="exec", command="coc Riverwood"))
     q.step("Wait for exterior dialogue", "menu", dict(action="list"), {"messageBoxOpen": True}, poll=True)
     q.steps[-1]["timeout"] = 60
-    expected = {"messageBoxOpen": True, "bodyText": text, "buttons": choices}
+    # The localized SE record uses CRLF. The message box exposes space+LF.
+    # Keep all other characters and both button positions exact.
+    expected = {"messageBoxOpen": True, "bodyText": text.replace("\r\n", " \n"),
+                "buttons": choices, "cancelIndex": -1}
     q.step("Identify Survival prompt", "menu", dict(action="describe"), expected)
     q.step("Check Survival prompt again", "menu", dict(action="describe"), expected)
-    q.step("Enable Survival via official prompt", "menu", dict(action="accept", matchBody=text),
-           {"accepted": True, "index": 0})
+    # Use the same indexed response as the managed character creation flow.
+    # Its "queued" flag alone is not proof the creation enabled Survival.
+    q.step("Enable Survival via official prompt", "menu", dict(action="accept", index=0),
+           {"queued": True, "index": 0})
+    q.step("Prompt dismissed", "menu", dict(action="list"), {"messageBoxOpen": False}, poll=True)
     q.wait("official quest", 5.8)
     q.wait("scheduled player sample", 4.2)
     q.call("Bethesda Survival is active", probe, "Enabled", [], 1.)

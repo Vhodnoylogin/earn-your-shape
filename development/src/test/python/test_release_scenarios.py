@@ -28,18 +28,20 @@ class ReleaseScenarios(unittest.TestCase):
             self.assertFalse(any(s["args"].get("action") == "accept" for s in steps))
 
     def test_official_prompt_is_exact(self):
-        prompt = {"text": "test dialogue", "choices": ["yes", "no"]}
+        prompt = {"text": "test\r\ndialogue", "choices": ["yes", "no"]}
         steps = modes.scenario(2, prompt)["steps"]
         accept = [i for i, s in enumerate(steps) if s["args"].get("action") == "accept"]
         self.assertEqual(len(accept), 1)
         i = accept[0]
-        self.assertEqual(steps[i]["args"]["matchBody"], prompt["text"])
+        self.assertEqual(steps[i]["args"], {"action": "accept", "index": 0})
+        self.assertEqual(steps[i + 1]["assert"], [{"path": "messageBoxOpen", "equals": False}])
         self.assertEqual(steps[i - 3]["args"]["action"], "list")
         self.assertTrue(steps[i - 3]["poll"])
         for read in steps[i - 2:i]:
             self.assertEqual(read["args"]["action"], "describe")
             self.assertEqual({a["path"]: a["equals"] for a in read["assert"]}, {
-                "messageBoxOpen": True, "bodyText": prompt["text"], "buttons": prompt["choices"]})
+                "messageBoxOpen": True, "bodyText": "test \ndialogue", "buttons": prompt["choices"],
+                "cancelIndex": -1})
         for invalid in ({"text": "", "choices": ["yes", "no"]}, {"text": "t", "choices": ["a", "a"]}):
             with self.assertRaises(ValueError):
                 modes.scenario(2, invalid)
@@ -72,7 +74,23 @@ class ReleaseScenarios(unittest.TestCase):
                     self.assertEqual(len(actions), n)
                     self.assertFalse(any(s.get("poll") for s in actions))
                 self.assertFalse(any(s["tool"] == "capture" for s in steps))
+                self.assertFalse(any(s.get("poll") and s["args"].get("script") != "LPReleaseRead"
+                                     for s in steps))
                 self.assertEqual(sum(s["args"].get("command") == "tm" for s in steps), counts[0] * 2)
+
+    def test_initialize_skin_tone_before_save(self):
+        starter = photographs.scenario("p3", None, ["front", "angle"], "character")
+        self.assertEqual(starter["startMode"], "new-game")
+        self.assertNotIn("fixture", starter)
+        steps = starter["steps"]
+        self.assertEqual([returned(q) for q in steps if q["args"].get("function") == "GetNumTintsByType"], [1, 1])
+        self.assertEqual([q["args"]["request"]["action"] for q in steps if q["tool"] == "platform"],
+                         ["save_game", "load_game"])
+        self.assertFalse(any(q["args"].get("function") == "SubmitActivity" for q in steps))
+        with self.assertRaises(ValueError):
+            photographs.scenario("p1", {}, ["front"], "character")
+        with self.assertRaises(ValueError):
+            photographs.scenario("p2", None, ["front"], "series")
 
     def test_reject_ambiguous_inputs(self):
         for views in ([], ["missing"], ["front", "front"]):

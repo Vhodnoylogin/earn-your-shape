@@ -1,7 +1,10 @@
 """Build a disposable QASmoke scenario. This module never starts Skyrim or MO2."""
 from __future__ import annotations
 
+import argparse
+import json
 import math
+from pathlib import Path
 
 from steps import BASE, PLAYER, Sequence as BaseSequence
 
@@ -88,24 +91,38 @@ class Sequence(BaseSequence):
         self.plates("balanced", views)
         self.meals(42)
         self.await_value("Surplus reserve", "Reserve", {"min": .97, "max": 1.})
+        self.wait("surplus morph application", 4.)
         self.call("Surplus belly", "NiOverride", "GetBodyMorph", belly,
-                  {"min": .89, "max": .901}, poll=True)
+                  {"min": .89, "max": .901})
         self.await_value("Trained under surplus", "Forearm", {"min": .99, "max": 1.001})
         self.wait("surplus model", 2.)
         self.plates("surplus", views)
         self.call("Return to muscle only", "LivingPhysique", "SetNutritionMode", [0], True)
         self.await_value("No nutrition", "Source", "off")
-        self.call("Surplus morph removed", "NiOverride", "GetBodyMorph", belly, 0., poll=True)
+        self.wait("reserve morph removal", 4.)
+        self.call("Surplus morph removed", "NiOverride", "GetBodyMorph", belly, 0.)
         self.await_value("Training remains", "Forearm", {"min": .99, "max": 1.001})
 
 
 def scenario(name, fixture, views, kind="series"):
-    if kind not in ("series", "calibrate", "food"):
+    if kind not in ("series", "calibrate", "food", "character"):
         raise ValueError("Unknown trial type")
+    if (kind == "character") != (fixture is None):
+        raise ValueError("Only the new character scenario starts without an owned save")
     if not views or len(set(views)) != len(views) or not all(view in VIEWS for view in views):
         raise ValueError("Expected unique named camera positions")
     series = Sequence(name)
     series.setup()
+    if kind == "character":
+        series.save_and_reload("begin")
+        series.await_value("Actor after character load", "Tracked", True)
+        series.call("Skin count after load", "Game", "GetNumTintsByType", [6], 1)
+        series.call("Skin tone after load", "Game", "GetTintMaskColor", [6, 0])
+        series.camera("Back in third person", "setPov", pov="third")
+        series.wait("camera stabilization", 2.1)
+        series.plates("created", views)
+        return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game", cell="QASmoke",
+                    name="Living Physique SE " + name, steps=series.steps)
     if kind != "food":
         series.plates("neutral", views)
     if kind != "calibrate":
@@ -120,3 +137,16 @@ def scenario(name, fixture, views, kind="series"):
     series.call("Final skin tone", "Game", "GetTintMaskColor", [6, 0])
     return dict(schemaVersion=1, requireSaveCustody=True, fixture=fixture, cell="QASmoke",
                 name="Living Physique SE " + name, steps=series.steps)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("trial", type=Path, help="Existing directory with a unique alphanumeric name")
+    parser.add_argument("kind", choices=("character", "calibrate", "series", "food"))
+    parser.add_argument("views", nargs="+", choices=sorted(VIEWS))
+    parser.add_argument("--fixture", type=Path, help="Local JSON with saveStem, essSha256 and skseSha256")
+    args = parser.parse_args()
+    pair = json.loads(args.fixture.read_bytes()) if args.fixture else None
+    doc = scenario(args.trial.name, pair, args.views, args.kind)
+    with (args.trial / "scenario.json").open("x", encoding="utf-8") as output:
+        json.dump(doc, output, indent=2)

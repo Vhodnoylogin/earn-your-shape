@@ -15,13 +15,21 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def sessions(runs):
+    # A new managed runtime only gets a runs directory after queue admission.
+    try:
+        return set(runs.iterdir())
+    except FileNotFoundError:
+        return set()
+
+
 def watch(process, trial, runs, before, scenario, configuration, camera):
     prefix = f"Wait for LP-photo-{trial.name}-"
     markers = {i: step["name"] for i, step in enumerate(scenario["steps"]) if step["name"].startswith(prefix)}
     seen = set()
     while process.poll() is None:
         time.sleep(.12)
-        fresh = set(runs.iterdir()) - before
+        fresh = sessions(runs) - before
         if not fresh:
             continue
         if len(fresh) != 1:
@@ -74,7 +82,7 @@ def main(trial: Path, tool: Path, camera: Path):
             any(row.get("tool") == "capture" for row in scenario["steps"])):
         raise ValueError("Expected an isolated SE trial and an empty output directory")
     runs = Path(config["runtime"]) / "runs"
-    before = set(runs.iterdir())
+    before = sessions(runs)
     command = [str(tool), "--config", str(trial / "config.json"), "run", "--json", "--requester", OWNER,
                "--profile", profile, "--scenario", str(trial / "scenario.json"), "--launch-attempts", "1"]
     with (trial / "managed.json").open("xb") as out, (trial / "managed.err").open("xb") as err:

@@ -67,12 +67,28 @@ cl.exe /nologo /std:c++20 /EHsc /O2 /utf-8 /Fo:target\native\CaptureClient.obj /
 
 Create a new trial directory containing `config.json`, `profile.txt`, an
 empty `shots` directory and a `scenario.json` from
-[photographs.py](release/photographs.py). Call
-`scenario(name, fixture, views, kind)` with the alphanumeric trial folder
-name, the owned save stem and hashes, a list of named camera views and
-`calibrate`, `series` or `food`. The last option compares the trained actor
-before and after 42 separate food events. Use a fresh owned save pair in
-QASmoke with a fully covered, morph-enabled body. Verify both NIF weights,
+[photographs.py](release/photographs.py). The script only writes scenarios.
+Use separate empty trial directories with alphanumeric names for each run.
+
+```powershell
+$photo = 'development/src/test/release/photographs.py'
+python -B $photo $newCharacterTrial character front angle side full
+python -B $photo $trainingTrial series front angle side full --fixture $pair
+python -B $photo $foodTrial food front angle side --fixture $pair
+```
+
+For the first trial set `se_new_game_ui` to true in the configuration and
+start without a fixture. The verified setup uses RaceMenu's initial
+male at weight 75. Direct entry into the cell left the player with zero
+SkinTone masks despite the correct skin files. Confirm a nonzero mask color
+on both sides of the save/load and inspect the head, neck, hands and body.
+For subsequent trials use the same owned QASmoke save pair. The local
+`$pair` file contains `saveStem`, `essSha256` and `skseSha256`. Configure
+the matching private fixture directory and verified load confirmation.
+Do not bundle that save. The food trial compares the trained actor before
+and after 42 separate food events.
+
+Use a fully covered, morph-enabled body. Verify both NIF weights,
 their TRI, texture sets, plugin and scripts through VFS pins. Compile the
 read and clock helpers separately and stage them only for this test.
 Validate the scenario with the installed Autotest `config-check` first.
