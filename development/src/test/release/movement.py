@@ -30,7 +30,9 @@ def scenario():
     q.await_value("Tracked after movement", "Tracked", True)
     q.await_value("Restored legs", "LegCondition", observed)
     q.await_value("Restored arms", "ArmCondition", 0.)
-    return dict(schemaVersion=1, requireSaveCustody=True, cell="QASmoke",
+    # Starting directly in the cell from the title screen can bypass the SKSE
+    # new-game notification. Exercise a real session before the first save.
+    return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game", cell="QASmoke",
                 name="Living Physique SE movement without exercise calls", steps=q.steps)
 
 

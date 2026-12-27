@@ -37,7 +37,9 @@ globals without ever writing them. Review the before/after hunger readings.
 For an independent locomotion regression use
 `python -B development/src/test/release/movement.py <new-scenario.json>`.
 Run this scenario in the disposable muscle-only profile through the same
-queue-managed runner. Four separate forward input pulses request 0.8 seconds
+queue-managed runner with `se_new_game_ui: true` in the configuration.
+Starting in a test cell directly from the title screen may leave SKSE
+without a session. Four separate forward input pulses request 0.8 seconds
 each through the native SE gameplay provider. Each requires displacement
 and a confirmed key release. Compare leg and arm condition before and after
 loading the owned save. No exercise amount is submitted by this test.

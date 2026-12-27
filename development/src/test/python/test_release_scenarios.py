@@ -19,7 +19,10 @@ def returned(step):
 
 class ReleaseScenarios(unittest.TestCase):
     def test_actual_movement_uses_no_training_api(self):
-        steps = movement.scenario()["steps"]
+        doc = movement.scenario()
+        self.assertEqual(doc["startMode"], "new-game")
+        self.assertNotIn("fixture", doc)
+        steps = doc["steps"]
         self.assertNotIn("SubmitActivity", [s["args"].get("function") for s in steps])
         controls = [s for s in steps if s["args"].get("request", {}).get("action") == "move"]
         self.assertEqual(len(controls), 4)

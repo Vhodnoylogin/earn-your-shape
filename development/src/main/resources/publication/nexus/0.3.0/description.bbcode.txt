@@ -4,6 +4,8 @@ You can tell a swimmer from a swordsman. Run between holds and you build up your
 
 Living Physique changes shape through RaceMenu. Your skills, health, stamina and base weight stay the same.
 
+[url=https://github.com/Vhodnoylogin/living-physique/blob/v0.3.0/development/docs/guide.ru.md]Установка и настройка на русском языке[/url]
+
 [size=4][b]Choose a mode at installation[/b][/size]
 
 [b]1. Muscle only[/b]
@@ -39,7 +41,7 @@ With SkyUI, open [b]Mod Configuration → Living Physique → General → Mode[/
 
 [size=4][b]Reading the comparisons[/b][/size]
 
-The comparison sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Idle animations continue during capture.
+The comparison sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Look at the side view to see the change in the abdomen. The skin textures stay the same, so some muscle definition remains visible. Idle animations continue during capture.
 
 [url=https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0]Interactive gallery in English and Russian[/url] — download the Gallery ZIP, extract it and open index.html.
 
