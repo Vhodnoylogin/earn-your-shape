@@ -2,10 +2,13 @@
 
 Install the generated plugin ZIP or folder using Morphbench's Plugins menu, enable
 `living-physique` and open its workspace. WebAssembly policy and independent
-previews, detached geometry and view setters are required. The 0.2.0 editor
-was tested in Morphbench 0.11.0 RC2. On hosts that advertise
+previews, detached geometry and view setters are required. The 0.3.0 editor
+was tested in Morphbench 0.11.0 RC2 and RC3. On hosts that advertise
 `previews.morphs.batch`, it sends both views together and verifies the input
-revision and the two sets of returned values. The plugin has no network requests, game dependencies or model assets of its own.
+revision and the two sets of returned values. When `previews.snapshot` is
+available, a measurement reads both geometries from one revision. If a view
+changes during the operation, reapply the pair and measure again. The plugin
+has no network requests, game dependencies or model assets of its own.
 
 1. Select the body profile and an actual matching catalogued NIF/TRI. The complete
    profile's morph names are checked before the pair can be used. HIMBO, CBBE,

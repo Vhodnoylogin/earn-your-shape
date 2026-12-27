@@ -38,13 +38,14 @@ It starts an isolated headless system Chrome profile and closes it on completion
 it never attaches to existing user tabs or starts Skyrim. Playwright and Chrome
 are external dependencies (`--playwright` and `--chrome` override local defaults).
 
-Prepare an isolated Morphbench 0.11.0 RC2 host with four local NIF/TRI resources at
-these exact catalog names: `HIMBO-5.8/malebody_1.nif`,
-`CBBE-2.0.3/femalebody_1.nif`, `3BA-2.48/femalebody_1.nif`, and
-`BHUNP-3.34-NeverNude/femalebody_1.nif`. Assets are external, independently
-source-accounted test inputs, never part of this repository or plugin archive.
-The current private fixture's `staged.json` records source paths and SHA256;
-`fixtures-qualified.json` records actual native reader/profile checks.
+Point a private Morphbench host at the installed NeverNude BodySlide outputs
+through its catalog subdirectories. Pass `--models <file.json>` to `run.cjs`
+with the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
+catalog-relative NIF path. Keep each matching TRI in the installed mod. No
+staging of game models is needed. Use `--screenshots off` for numerical
+verification and add `--snapshots required` when testing the RC3 snapshot
+capability. RC2 exercises the per-shape fallback. Keep browser profiles,
+local paths and raw reports outside version control.
 
 The runner drives actual iframe controls and public SDK calls: paired previews,
 30 daily swimming sessions, caps and positive condition, vertex deformation,
