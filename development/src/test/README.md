@@ -10,10 +10,29 @@ component checks and reports skipped historical fixtures separately. The
 
 The disposable tests use a private build of [LPReleaseRead.psc](papyrus/LPReleaseRead.psc)
 to expose actor-based getters and a bounded menu wait to Skyrim Autotest.
-Compile **only LPReleaseRead** against the product Papyrus sources, Bethesda
+Compile LPReleaseRead against the product Papyrus sources, Bethesda
 scripts and the [test-only declaration](papyrus/imports/NiOverride.psc).
 RaceMenu supplies the actual runtime function. Never build or deploy that
 declaration as NiOverride.pex. The game installer excludes these test probes.
+
+Use [modes.py](release/modes.py) to write a fresh scenario with the installed
+mode as its first argument and a new JSON path as its second. Mode 0 expects
+the SkyUI option, 1 expects no ESP, and 2 expects SkyUI plus Bethesda's
+Survival Mode installed but initially off. Stage the clock helper for mode 1.
+All three require owned save/load support in a disposable test profile.
+Mode 0 also opens the actual [SkyUI panel](release/skyui.py), checks the
+registered mod and English labels, changes modes and verifies the native
+value and rendered text again after save/load. Use a clean profile where
+Living Physique registers first. Unexpected entries fail the scenario.
+
+For the optional outdoor portion of mode 2, also compile and stage
+[LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in that test profile.
+Supply `--survival-prompt <local-file>` only after verifying the localized
+Survival_StartPrompt record in the installed creation. Its JSON fields are
+`text` (exact full body) and `choices` (ordered affirmative and negative
+button labels). The script checks the full dialogue twice before accepting
+the first button in a new, disposable world. It reads the two official
+globals without ever writing them. Review the before/after hunger readings.
 
 For the separate 90-day photography scenario, [LPReleaseClock.psc](papyrus/LPReleaseClock.psc)
 is a test-only global script. It accepts only the disposable QASmoke cell
@@ -48,7 +67,11 @@ cl.exe /nologo /std:c++20 /EHsc /O2 /utf-8 /Fo:target\native\CaptureClient.obj /
 
 Create a new trial directory containing `config.json`, `profile.txt`, an
 empty `shots` directory and a `scenario.json` from
-[photographs.py](release/photographs.py). Use a fresh owned save pair in
+[photographs.py](release/photographs.py). Call
+`scenario(name, fixture, views, kind)` with the alphanumeric trial folder
+name, the owned save stem and hashes, a list of named camera views and
+`calibrate`, `series` or `food`. The last option compares the trained actor
+before and after 42 separate food events. Use a fresh owned save pair in
 QASmoke with a fully covered, morph-enabled body. Verify both NIF weights,
 their TRI, texture sets, plugin and scripts through VFS pins. Compile the
 read and clock helpers separately and stage them only for this test.

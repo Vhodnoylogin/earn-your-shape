@@ -1,0 +1,85 @@
+"""Offline structure checks for the private SE scenarios. Never start a game here."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
+try:
+    import modes
+    import photographs
+finally:
+    del sys.path[0]
+
+
+def returned(step):
+    return next(item["equals"] for item in step["assert"] if item["path"] == "returned")
+
+
+class ReleaseScenarios(unittest.TestCase):
+    def test_installed_mode_before_requests(self):
+        for mode in range(3):
+            doc = modes.scenario(mode)
+            self.assertTrue(doc["requireSaveCustody"])
+            self.assertEqual(doc["cell"], "QASmoke")
+            steps = doc["steps"]
+            self.assertEqual(returned(steps[5]), mode)
+            self.assertEqual(steps[5]["args"]["function"], "GetNutritionMode")
+            self.assertFalse(any(s["args"].get("function") == "SetNutritionMode" for s in steps[:6]))
+            self.assertFalse(any(s["args"].get("action") == "accept" for s in steps))
+
+    def test_official_prompt_is_exact(self):
+        prompt = {"text": "test dialogue", "choices": ["yes", "no"]}
+        steps = modes.scenario(2, prompt)["steps"]
+        accept = [i for i, s in enumerate(steps) if s["args"].get("action") == "accept"]
+        self.assertEqual(len(accept), 1)
+        i = accept[0]
+        self.assertEqual(steps[i]["args"]["matchBody"], prompt["text"])
+        self.assertEqual(steps[i - 3]["args"]["action"], "list")
+        self.assertTrue(steps[i - 3]["poll"])
+        for read in steps[i - 2:i]:
+            self.assertEqual(read["args"]["action"], "describe")
+            self.assertEqual({a["path"]: a["equals"] for a in read["assert"]}, {
+                "messageBoxOpen": True, "bodyText": prompt["text"], "buttons": prompt["choices"]})
+        for invalid in ({"text": "", "choices": ["yes", "no"]}, {"text": "t", "choices": ["a", "a"]}):
+            with self.assertRaises(ValueError):
+                modes.scenario(2, invalid)
+        with self.assertRaises(ValueError):
+            modes.scenario(1, prompt)
+
+    def test_skyui_mode_and_save(self):
+        steps = modes.scenario(0)["steps"]
+        reads = [returned(q) for q in steps if q["name"] == "After choice native mode"]
+        self.assertEqual(reads, [0, 1, 2, 1, 0])
+        self.assertEqual([returned(q) for q in steps if q["name"] == "Open menu native mode"], [0, 1])
+        self.assertEqual(sum(q["name"] == "Three displayed choices" for q in steps), 5)
+        self.assertFalse(any(s["tool"] == "gfx" for s in modes.scenario(1)["steps"]))
+        self.assertFalse(any(s["tool"] == "gfx" for s in modes.scenario(2)["steps"]))
+
+    def test_comparison_custody_and_camera(self):
+        for kind, counts in (("calibrate", (1, 0, 0)), ("series", (3, 30, 0)), ("food", (2, 30, 42))):
+            with self.subTest(kind=kind):
+                steps = photographs.scenario("p1", {}, ["front", "angle"], kind)["steps"]
+                markers = [i for i, s in enumerate(steps) if "LP-photo-" in s["name"]]
+                self.assertEqual(len(markers), counts[0] * 2)
+                for i in markers:
+                    for adjacent in (steps[i - 1], steps[i + 1]):
+                        self.assertEqual(adjacent["tool"], "camera")
+                        self.assertEqual(adjacent["args"]["action"], "get")
+                        self.assertEqual({r["path"]: r["equals"] for r in adjacent["assert"]},
+                                         {"freeCam": True, "freeCamOwned": True, "showMenus": False})
+                for fn, n in zip(("SubmitActivity", "EquipItem"), counts[1:]):
+                    actions = [s for s in steps if s["args"].get("function") == fn]
+                    self.assertEqual(len(actions), n)
+                    self.assertFalse(any(s.get("poll") for s in actions))
+                self.assertFalse(any(s["tool"] == "capture" for s in steps))
+                self.assertEqual(sum(s["args"].get("command") == "tm" for s in steps), counts[0] * 2)
+
+    def test_reject_ambiguous_inputs(self):
+        for views in ([], ["missing"], ["front", "front"]):
+            with self.assertRaises(ValueError):
+                photographs.scenario("p1", {}, views)
+        for name in ("", "../p", "x/y"):
+            with self.assertRaises(ValueError):
+                photographs.scenario(name, {}, ["front"])
+        with self.assertRaises(ValueError):
+            photographs.scenario("p1", {}, ["front"], "unknown")

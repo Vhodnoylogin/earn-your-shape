@@ -66,8 +66,14 @@ BitmapBounds clientArea(HWND window, SizeInt32 size)
     const auto x = origin.x - surface.left, y = origin.y - surface.top;
     require(x >= 0 && y >= 0 && x + client.right <= size.Width && y + client.bottom <= size.Height,
         "client area outside window");
-    return {static_cast<unsigned>(x), static_cast<unsigned>(y),
-        static_cast<unsigned>(client.right), static_cast<unsigned>(client.bottom)};
+    // The same central 4:5 viewport for every state, without desktop borders
+    // or corner counters. Keep one client pixel per output pixel.
+    const auto unit = (client.bottom - 8) / 5;
+    const auto width = 4 * unit, height = 5 * unit;
+    require(unit > 0 && width < client.right, "client too narrow for a portrait");
+    return {static_cast<unsigned>(x + (client.right - width) / 2),
+        static_cast<unsigned>(y + (client.bottom - height) / 2),
+        static_cast<unsigned>(width), static_cast<unsigned>(height)};
 }
 } // namespace
 
