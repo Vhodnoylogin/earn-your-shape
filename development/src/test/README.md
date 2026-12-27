@@ -3,17 +3,51 @@
 ## Release checks on SE
 
 For a fresh native build run `python -B development/src/test/python/run_suite.py
---native target/native --component target/component/mcm` from the product root.
+--native target/native --component target/native/mcm` from the product root.
 The command locates the native CLI and co-save inspector, configures the
 component checks and reports skipped historical fixtures separately. The
 [build guide](../../docs/build.md) describes the native and optional script tools.
 
 The disposable tests use a private build of [LPReleaseRead.psc](papyrus/LPReleaseRead.psc)
 to expose actor-based getters and a bounded menu wait to Skyrim Autotest.
-Compile **only LPReleaseRead** against the product Papyrus sources, Bethesda
+Compile LPReleaseRead against the product Papyrus sources, Bethesda
 scripts and the [test-only declaration](papyrus/imports/NiOverride.psc).
 RaceMenu supplies the actual runtime function. Never build or deploy that
-declaration as NiOverride.pex. The game archives exclude these test probes.
+declaration as NiOverride.pex. The game installer excludes these test probes.
+
+Use [modes.py](release/modes.py) to write a fresh scenario with the installed
+mode as its first argument and a new JSON path as its second. Mode 0 expects
+the SkyUI option, 1 expects no ESP, and 2 expects SkyUI plus Bethesda's
+Survival Mode installed but initially off. Stage the clock helper for mode 1.
+All three require owned save/load support in a disposable test profile.
+Mode 0 also opens the actual [SkyUI panel](release/skyui.py), checks the
+registered mod and English labels, changes modes and verifies the native
+value and rendered text again after save/load. Use a clean profile where
+Living Physique registers first. Unexpected entries fail the scenario.
+
+For the optional outdoor portion of mode 2, also compile and stage
+[LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in that test profile.
+Supply `--survival-prompt <local-file>` only after verifying the localized
+Survival_StartPrompt record in the installed creation. Its JSON fields are
+`text` (exact full body) and `choices` (ordered affirmative and negative
+button labels). The script checks the full dialogue twice before accepting
+the first button in a new, disposable world. It reads the two official
+globals without ever writing them. Review the before/after hunger readings.
+
+For an independent locomotion regression use
+`python -B development/src/test/release/movement.py <new-scenario.json>`.
+Run this scenario in the disposable muscle-only profile through the same
+queue-managed runner. The scenario saves and reloads the disposable world
+before testing. Entering a test cell directly from the title screen may
+leave SKSE without a session. Four separate forward input pulses request 0.8 seconds
+each through the native SE gameplay provider. Each requires displacement
+and a confirmed key release. Compare leg and arm condition before and after
+loading the owned save. No exercise amount is submitted by this test.
+
+For a separate startup check use `--new-game` with `se_new_game_ui: true`
+in the configuration. This stays in the initial world, checks readiness
+and skin tone twice and sends no movement or teleport. Compare the two
+observed cells and colors. See the [early transition results](release/0.3.0.md).
 
 For the separate 90-day photography scenario, [LPReleaseClock.psc](papyrus/LPReleaseClock.psc)
 is a test-only global script. It accepts only the disposable QASmoke cell
@@ -30,10 +64,56 @@ and the original profiles untouched. Verify the delivered DLL, JSON, profiles
 and scripts in the virtual filesystem. For live checks use the shared queue
 through the managed runner. Check restoration and closure on every attempt.
 The test progression and values are recorded in the
-[release report](../../docs/release-0.2.0.md). For menu screenshots verify
+[0.3.0 verification](release/0.3.0.md). For menu screenshots verify
 the images themselves in addition to querying GFx values. Avoid engine
 screenshot fallback with a reset profile counter. Its default filenames
 can collide with existing images in the game directory.
+
+### Reproducing the SE illustrations
+
+Use a private SE test profile and the queue-managed Autotest runner. The
+photo helper observes the Windows Graphics Capture client area for the
+exact executable, process ID and process birth time in the managed receipt.
+Build the observer in an x64 MSVC shell from the repository root.
+
+```powershell
+cl.exe /nologo /std:c++20 /EHsc /O2 /utf-8 /Fo:target\native\CaptureClient.obj /Fe:target\native\CaptureClient.exe development\src\test\cpp\capture\CaptureClient.cpp user32.lib windowsapp.lib dwmapi.lib d3d11.lib
+```
+
+Create a new trial directory containing `config.json`, `profile.txt`, an
+empty `shots` directory and a `scenario.json` from
+[photographs.py](release/photographs.py). The script only writes scenarios.
+Use separate empty trial directories with alphanumeric names for each run.
+
+```powershell
+$photo = 'development/src/test/release/photographs.py'
+python -B $photo $newCharacterTrial character front angle side full
+python -B $photo $trainingTrial series front angle side full --fixture $pair
+python -B $photo $foodTrial food front angle side --fixture $pair
+```
+
+For the first trial set `se_new_game_ui` to true in the configuration and
+start without a fixture. The verified setup uses RaceMenu's initial
+male at weight 75. Direct entry into the cell left the player with zero
+SkinTone masks despite the correct skin files. Confirm a nonzero mask color
+on both sides of the save/load and inspect the head, neck, hands and body.
+For subsequent trials use the same owned QASmoke save pair. The local
+`$pair` file contains `saveStem`, `essSha256` and `skseSha256`. Configure
+the matching private fixture directory and verified load confirmation.
+Do not bundle that save. The food trial compares the trained actor before
+and after 42 separate food events.
+
+Use a fully covered, morph-enabled body. Verify both NIF weights,
+their TRI, texture sets, plugin and scripts through VFS pins. Compile the
+read and clock helpers separately and stage them only for this test.
+Validate the scenario with the installed Autotest `config-check` first.
+Run `python -B development/src/test/release/capture.py <trial> <Autotest.cmd> <CaptureClient.exe>`.
+The script submits one managed run with the requester Living Physique.
+It never acquires a second reservation. Review the before/after fields of
+each camera marker, the actual frames and the restoration receipt. A window
+capture does not guarantee synchronization with a particular render frame.
+Keep selected illustrations and a concise result. Remove disposable sessions
+after checking restoration, queue closure and unchanged save inventories.
 
 ## Earlier verification plans
 

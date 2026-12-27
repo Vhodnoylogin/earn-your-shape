@@ -134,7 +134,7 @@
     {
       "file": "CLAW-LICENSE.txt",
       "dependency": "CLAW Projection",
-      "versionOrRevision": "interface v1 / local snapshot, see projection-source.json",
+      "versionOrRevision": "claw/0.14.0, interface v1, see projection-source.json",
       "repository": "https://github.com/Vhodnoylogin/claw",
       "upstreamFile": "LICENSE",
       "sha256": "f6c5af7c88ae77d2f65085eff9885b780b15f559cff42dd403f2a8dfa42b43c1"

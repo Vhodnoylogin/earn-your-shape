@@ -1,6 +1,6 @@
 #include "living_physique/Workbench.hpp"
 #include "living_physique/Activity.hpp"
-#include "living_physique/Config.hpp"
+#include "living_physique/Simulation.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -153,41 +153,32 @@ Json dispatch(const Json& request) {
     }
     const auto source = nutritionSource(config.settings.nutrition, survival);
     auto state = operation == "initial" ? initialState(number(request.at("day"))) : readState(request.at("state"));
-    const auto before = state;
-    double energyPortions{};
     Json changes = nullptr;
-    if (operation == "advance") {
-        const auto next = advance(state, number(request.at("day")), config.settings.rules);
-        changes = effects(state, next, next, config.settings.rules, {}, 0.0);
-        state = next;
-    } else if (operation == "activity") {
-        const auto name = request.at("activity").get<std::string>();
-        const auto activity = config.settings.activities.find(name);
-        require(activity != config.settings.activities.end(), "Unknown activity");
-        const auto units = number(request.at("units"));
-        require(units > 0 && units <= 10000, "Activity units must be >0..10000");
-        const auto day = number(request.at("day"));
-        const auto advanced = advance(state, day, config.settings.rules);
-        const auto next = trainActivity(state, day, units, activity->second, config.settings.rules);
-        auto requested = activityCoefficients(activity->second);
-        for (auto& load : requested) load *= units;
-        changes = effects(state, advanced, next, config.settings.rules, name, units, requested);
-        state = next;
-        energyPortions = units * activity->second.energyPerUnit;
-    } else if (operation == "feed") {
-        const auto day = number(request.at("day"));
-        const auto next = advance(state, day, config.settings.rules);
-        changes = effects(state, next, next, config.settings.rules, {}, 0.0);
-        state = next;
-    }
     if (operation == "advance" || operation == "activity" || operation == "feed") {
-        state.nutrition = operation == "feed"
-            ? feedNutrition(before.nutrition, state.day, number(request.at("portions")), config.settings.nutrition, survival)
-            : advanceNutrition(before.nutrition, state.day, config.settings.nutrition, survival);
-        if (operation == "activity") state.nutrition = expendNutrition(state.nutrition, state.day,
-            energyPortions, config.settings.nutrition, survival);
+        Action action;
+        std::string name;
+        Regions requested{};
+        double units{};
+        if (operation == "activity") {
+            name = request.at("activity").get<std::string>();
+            const auto activity = config.settings.activities.find(name);
+            require(activity != config.settings.activities.end(), "Unknown activity");
+            units = number(request.at("units"));
+            require(units > 0 && units <= 10000, "Activity units must be >0..10000");
+            action = Exercise{activity->second, units};
+            requested = activityCoefficients(activity->second);
+            for (auto& load : requested) load *= units;
+        } else if (operation == "feed") {
+            action = Meal{number(request.at("portions"))};
+        }
+        const auto before = state;
+        StepEffects step;
+        state = simulate(before, number(request.at("day")), config.settings.rules,
+            config.settings.nutrition, survival, survival, action, &step);
+        changes = effects(before, step.beforeAction, state, config.settings.rules, name, units, requested);
         changes["nutrition"] = {{"before", before.nutrition.reserve}, {"after", state.nutrition.reserve},
-            {"delta", state.nutrition.reserve - before.nutrition.reserve}, {"energyPortions", energyPortions}};
+            {"delta", state.nutrition.reserve - before.nutrition.reserve},
+            {"energyPortions", step.energyPortions}, {"deficitDays", step.deficitDays}};
     }
     Json regions = Json::object();
     for (std::size_t i = 0; i < regionCount; ++i) {
@@ -196,7 +187,7 @@ Json dispatch(const Json& request) {
     }
     return {{"schema", 1}, {"ok", true}, {"state", encode(state)}, {"day", state.day},
         {"regions", std::move(regions)}, {"morphs", evaluate(state, *selected->second.projection,
-            source == NutritionSource::standalone || source == NutritionSource::survival)}, {"profile", id},
+            nutritionActive(source))}, {"profile", id},
         {"nutrition", {{"reserve", state.nutrition.reserve}, {"day", state.nutrition.day},
             {"source", nutritionSourceName(source)}}},
         {"effects", std::move(changes)}};

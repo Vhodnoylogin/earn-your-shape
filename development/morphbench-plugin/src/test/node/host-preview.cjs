@@ -8,13 +8,17 @@ const {PreviewPair}=require(wb);
 const source={};
 function sha(file){return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}
 source.workbench=sha(wb);
-for (const file of ['shapes','bench','addon_session','addons','addon_previews','addon_preview_host']){
- const subfolder=({shapes:'morphs',bench:'gui'})[file]||'plugins';
+// The host reads its helpers and translated strings from the common page
+// bootstrap. Feed real core.js an empty page payload like an isolated iframe.
+globalThis.document={getElementById(id){assert.equal(id,'mb-data');return {textContent:'{"texts":{},"settings":{},"names":{}}'};}};
+for (const file of ['core','shapes','bench','addon_session','addons','addon_previews','addon_preview_host']){
+ const subfolder=({core:'common',shapes:'morphs',bench:'gui'})[file]||'plugins';
  const p=path.join(scripts||path.join(application,subfolder),file+'.js');
+ if(file==='core'&&!fs.existsSync(p))continue;
  source[file]=sha(p);
  vm.runInThisContext(fs.readFileSync(p,'utf8'),{filename:p});
 }
-globalThis.T={};
+if(!source.core)globalThis.T={};
 const identity={frame:{contentWindow:{}},identifier:'lp',generation:'g'};
 identity.source=identity.frame.contentWindow;
 const owner=Object.assign(Object.create(AddonHost.prototype),{
@@ -26,8 +30,8 @@ const realSurface=AddonPreviewSurface;
 const fakeDOM=class {
  constructor(){
   const bench=Object.assign(Object.create(BenchMirror.prototype),{
-   summary:{},_morphNames:new Set(['Muscle','Body','Foreign']),morphList:['Muscle','Body','Foreign'],
-   _sliders:new Map(),shapes:new Map([['shape',{base:new Float32Array(3),pos:new Float32Array(3),boneNames:[],tris:[]}]]),
+   summary:{},_payload:{},visible_shapes:()=>['shape'],_morphNames:new Set(['Muscle','Body','Foreign']),morphList:['Muscle','Body','Foreign'],
+   _sliders:new Map(),shapes:new Map([['shape',{count:1,base:new Float32Array(3),pos:new Float32Array(3),boneNames:[],tris:[]}]]),
    deltas:Object.fromEntries(['Muscle','Body','Foreign'].map((name,k)=>[name,{shape:Object.assign(Object.create(Deltas.prototype),{indices:[0],offsets:[0,1,2].map(i=>i===k?2:0)})}])),
    addon_view:()=>({state:{yaw:0,pitch:0}}),addon_set_view:()=>({state:{yaw:0,pitch:0}})
   });
@@ -72,6 +76,23 @@ const sdk={async request(method,params){return structuredClone(await host.reques
  assert.deepEqual(await vertices(handles[1]),confirmed);
  await stale.close();
  assert.equal(host.items.size,0);
+ sdk.request=original;
+ const sourceSnapshot=sourceBatch&&typeof AddonPreviewHost.prototype.snapshot==='function';
+ if(sourceSnapshot){
+  const atomic=new PreviewPair(sdk,['previews.morphs.batch','previews.snapshot']);
+  const windows=await atomic.open('body',['muscle']);
+  await atomic.apply({muscle:.25});
+  const report=await atomic.measure();
+  assert.equal(report.inputRevision,1);
+  assert.equal(report.shapes[0].maxDisplacement,.5);
+  assert.equal(report.shapes[0].changed,1);
+  await sdk.request('previews.morphs.set',{preview:windows[0],values:{Foreign:1}});
+  await assert.rejects(()=>atomic.measure(),/staleRevision/);
+  await atomic.apply({muscle:.5});
+  assert.equal((await atomic.measure()).inputRevision,2);
+  await atomic.close();
+  assert.equal(host.items.size,0);
+ }
 
- console.log(JSON.stringify({passed:true,source,realHost:'AddonPreviewHost.request, BenchMirror._stageSliderEntries, addon_session, Deltas.applyTo, AddonPreviewSurface.perform',simulated:'one synthetic vertex, DOM, renderer, camera, discovery and iframe transport',after,beforeClose,rollbackVerified:true,sourceBatch},null,2))
+ console.log(JSON.stringify({passed:true,source,realHost:'AddonPreviewHost.request, BenchMirror._stageSliderEntries, addon_session, Deltas.applyTo, AddonPreviewSurface.perform',simulated:'one synthetic vertex, DOM, renderer, camera, discovery and iframe transport',after,beforeClose,rollbackVerified:true,sourceBatch,sourceSnapshot},null,2))
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -10,13 +10,13 @@ Generated build/package files
 stay in target or an external build path. Do not install, edit MO2, launch Skyrim,
 or change RaceMenu as part of ordinary build/test commands. The
 [SE release checks](../src/test/README.md) use a separate test profile and
-Skyrim Autotest with the shared launch queue. Runtime.cpp captures scalar observations
-and applies ready morphs; Deferred.cpp owns independent per-actor states and the
+Skyrim Autotest with the shared launch queue. The Skyrim adapter captures scalar observations
+and applies ready morphs. The scheduler owns independent per-actor states and the
 pure numerical worker. Separate player/companion/all-NPC switches preserve the
 player-only default. See development/docs/deferred-runtime.md for actual boundaries,
 bounded admission, time, pause and persistence semantics. Chronological
-age remains outside the product. Optional nutrition is
-authorized by the owner: keep it separate from regional muscle condition, disabled
-by default, and share the same pure calculations with the WASM workbench. Read-only
+age remains outside the product. Optional nutrition has its own reserve,
+disabled by default. A sustained deficit affects muscle maintenance through
+the same simulation in the DLL and WASM workbench. Read-only
 Survival Mode integration must preserve availability and never modify its globals.
 

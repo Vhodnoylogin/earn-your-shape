@@ -49,7 +49,7 @@ class ProtocolTests(unittest.TestCase):
     def test_actual_controller_waits_for_ready_after_retained_dialog_state(self):
         Batch=batch_type();batch=Batch.__new__(Batch);batch.end=time.monotonic()+25
         batch.journal=False;events=[];states=iter((0.,0.,8.,0.,0.,0.));selected=0;option_flags=0.
-        choices=['Fitness only','Fitness + Living Physique nutrition','Fitness + Bethesda Survival hunger']
+        choices=['Muscle only','Muscle and body fat','Muscle and body fat (Survival)']
         actual_mod={'align':'right','clipIndex':0.,'enabled':True,'itemIndex':0.,
             'modIndex':1.,'modName':'Living Physique','text':'Living Physique'}
         def tool(label,name,args,write=False):
@@ -123,7 +123,7 @@ class ProtocolTests(unittest.TestCase):
         for raw in (None, False, 0, ['off'], {'value': 'off'}, 'standalone', ' unavailable'):
             self.assertFalse(enum_is(raw, 'unavailable'))
         self.assertTrue(enum_is('Off', 'off'))
-        self.assertNotEqual('Fitness only', 'fitness only')
+        self.assertNotEqual('Muscle only', 'muscle only')
 
     def test_only_typed_nonadmission_can_retry(self):
         self.assertIs(queued_result(False), False)

@@ -4,9 +4,9 @@ LivingPhysiqueMCM is an optional regular ESP and authored PEX component. It has
 one start-game-enabled quest, one vanilla player alias using SkyUI's existing
 SKI_PlayerLoadGameAlias, one page, and one three-choice menu:
 
-1. Fitness only: nutrition mode off.
-2. Fitness + Living Physique nutrition: standalone.
-3. Fitness + Bethesda Survival hunger: survival.
+1. Muscle only (`off`).
+2. Muscle and body fat (`standalone`).
+3. Muscle and body fat (Survival) (`survival`).
 
 Other numeric/activity/actor settings remain unchanged. The native DLL and JSON
 configuration work without SkyUI or this component. The menu component requires
@@ -14,7 +14,9 @@ SkyUI's runtime scripts; leave its ESP disabled when SkyUI is absent. Its plugin
 has only Skyrim.esm as a master and no ESM/ESL flag. No VR ESL support dependency
 is introduced. Compilation and record checks do not qualify an SE/AE/VR menu.
 
-For the December 0.2.0 packages, see the [release report](release-0.2.0.md).
+In 0.3.0 the FOMOD installs one starting mode with or without the menu.
+The default action on **Mode** reloads the settings file. See the
+[SE checks](../src/test/release/0.3.0.md) and the [0.2.0 report](release-0.2.0.md).
 The following run describes the earlier November pair.
 
 The MCM03 component and native03 DLL passed the scoped SE1.7.104 user
@@ -42,7 +44,7 @@ An explicit native selection or successful file reload supersedes a pending
 legacy request. Stale confirmations are invalidated on another request or load.
 Page refresh occurs only while the menu is open.
 Legacy JSON auto remains accepted and API-readable as 3. Its label is Automatic.
-the three-choice list only highlights its current effective source until the
+The three-choice list only highlights its current effective source until the
 user makes a selection. Automatic is not a fourth menu option.
 
 GetNutritionMode reads the mutex-protected current configuration. SetNutritionMode
@@ -82,5 +84,5 @@ This emits mcm/LivingPhysiqueMCM.esp and mcm/Scripts/LivingPhysique.pex plus
 LivingPhysiqueMCM.pex, without installing or launching anything. Spriggit0.41
 builds the source-authored YAML records. Existing core-only Papyrus compilation
 does not require SkyUI interfaces. To include all three matching files,
-use `package.py --mcm-dir <external-build>/mcm`. The Core package omits the menu. No SkyUI
+use `package.py --mcm-dir <external-build>/mcm`. The No menu selection installs only the LP API script. No SkyUI
 PEX, interface header, source PSC, compiler or plugin record source is packaged.

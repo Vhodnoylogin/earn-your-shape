@@ -1,11 +1,11 @@
-# Living Physique 0.2.0
+# Living Physique 0.3.0
 
 Living Physique changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
 body. Swimming works all six regions. Changes are visual. Your stats and the
 actor's base weight stay the same.
 
-## Install one game archive
+## Install with MO2 or Vortex
 
 1. Back up your saves, including their matching SKSE co-saves. Install SKSE,
    Address Library, RaceMenu with BodyMorph enabled and the Microsoft Visual
@@ -17,10 +17,12 @@ actor's base weight stay the same.
    NIF and matching TRI together in the winning mod. Living Physique supplies
    profiles for HIMBO, CBBE, CBBE 3BA and BHUNP. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Install **Core** as a separate mod in MO2 or Vortex. If you use SkyUI and
-   want the in-game menu, install **With MCM** instead. That archive includes
-   Core and adds `LivingPhysiqueMCM.esp` and its menu script. Enable the regular
-   ESP after SkyUI. Core has no ESP. Neither package requires CLAW or Morphbench.
+3. Open **LivingPhysique-0.3.0-SE.zip** in the mod manager. Select one starting
+   mode and choose whether to install the SkyUI configuration menu. With SkyUI,
+   enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
+   installer skips the ESP and menu script. Keep the menu if your existing save
+   already uses it. Replace the old 0.2.0 installation in full. Do not stack
+   two copies. CLAW and Morphbench are optional and run independently.
 4. Edit `SKSE/Plugins/LivingPhysique/settings.json` in your mod. Use `himbo`
    for `maleProfile`. Set `femaleProfile` to `3ba` (default), `cbbe` or `bhunp`
    to match your installed body. These are global selections by sex. For custom
@@ -50,30 +52,36 @@ over time. No unseen exercise or meals are invented.
 
 ## Nutrition and SkyUI
 
-The default `nutrition.mode` is `off`. With the optional menu, open **Mod
+The installer sets `nutrition.mode`. With the optional menu, open **Mod
 Configuration → Living Physique → General → Mode** after SkyUI registers it.
 
 | Choice | JSON mode | Effect |
 | --- | --- | --- |
-| Fitness only | `off` | Exercise and detraining only |
-| Fitness + Living Physique nutrition | `standalone` | Food, exercise and elapsed time change reserves |
-| Fitness + Bethesda Survival hunger | `survival` | Reads official Survival Mode hunger for the player |
+| Muscle only | `off` | Exercise builds muscle and inactivity reduces it. Food has no effect. |
+| Muscle and body fat | `standalone` | Food replenishes reserves. Time and exercise spend them. |
+| Muscle and body fat (Survival) | `survival` | Official Survival Mode controls the player's hunger. |
 
 A manual menu choice belongs to the save and overrides the JSON mode.
+Use SkyUI's default action on **Mode** to reload your installed settings.
 A successful `ReloadConfiguration()` returns control to the file. Changing
 unrelated JSON and loading the same save keeps an explicit menu choice.
 
 Standalone starts with three portions per day for maintenance, before
 exercise. Ordinary food adds one abstract portion per consumption event.
 Ordinary potions do not count. Activity still spends energy after reaching a
-daily training limit. A negative reserve gives a leaner appearance and a
-positive reserve adds body fat. Portions are game balance values, independent
+daily training limit. A negative reserve gives a leaner appearance. At rest
+with the defaults, more than 2.1 days without food starts to slow muscle gain
+and costs muscle even if you keep training. When the reserve reaches its
+minimum, gains stop. Eating replenishes the reserve. Rebuilding lost muscle
+still takes exercise. A surplus adds body fat and softens definition.
+Portions are game balance values, independent
 of food type. Disabled or unavailable nutrition hides its visual contribution
 and retains the reserve.
 
 Turn on Bethesda Survival Mode separately before selecting its hunger option.
 Living Physique reads official hunger without writing to it. This replaces
-standalone maintenance and uses a low-hunger threshold for surplus food. The
+standalone maintenance. Only food eaten below the first hunger stage adds
+reserves. With Survival switched off or unreadable, nutrition pauses. The
 JSON-only `auto` mode prefers active Survival and otherwise uses standalone.
 An active but unreadable provider suspends nutrition. For NPCs, `auto` uses
 standalone and `survival` is unavailable. Third-party survival overhauls have
@@ -129,18 +137,18 @@ Restart Skyrim or call `ReloadConfiguration()`. The source guide at
 
 ## Integration API
 
-Both archives include the Papyrus API. Integrations may call
+The Papyrus API is included with every choice. Integrations may call
 LivingPhysique.SubmitActivity("smithing", 1.0) per actual craft, or define another
 activity in settings. Smithing has no automatic detector in this version.
-Use SubmitActivityFor(actor, "smithing", 1.0) for an actual NPC action;
+Use SubmitActivityFor(actor, "smithing", 1.0) for an actual NPC action.
 GetConditionFor(actor, region), GetNutritionReserveFor(actor) and
 GetNutritionSourceFor(actor) read its last calculated state. HasStateFor(actor)
 distinguishes an untracked actor from neutral condition. None is rejected.
 Actor switches still govern eligibility. Integrations never enable a group.
 Actual integration actions may be reported from paused crafting menus.
 Submit only actions not already captured by the movement/hit adapters to avoid
-double credit. A queued receipt waits on bounded calculation backpressure;
-a blocked hit's defender and attacker receive credit together, once.
+double credit. When the calculation queue fills up, events wait for space.
+The defender and attacker receive credit for a blocked hit together, once.
 ReloadConfiguration() re-reads validated JSON. Consult LivingPhysique.log for
 errors. GetCondition(region) returns -1..1 for the six regions in the order arms,
 shoulders, chest, core, back, legs. GetNutritionReserve() returns -1..1 and
