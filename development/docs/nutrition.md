@@ -34,6 +34,14 @@ and do not stop expenditure from continued admitted activity. Nutrition off or
 unavailable prevents that expenditure. Activity `scale` scales regional muscle
 loads; energyPerUnit is separately authored per original activity unit.
 
+With the [shipped settings](../src/main/resources/settings.json), ten minutes
+of continuous recorded swimming spend another 0.48 portions (600 × 0.0008).
+For the same recorded duration, walking spends 0.06, sneaking 0.09, running
+0.30 and sprinting 0.60. A game day with that swim and no other activity
+costs 3.48 portions in standalone mode. Each food item provides one portion,
+so fractional costs carry over to subsequent days. The official hunger
+provider has its own meal values.
+
 ### Muscle maintenance
 
 Both native and WebAssembly builds call [simulate](../src/main/cpp/model/Simulation.cpp).

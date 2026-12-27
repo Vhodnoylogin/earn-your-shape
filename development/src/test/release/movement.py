@@ -1,4 +1,4 @@
-"""Generate a short SE movement regression without injecting any exercise amount."""
+"""Check SE startup or real movement without submitting an exercise amount."""
 import argparse
 import json
 from pathlib import Path
@@ -6,14 +6,35 @@ from pathlib import Path
 from steps import Sequence
 
 
-def scenario():
+def scenario(*, new_game=False):
     q = Sequence("movement")
-    q.step("Disposable world", "inspect", {"kind": "scene"}, {"playerLoaded": True, "cell.editorId": "QASmoke"})
+    if new_game:
+        # Stay in the world the game created. No early cell transfer, save
+        # or gameplay input before the player and UI have settled.
+        q.step("Initial world", "inspect", {"kind": "scene"}, {"playerLoaded": True})
+        q.step("No startup prompt", "menu", {"action": "list"}, {"messageBoxOpen": False}, poll=True)
+        q.call("One initialized SkinTone mask", "Game", "GetNumTintsByType", [6], 1)
+        q.call("Initial skin tone", "Game", "GetTintMaskColor", [6, 0])
+    else:
+        q.step("Disposable world", "inspect", {"kind": "scene"}, {"playerLoaded": True, "cell.editorId": "QASmoke"})
+        # Direct cell starts can omit SKSE's new-game notification.
+        # Loading our own save supplies an actual session boundary.
+        q.save_and_reload("begin")
     q.await_value("Tracked", "Tracked", True)
     q.call("Ready", "LivingPhysique", "IsReady", [], True)
     q.call("Muscle-only installer", "LivingPhysique", "GetNutritionMode", [], 0)
     q.await_value("Initial legs", "LegCondition", 0.)
     q.await_value("Initial arms", "ArmCondition", 0.)
+    if new_game:
+        q.wait("first update", 5.)
+        q.wait("second update", 5.)
+        q.step("Settled world", "inspect", {"kind": "scene"}, {"playerLoaded": True})
+        q.step("No modal prompt", "menu", {"action": "list"}, {"messageBoxOpen": False})
+        q.call("Retained skin tone", "Game", "GetTintMaskColor", [6, 0])
+        q.await_value("Still tracked", "Tracked", True)
+        q.call("Still ready", "LivingPhysique", "IsReady", [], True)
+        return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game",
+                    name="Living Physique SE in the initial new game world", steps=q.steps)
     q.wait("baseline movement sample", 1.5)
     for i in range(4):
         request = dict(domain="se-gameplay", action="move", direction="forward", durationSeconds=.8)
@@ -30,14 +51,14 @@ def scenario():
     q.await_value("Tracked after movement", "Tracked", True)
     q.await_value("Restored legs", "LegCondition", observed)
     q.await_value("Restored arms", "ArmCondition", 0.)
-    # Starting directly in the cell from the title screen can bypass the SKSE
-    # new-game notification. Exercise a real session before the first save.
-    return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game", cell="QASmoke",
+    return dict(schemaVersion=1, requireSaveCustody=True, cell="QASmoke",
                 name="Living Physique SE movement without exercise calls", steps=q.steps)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    with parser.parse_args().output.open("x", encoding="utf-8") as stream:
-        json.dump(scenario(), stream, indent=2)
+    parser.add_argument("--new-game", action="store_true", help="Only check readiness in the initial new game world")
+    args = parser.parse_args()
+    with args.output.open("x", encoding="utf-8") as stream:
+        json.dump(scenario(new_game=args.new_game), stream, indent=2)

@@ -20,7 +20,15 @@ def returned(step):
 class ReleaseScenarios(unittest.TestCase):
     def test_actual_movement_uses_no_training_api(self):
         doc = movement.scenario()
-        self.assertEqual(doc["startMode"], "new-game")
+        self.assertNotIn("startMode", doc)
+        self.assertEqual([s["name"] for s in doc["steps"][1:4]], ["save_game begin", "load_game begin", "Tracked"])
+        fresh = movement.scenario(new_game=True)
+        self.assertEqual(fresh["startMode"], "new-game")
+        self.assertNotIn("cell", fresh)
+        self.assertNotIn("fixture", fresh)
+        self.assertFalse(any(s["tool"] in ("platform", "console") or s["args"].get("action") == "accept"
+                             for s in fresh["steps"]))
+        self.assertEqual(fresh["steps"][-1]["args"]["function"], "IsReady")
         self.assertNotIn("fixture", doc)
         steps = doc["steps"]
         self.assertNotIn("SubmitActivity", [s["args"].get("function") for s in steps])

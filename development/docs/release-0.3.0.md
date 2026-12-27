@@ -20,4 +20,6 @@ Install SKSE, Address Library, the x64 Visual C++ runtime and RaceMenu with Body
 - [Morphbench editor](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-Morphbench-0.3.0.zip) — load in [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0) to preview workouts and tune profiles. The editor reads paired geometry on the same revision where supported, with a fallback for earlier SDK v1 hosts.
 - [Source and build inputs](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-source.zip) — includes the mod, editor and reviewed dependencies. Both builds use the same projection from CLAW 0.14.0. See the [build guide](https://github.com/Vhodnoylogin/living-physique/blob/v0.3.0/development/docs/build.md) for required external tools.
 
-Game checks cover Windows x64 and Skyrim SE 1.7.104. The four editor profiles were checked separately. VR and other game versions remain unverified.
+## Test scope
+
+The three modes were tested on Windows x64 and Skyrim SE 1.7.104. One automated run crashed during an immediate console transfer from the new-game world to QASmoke, before the movement scenario began. The cause is unresolved. See the [SE test notes](https://github.com/Vhodnoylogin/living-physique/blob/v0.3.0/development/src/test/release/0.3.0.md) for the setup and results. The four editor profiles were checked separately. VR and other game versions remain unverified.

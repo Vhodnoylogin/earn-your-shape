@@ -37,12 +37,17 @@ globals without ever writing them. Review the before/after hunger readings.
 For an independent locomotion regression use
 `python -B development/src/test/release/movement.py <new-scenario.json>`.
 Run this scenario in the disposable muscle-only profile through the same
-queue-managed runner with `se_new_game_ui: true` in the configuration.
-Starting in a test cell directly from the title screen may leave SKSE
-without a session. Four separate forward input pulses request 0.8 seconds
+queue-managed runner. The scenario saves and reloads the disposable world
+before testing. Entering a test cell directly from the title screen may
+leave SKSE without a session. Four separate forward input pulses request 0.8 seconds
 each through the native SE gameplay provider. Each requires displacement
 and a confirmed key release. Compare leg and arm condition before and after
 loading the owned save. No exercise amount is submitted by this test.
+
+For a separate startup check use `--new-game` with `se_new_game_ui: true`
+in the configuration. This stays in the initial world, checks readiness
+and skin tone twice and sends no movement or teleport. Compare the two
+observed cells and colors. See the [early transition results](release/0.3.0.md).
 
 For the separate 90-day photography scenario, [LPReleaseClock.psc](papyrus/LPReleaseClock.psc)
 is a test-only global script. It accepts only the disposable QASmoke cell

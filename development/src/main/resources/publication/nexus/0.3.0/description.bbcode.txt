@@ -14,7 +14,7 @@ Build muscle through activity and lose it through inactivity. Food has no effect
 [b]2. Muscle and body fat[/b]
 Ordinary meals refill an energy reserve. Time and exercise spend it. A surplus softens muscle definition and adds body fat. A sustained deficit slows growth and costs muscle, even with regular exercise. At minimum reserve, muscle gain stops. Food restores energy and training rebuilds the muscle.
 
-By default the character uses three portions per game day at rest. A food item counts as one portion regardless of type. Potions do not count. Exercise costs extra even after reaching the daily training cap.
+By default the character uses three portions per game day at rest. A food item counts as one portion regardless of type. Potions do not count. Exercise costs extra even after reaching the daily training cap. Ten minutes of swimming cost another 0.48 portions.
 
 [b]3. Muscle and body fat (Survival)[/b]
 Enable Bethesda's Survival Mode separately. Living Physique reads its hunger level for the player and leaves the official system in control. There is no second daily maintenance charge. Food adds reserves only when hunger is below the first hunger stage. If Survival is off or unavailable, nutrition pauses. You can still train.
@@ -47,7 +47,7 @@ The comparison sliders show the same [url=https://www.nexusmods.com/skyrimspecia
 
 [size=4][b]Compatibility[/b][/size]
 
-The game checks cover Skyrim SE 1.7.104 for Windows x64. Other game versions, VR and every combination of outfits and presets have not been tested. Vanilla bodies and plain UNP Renewal lack matching profiles. Meshes, textures and presets are separate downloads.
+The [url=https://github.com/Vhodnoylogin/living-physique/blob/v0.3.0/development/src/test/release/0.3.0.md]game checks and known startup issues[/url] cover Skyrim SE 1.7.104 for Windows x64. Other game versions, VR and every combination of outfits and presets have not been tested. Vanilla bodies and plain UNP Renewal lack matching profiles. Meshes, textures and presets are separate downloads.
 
 Living Physique writes its own [font=Courier New]LivingPhysique.Morphs[/font] key. Other keys are preserved. RaceMenu's aggregation setting affects how morphs combine. If a change is missing, check the selected profile, the winning TRI file and LivingPhysique.log.
 
