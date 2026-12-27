@@ -1,0 +1,1 @@
+One installer for all three modes. Choose muscle only, muscle and body fat, or Bethesda Survival hunger. The SkyUI menu is optional. Replace any older Core or With MCM installation in full.

@@ -1,5 +1,7 @@
 # Living Physique — Activity-Driven Body Morphs
 
+[![The same HIMBO character before and after thirty simulated daily swims](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/Living-Physique.png)](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0)
+
 Living Physique is free of charge and open source. The original code and
 documentation are available under the [MIT License](LICENSE). Third-party
 components retain their own licenses.
@@ -44,6 +46,10 @@ no invented offscreen exercise or meals. See
 save semantics and reproducible offline load tests.
 
 The release photographs show a single covered HIMBO setup in Skyrim SE.
+Download the [interactive comparisons](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-Gallery.zip),
+extract them and open `index.html` locally. Drag the divider to compare
+training, rest and surplus food. The [test notes](development/src/test/release/0.3.0.md)
+explain the accelerated calendar and scripted activity.
 The [Morphbench editor](development/morphbench-plugin/README.md) exercises
 the same C++ model on all four profiles. Clothing, custom presets,
 animation and physics can change the in-game result.

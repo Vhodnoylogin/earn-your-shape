@@ -1,0 +1,66 @@
+* {box-sizing:border-box}
+:root {
+  --ink:#f8eed6;
+  --gilt:#edc989;
+  --mid:70vw;
+  --edge:40vw;
+  --slope:3vw;
+  --foil:linear-gradient(115deg,#ce9951,#ffe4ad 46%,#d2aa6c 90%);
+}
+body {margin:0; color:var(--ink); background:#142726}
+main {position:relative; width:100vw; height:100vh; overflow:hidden}
+.portrait {position:absolute; inset:0; overflow:hidden; margin:0}
+.portrait img {position:absolute; top:0; height:100%; width:auto; transform:translateX(-50%)}
+.starting {background:#453923}
+.starting img {left:calc((var(--mid) + var(--edge)) / 2)}
+.trained {
+  clip-path:polygon(calc(var(--mid) + var(--slope)) 0,100% 0,100% 100%,calc(var(--mid) - var(--slope)) 100%);
+  background:#66573e;
+}
+.trained img {left:calc((100vw + var(--mid)) / 2)}
+.portrait:after {content:""; position:absolute; inset:0; background:linear-gradient(transparent 75%,#090f0fcc)}
+.caption {
+  position:absolute; bottom:7%; z-index:1; transform:translateX(-50%); text-transform:uppercase;
+  font:600 1.95vw/1.2 "Segoe UI",sans-serif; letter-spacing:.32vw; text-shadow:0 2px 8px #10110f;
+}
+.starting .caption {left:calc((var(--mid) + var(--edge)) / 2 - var(--slope))}
+.trained .caption {left:calc((100vw + var(--mid) - var(--slope)) / 2)}
+.seam {height:130%; position:absolute; left:var(--mid); top:-15%; width:3px; background:var(--foil); transform:rotate(6.0885deg)}
+.seam i {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(39deg); background:#142624; width:2.15vw; height:2.15vw; border:3px solid var(--gilt)}
+.seam i:before {content:""; position:absolute; inset:24%; background:var(--gilt)}
+article {
+  width:calc(var(--edge) + var(--slope) + 1vw); height:100%; position:relative; isolation:isolate;
+  background:radial-gradient(ellipse at 49% 48%,#24423f,#102122 62%,#091314);
+  clip-path:polygon(0 0, calc(var(--edge) + var(--slope)) 0, calc(var(--edge) - var(--slope)) 100%, 0 100%);
+}
+article:after {
+  content:""; position:absolute; top:-15%; left:calc(var(--edge) - 4px); width:3px; height:130%;
+  background:var(--foil); transform:rotate(6.0885deg); box-shadow:-11px 0 0 -1px #c9955d80;
+}
+.map {position:absolute; height:100%; z-index:-1; bottom:0; left:0}
+.copy {height:100%; width:var(--edge); display:flex; flex-direction:column; justify-content:center; align-items:center; padding-bottom:4.8vw; text-align:center}
+.edition,p {font:500 1.1vw/1.35 "Segoe UI",Arial,sans-serif; text-transform:uppercase; letter-spacing:.3vw; color:var(--gilt)}
+.crest,.rule {display:flex; color:var(--gilt); align-items:center; gap:1.1vw}
+.crest svg {width:9.2vw; height:9.2vw}
+.crest span,.rule span {width:7.1vw; height:1px; background:linear-gradient(90deg,transparent,#deb981)}
+.crest span:last-child,.rule span:last-child {transform:rotate(180deg)}
+.edition {margin:1.25vw 0 2.1vw; padding-left:.3vw}
+h1 {font:400 6.31vw/.99 "Times New Roman",serif; text-transform:uppercase; letter-spacing:.035vw; margin:0}
+h1 span {display:block; font-size:7.95vw; letter-spacing:.54vw; padding-left:.54vw; background:var(--foil); color:transparent; background-clip:text}
+.rule {margin:1.72vw 0; font:1.08vw/1 "Times New Roman",serif; gap:.55vw}
+.rule span {width:13.8vw}
+p {margin:0; display:flex; align-items:center; gap:.86vw; font-size:1.18vw; letter-spacing:.132vw; color:#e5e4d4}
+p i {display:inline-block; width:.31vw; height:.31vw; background:var(--gilt); transform:rotate(45deg)}
+@media(min-aspect-ratio: 3/1) {
+  :root{--slope:1.526vw; --edge:44vw; --mid:72vw}
+  .map {height:auto; width:100%; bottom:-3vw}
+  .crest {margin-right:1.5vw}
+  .crest svg {width:8vw; height:8vw}
+  .crest span,.edition,.rule,.seam i,.caption {display:none}
+  .copy {padding:0 0 0 1.4vw; flex-flow:row wrap; align-content:center; justify-content:center}
+  h1 {font-size:5.55vw}
+  h1 span {font-size:6.7vw}
+  p {margin:1.65vw 0 0; font-size:1.27vw; letter-spacing:.18vw}
+  .portrait img {height:150%; top:-5%}
+  .portrait:after {display:none}
+}

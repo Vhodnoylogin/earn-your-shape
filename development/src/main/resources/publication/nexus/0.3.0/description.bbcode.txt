@@ -1,0 +1,54 @@
+[size=5][b]Living Physique[/b][/size]
+
+You can tell a swimmer from a swordsman. Run between holds and you build up your legs. Fight in melee and you work your arms, shoulders and chest. Swim regularly and all six regions get a workout. Take a long break and the change gradually fades.
+
+Living Physique changes shape through RaceMenu. Your skills, health, stamina and base weight stay the same.
+
+[size=4][b]Choose a mode at installation[/b][/size]
+
+[b]1. Muscle only[/b]
+Build muscle through activity and lose it through inactivity. Food has no effect.
+
+[b]2. Muscle and body fat[/b]
+Ordinary meals refill an energy reserve. Time and exercise spend it. A surplus softens muscle definition and adds body fat. A sustained deficit slows growth and costs muscle, even with regular exercise. At minimum reserve, muscle gain stops. Food restores energy and training rebuilds the muscle.
+
+By default the character uses three portions per game day at rest. A food item counts as one portion regardless of type. Potions do not count. Exercise costs extra even after reaching the daily training cap.
+
+[b]3. Muscle and body fat (Survival)[/b]
+Enable Bethesda's Survival Mode separately. Living Physique reads its hunger level for the player and leaves the official system in control. There is no second daily maintenance charge. Food adds reserves only when hunger is below the first hunger stage. If Survival is off or unavailable, nutrition pauses. You can still train.
+
+[size=4][b]What counts as exercise?[/b][/size]
+
+Walking, running, sprinting, sneaking and swimming count time spent moving. Melee and archery hits count on contact. Blocking an incoming hit counts too.
+
+Arms, shoulders, chest, core, back and legs progress separately. Each has its own daily limit and a day of grace after the last workout. A long break can take you below your starting shape. Waiting, sleeping and fast travel advance time without adding exercise.
+
+Only the player is active by default. You can enable companions and other NPCs separately in the settings. Each character's progress is stored in the SKSE co-save.
+
+[size=4][b]Installation and updates[/b][/size]
+[list=1]
+[*]Back up your save and its matching SKSE co-save. Install [url=https://skse.silverlock.org/]SKSE[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library[/url], RaceMenu with BodyMorph enabled and the Microsoft Visual C++ x64 runtime. Match the plugins to your game version.
+[*]Install your body and its requirements. In [url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] enable [b]Build Morphs[/b] for the body and outfits. The matching NIF and TRI files must win conflicts together.
+[*]Open the main ZIP in MO2 or Vortex. Select one starting mode and choose whether to install the SkyUI menu. When updating from 0.2.0, replace the entire previous installation. Keep the menu if your save already uses it.
+[*]For the menu, install [url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] and enable LivingPhysiqueMCM.esp after it. Without the menu, Living Physique adds no ESP.
+[*]Open [font=Courier New]SKSE/Plugins/LivingPhysique/settings.json[/font]. The default male profile is [b]himbo[/b]. Set femaleProfile to [b]3ba[/b] (default), [b]cbbe[/b] or [b]bhunp[/b] to match the installed body. Save custom settings in a higher priority mod.
+[*]Launch through SKSE. Compare the same outfit and pose after several game days. Early changes can be subtle.
+[/list]
+
+With SkyUI, open [b]Mod Configuration → Living Physique → General → Mode[/b]. The choice is saved with that character and overrides the installer setting. Use the default action on Mode to return to your installed configuration.
+
+[size=4][b]Reading the comparisons[/b][/size]
+
+The in-game sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Idle animations continue during capture.
+
+[url=https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0]Interactive gallery in English and Russian[/url] — download the Gallery ZIP, extract it and open index.html.
+
+[size=4][b]Compatibility[/b][/size]
+
+The game checks cover Skyrim SE 1.7.104 for Windows x64. Other game versions, VR and every combination of outfits and presets have not been tested. Vanilla bodies and plain UNP Renewal lack matching profiles. Meshes, textures and presets are separate downloads.
+
+Living Physique writes its own [font=Courier New]LivingPhysique.Morphs[/font] key. Other keys are preserved. RaceMenu's aggregation setting affects how morphs combine. If a change is missing, check the selected profile, the winning TRI file and LivingPhysique.log.
+
+The optional Morphbench editor lets you preview workouts and export profiles. You can play without installing Morphbench or CLAW.
+
+Free and open source. The original code is licensed under MIT. Third-party dependencies have their own terms. [url=https://github.com/Vhodnoylogin/living-physique]Source and player guides[/url]
