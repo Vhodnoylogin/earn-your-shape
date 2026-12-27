@@ -21,7 +21,7 @@ SPEC.loader.exec_module(projection)
 
 class ProjectionDependencyTests(unittest.TestCase):
     def setUp(self) -> None:
-        scratch = ROOT.parent / "target/dependency-tests"
+        scratch = Path(os.environ.get("LP_TEST_SCRATCH", ROOT.parent / "target"))
         scratch.mkdir(parents=True, exist_ok=True)
         temporary = tempfile.TemporaryDirectory(prefix="projection with spaces ", dir=scratch)
         self.addCleanup(temporary.cleanup)

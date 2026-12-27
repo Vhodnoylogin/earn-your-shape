@@ -1,4 +1,5 @@
 """Verify deterministic release archives and reject ambiguous member names."""
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -14,7 +15,7 @@ finally:
 
 class ReleaseArchive(unittest.TestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
+        directory = tempfile.TemporaryDirectory(dir=os.environ.get("LP_TEST_SCRATCH"))
         self.addCleanup(directory.cleanup)
         self.archive = Path(directory.name) / "release.zip"
 
