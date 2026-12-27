@@ -115,6 +115,14 @@ capture does not guarantee synchronization with a particular render frame.
 Keep selected illustrations and a concise result. Remove disposable sessions
 after checking restoration, queue closure and unchanged save inventories.
 
+## Regional morph experiments
+
+The [offline research guide](morphs/README.md) covers the procedural split,
+editor comparison file, read-only BodySlide measurements and numeric checks.
+See the [technical and distribution notes](../../docs/morph-research.ru.md)
+before considering changes to the original bodies. The release profiles
+and installer exclude the experimental mappings.
+
 ## Earlier verification plans
 
 Offline native tests run with the production core and configuration parser.
