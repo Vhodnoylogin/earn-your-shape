@@ -37,7 +37,7 @@ ordinary compensated evaluation can clamp an unrepresentable sum safely.
 
 ## Living Physique adapter
 
-`Core.cpp` binds six conditions in `regionNames` order and optional reserve to
+`model/Projection.cpp` binds six conditions in `regionNames` order and optional reserve to
 seven indices. Every profile morph binds one output index to its authored name,
 seven ordered endpoint edges and its signed bounds. Disabled reserve supplies
 an explicit positive-zero term. The adapter selects binary64 parameters, no
@@ -60,7 +60,7 @@ Living Physique has no local arithmetic fallback.
 ## Dependency and verification
 
 Native CMake verifies the header and shared interface target against
-`development/src/main/dependencies/projection.sha256` and `projection.cmake.sha256`, then
+[projection-source.json](../src/main/dependencies/projection-source.json), then
 compiles the dependency in place. The bundled editor source separately
 pins its complete native-source closure; update and qualify that lock when
 adopting a changed source dependency. Neither DLL loads a shared runtime DLL.

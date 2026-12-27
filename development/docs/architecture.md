@@ -15,9 +15,9 @@ source through the `morph-matrix-projection` CMake INTERFACE target; this adds n
 shared runtime DLL. Product-specific input parsing, simulation and engine
 adapters retain separate owners. Chronological age,
 diseases, stat penalties and ActorBase weight changes remain outside the model.
-Optional nutrition is a separate bounded visual state. It is disabled by default;
-standalone food events or read-only Bethesda Survival samples feed the same pure
-core used by the native DLL and WASM. See [nutrition.md](nutrition.md).
+Optional nutrition has a separate bounded reserve. A deficit can reduce muscle
+gain and increase loss. Standalone food events or read-only Bethesda Survival
+samples feed the same core in the DLL and WASM. See [nutrition.md](nutrition.md).
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,7 @@ flowchart LR
     core --> profiles["Body-specific signed region-to-morph matrix"]
     food["Food consumption / optional Survival globals"] --> nutrition["Pure optional nutrition reserve"]
     config --> nutrition
+    nutrition -->|sustained deficit| core
     nutrition --> profiles
     nutrition <--> save
     config --> profiles
@@ -40,14 +41,14 @@ flowchart LR
 
 ## Domain core
 
-`Core.hpp/Core.cpp` has no Skyrim, filesystem, UI or timing dependency. Given the
+The [model](../src/main/cpp/model) has no Skyrim, filesystem, UI or wall-clock dependency. Given the
 same state, absolute game day, load and rules, it returns the same result. The
 Deferred owner folds complete state values outside the game thread and commits
 matching versioned results under a short mutex.
 
 Six independently tracked regions are arms, shoulders, chest, core, back and
 legs. Each has condition `c` in [-1, 1], last activity day and consumed daily
-load. Zero condition produces zero owned morph contribution. There is no random
+load. Zero condition produces zero athletic contribution. There is no random
 growth, hidden change to the user's baseline, or dependency on skill levels.
 
 An activity distributes `units * scale * regionWeight` to its configured regions.
@@ -216,8 +217,8 @@ Offline checks exercise formulas, caps, time and regional independence, signed
 projection, validation, corrupt/truncated serialization, actual distributed JSON
 and movement/combat admission. They do not establish event delivery, SKEE task
 ordering, equipped-mesh deformation or visual quality in any Skyrim runtime.
-The [0.2.0 report](release-0.2.0.md) separates the current game runs from
-older evidence. The November RC6 DLL had focused SE acceptance for exact-zero key removal with a foreign provider preserved;
+The [0.3.0 checks](../src/test/release/0.3.0.md) and the [0.2.0 report](release-0.2.0.md)
+identify the scopes of these releases. The November RC6 DLL had focused SE acceptance for exact-zero key removal with a foreign provider preserved;
 human/wolf source retention and save/load with CLAW; real unarmed combat;
 scope/scripted-movement exclusion; and standalone NPC nutrition, post-cap
 expenditure and food/potion classification. The reports bind the exact DLL and
@@ -226,9 +227,7 @@ for raw run identities and the independent inherited/offline evidence.
 
 These tests do not qualify AE/VR execution, Bethesda Survival timing, paused
 inventory consumption, all weapon/block event types, every body/outfit, or
-large-NPC streaming and companion-framework behavior. The first release remains
-private and unpublished. Preparation and startup failures are retained separately
-from passing subject evidence.
+large-NPC streaming and companion-framework behavior.
 
 The bundled editor source is an additional offline adapter. It compiles
 the exact portable C++ sources into WebAssembly, with an explicit dependency lock,
@@ -242,7 +241,7 @@ load. The game and workbench adapters share activity scaling rather than
 maintaining separate formulas. Both products perform source-to-target projection.
 CLAW's `Projection.h` and `Projection.inl` provide the shared numerical evaluator for transforms,
 products, reduction, target bounds, scaling and final precision conversion.
-`Core.cpp` binds six region values and optional reserve to seven opaque numeric
+`model/Projection.cpp` binds six region values and optional reserve to seven opaque numeric
 indices, and maps target indices back to profile names after successful numeric
 evaluation. Its endpoint edges retain their seven-term order; a disabled reserve
 has an explicit positive-zero term. The caller selects binary64 coefficients,
@@ -250,17 +249,17 @@ scaled compensated reduction, signed bounds, scale one and float32 results.
 These are numerical settings; the shared code knows no activity, nutrition,
 body, actor, engine, provider or application meaning. Workspace and output
 buffers belong to the caller; all numeric checks finish before output publication.
-Native CMake and the WASM builder share a source resolver. The 0.2.0 release
-requires an explicit local snapshot. SHA-256 checks cover the public header,
-template implementation and CMake target. A sibling checkout is never selected
-automatically. See [build.md](build.md) for the corresponding source package.
+Native CMake and the WASM builder share a resolver that reads the sibling
+CLAW checkout or the selected `CLAW_COMMON` directory. Release checks cover
+the public header, template implementation and CMake target by SHA-256.
+See [build.md](build.md) for the corresponding source package.
 Matrix-vector complexity, compiled-profile/result structures and
 deferred actor work are described in [matrix-runtime-design.md](matrix-runtime-design.md).
 
 The implementation has editable JSON, a Morphbench matrix/rate editor with
 native-file exports, an integration API and an optional SkyUI MCM with three
-nutrition choices (fitness only, standalone nutrition, read-only Bethesda
-Survival). The current [SE release report](release-0.2.0.md) covers the
+nutrition choices (muscle only, standalone nutrition, read-only Bethesda
+Survival). The current [SE release checks](../src/test/release/0.3.0.md) cover the
 menu, readbacks, captures and scope of in-game testing. The earlier
 [shared-matrix-proposal.md](shared-matrix-proposal.md) records design considerations
 for the implemented shared evaluator and the remaining repository/ABI proposal.

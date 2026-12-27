@@ -4,24 +4,34 @@ Living Physique is free of charge and open source. The original code and
 documentation are available under the [MIT License](LICENSE). Third-party
 components retain their own licenses.
 
-Living Physique is a Skyrim SKSE plugin. Movement and combat change six body
-regions independently. Rest can gradually lower condition below the starting
-shape. Optional nutrition tracks a visual reserve separately. Only the
-player is tracked by default, with nutrition off.
+## 0.3.0 for Skyrim Special Edition
 
-## First release · 0.2.0 for Skyrim SE
+Running trains your legs, melee works your upper body and swimming uses all
+six regions. Each region develops separately. Long breaks cost muscle.
+Your skills, stats and base weight stay the same.
 
-Choose **Core** for the ESP-free game plugin and Papyrus API, or **With MCM**
-for the same files plus the [SkyUI menu](development/docs/mcm.md). Install
-the matching RaceMenu, SKSE, Address Library and a BodySlide body with morphs.
-See the [player guide](development/src/main/resources/USER.md) for body
-selection, installation, settings, troubleshooting and save behavior.
-[Руководство на русском языке](development/docs/guide.ru.md).
+Download the [single game installer](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-SE.zip)
+and open it in MO2 or Vortex. Choose one starting mode.
 
-The [first release report](development/docs/release-0.2.0.md) records what
-was tested on SE 1.7.104. The older [November report](development/docs/release-readiness-20261111.md)
-describes different binaries. A build that targets multiple versions of Skyrim
-does not establish that it runs on all of them.
+| Mode | What changes |
+| --- | --- |
+| Muscle only | Training builds muscle. Inactivity reduces it. |
+| Muscle and body fat | Exercise and time spend reserves. Eating replenishes them. A sustained deficit costs muscle. A surplus adds body fat. |
+| Muscle and body fat (Survival) | Bethesda's Survival Mode supplies hunger. With Survival disabled, nutrition pauses. |
+
+The [SkyUI menu](development/docs/mcm.md) is a separate installer choice.
+It lets you switch modes for a save. Without the menu, no ESP is required.
+If updating a save that already uses the menu, keep it installed.
+
+Use SKSE, Address Library, RaceMenu with BodyMorph and a matching BodySlide
+body and outfits built with **Build Morphs**. Install each dependency for
+your game version. The supported profiles are HIMBO, CBBE, CBBE 3BA and
+BHUNP. Only the player is tracked by default.
+
+[Player guide](development/src/main/resources/USER.md) ·
+[Руководство на русском языке](development/docs/guide.ru.md) ·
+[SE 1.7.104 verification](development/src/test/release/0.3.0.md) ·
+[Previous releases](https://github.com/Vhodnoylogin/living-physique/releases)
 
 ## Runtime and development
 
@@ -33,10 +43,10 @@ no invented offscreen exercise or meals. See
 [deferred-runtime.md](development/docs/deferred-runtime.md) for switches, limits,
 save semantics and reproducible offline load tests.
 
-The release gallery shows covered HIMBO, CBBE, CBBE 3BA and BHUNP examples.
-The independent [Morphbench editor](development/morphbench-plugin/README.md)
-uses the same C++ model. Both weight endpoints are checked for the training
-series. Clothing, custom presets, animation and physics can change the result.
+The release photographs show a single covered HIMBO setup in Skyrim SE.
+The [Morphbench editor](development/morphbench-plugin/README.md) exercises
+the same C++ model on all four profiles. Clothing, custom presets,
+animation and physics can change the in-game result.
 
 Production code and resources live in `development/src/main/`.
 Offline tests and inspection scenarios live in `development/src/test/`. Generated files are
@@ -44,7 +54,7 @@ kept in ignored `target/` or an explicit external build directory. The developme
 The separate source companion contains matching redistributable build inputs.
 
 See the [architecture](development/docs/architecture.md), [build guide](development/docs/build.md)
-and [gallery recipe](development/tools/gallery/README.md). The initial configuration is editable JSON.
+and [test instructions](development/src/test/README.md). The initial configuration is editable JSON.
 
 The editor compiles this repository’s portable C++ into WebAssembly. Its dependency lock pins the actual
 simulation, parser, activity classifiers, codec and body profiles. The JSONL
@@ -61,9 +71,9 @@ pinned numerical matrix evaluator used by CLAW. Activity, nutrition and engine
 interpretation remain outside that evaluator. Native and Morphbench builds
 compile CLAW's projection v1 header and template implementation separately.
 The [input manifest](development/src/main/dependencies/projection-source.json)
-identifies this local snapshot by file hashes and records its base commit.
-Use the matching snapshot in the source companion or provide a verified
-projection directory. No CLAW installation is needed to play. See the
+pins the reviewed files at [CLAW 0.14.0](https://github.com/Vhodnoylogin/claw/tree/c05ab71a8012faaf35764f5480bcaa89d22a4848/development/common%20part).
+Both development builds read them directly from the neighboring checkout
+or `CLAW_COMMON`. No CLAW installation is needed to play. See the
 [build instructions](development/docs/build.md).
 
 The [two-layer profile format](development/docs/matrix-layers.md) authors athletic

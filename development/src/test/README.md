@@ -3,7 +3,7 @@
 ## Release checks on SE
 
 For a fresh native build run `python -B development/src/test/python/run_suite.py
---native target/native --component target/component/mcm` from the product root.
+--native target/native --component target/native/mcm` from the product root.
 The command locates the native CLI and co-save inspector, configures the
 component checks and reports skipped historical fixtures separately. The
 [build guide](../../docs/build.md) describes the native and optional script tools.
@@ -13,7 +13,7 @@ to expose actor-based getters and a bounded menu wait to Skyrim Autotest.
 Compile **only LPReleaseRead** against the product Papyrus sources, Bethesda
 scripts and the [test-only declaration](papyrus/imports/NiOverride.psc).
 RaceMenu supplies the actual runtime function. Never build or deploy that
-declaration as NiOverride.pex. The game archives exclude these test probes.
+declaration as NiOverride.pex. The game installer excludes these test probes.
 
 For the separate 90-day photography scenario, [LPReleaseClock.psc](papyrus/LPReleaseClock.psc)
 is a test-only global script. It accepts only the disposable QASmoke cell
@@ -30,10 +30,36 @@ and the original profiles untouched. Verify the delivered DLL, JSON, profiles
 and scripts in the virtual filesystem. For live checks use the shared queue
 through the managed runner. Check restoration and closure on every attempt.
 The test progression and values are recorded in the
-[release report](../../docs/release-0.2.0.md). For menu screenshots verify
+[0.3.0 verification](release/0.3.0.md). For menu screenshots verify
 the images themselves in addition to querying GFx values. Avoid engine
 screenshot fallback with a reset profile counter. Its default filenames
 can collide with existing images in the game directory.
+
+### Reproducing the SE illustrations
+
+Use a private SE test profile and the queue-managed Autotest runner. The
+photo helper observes the Windows Graphics Capture client area for the
+exact executable, process ID and process birth time in the managed receipt.
+Build the observer in an x64 MSVC shell from the repository root.
+
+```powershell
+cl.exe /nologo /std:c++20 /EHsc /O2 /utf-8 /Fo:target\native\CaptureClient.obj /Fe:target\native\CaptureClient.exe development\src\test\cpp\capture\CaptureClient.cpp user32.lib windowsapp.lib dwmapi.lib d3d11.lib
+```
+
+Create a new trial directory containing `config.json`, `profile.txt`, an
+empty `shots` directory and a `scenario.json` from
+[photographs.py](release/photographs.py). Use a fresh owned save pair in
+QASmoke with a fully covered, morph-enabled body. Verify both NIF weights,
+their TRI, texture sets, plugin and scripts through VFS pins. Compile the
+read and clock helpers separately and stage them only for this test.
+Validate the scenario with the installed Autotest `config-check` first.
+Run `python -B development/src/test/release/capture.py <trial> <Autotest.cmd> <CaptureClient.exe>`.
+The script submits one managed run with the requester Living Physique.
+It never acquires a second reservation. Review the before/after fields of
+each camera marker, the actual frames and the restoration receipt. A window
+capture does not guarantee synchronization with a particular render frame.
+Keep selected illustrations and a concise result. Remove disposable sessions
+after checking restoration, queue closure and unchanged save inventories.
 
 ## Earlier verification plans
 

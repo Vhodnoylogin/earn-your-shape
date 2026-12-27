@@ -1,10 +1,10 @@
 # Optional body reserve and nutrition
 
-Nutrition is off by default. It tracks a single independent signed body reserve
-`r` in `[-1,1]`: negative values project emaciation, positive values project fat,
-and zero preserves the player's initial appearance. It never changes the six
-muscle conditions, health, stamina, disease, ActorBase weight or Survival globals.
-These are provisional game balancing units, not calories or physiological advice.
+The installer defaults to muscle only. With nutrition enabled the body reserve
+`r` in `[-1,1]` controls the lean and fat layers. Zero adds no nutritional
+morph. A sustained deficit also affects the six muscle conditions. Health,
+stamina, disease, ActorBase weight and Survival globals stay unchanged.
+Portions are abstract game balance units.
 
 `settings.nutrition` accepts `mode` (`off`, `standalone`, `survival`, `auto`),
 `basalPerDay` (default 3 abstract portions), `reserveDays` (14), `foodPortion` (1)
@@ -34,10 +34,27 @@ and do not stop expenditure from continued admitted activity. Nutrition off or
 unavailable prevents that expenditure. Activity `scale` scales regional muscle
 loads; energyPerUnit is separately authored per original activity unit.
 
-The core (`Core.cpp`), parser and workbench compile into both the DLL and WASM.
-`trainActivity` remains muscle-only. Both adapters call the same
-`advanceNutrition`, `feedNutrition` and `expendNutrition` functions; JavaScript
-does not implement nutrition formulas. Profile morph rows add scalar
+### Muscle maintenance
+
+Both native and WebAssembly builds call [simulate](../src/main/cpp/model/Simulation.cpp).
+It advances inactivity and reserve using the previous sample before admitting
+the next meal or exercise. At reserve −0.15 the buffer ends (2.1 days at rest
+with default standalone settings). Severity then increases linearly to 1 at
+reserve −1. Standalone demand is 1. In Survival the official hunger above
+stage 1 controls demand. With nutrition off or suspended, demand is zero.
+
+The offered exercise still uses the normal daily quota. Its gain multiplier
+is `1 - demand * severity` before expending the activity's energy cost. The
+integral of demand times severity adds twice that exposure to each region's
+normal decay time, including its grace period. The closed form accounts for
+crossing the buffer, the sloping interval and depletion, so splitting elapsed
+time between worker ticks or across a save preserves the result. A meal
+changes future exposure without restoring lost muscle. At full standalone
+deficit exercise cannot increase condition until the actor eats.
+
+The shared model calls `advanceNutrition`, `feedNutrition` and
+`expendNutrition` in [Nutrition.cpp](../src/main/cpp/model/Nutrition.cpp).
+Profile morph rows add scalar
 `nutritionAbove` and `nutritionBelow`. Projection sums them with regional terms
 before the existing finite signed clamp. Nutrition contributions are hidden
 when disabled or unavailable, while the stored reserve remains recoverable.
