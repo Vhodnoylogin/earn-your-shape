@@ -1,3 +1,4 @@
+#include "Sequential.hpp"
 #include "living_physique/Deferred.hpp"
 #include "living_physique/MorphQueue.hpp"
 #include <algorithm>
@@ -140,19 +141,8 @@ lp::DeferredCommand command(double day) {
     value.nutrition.mode = lp::NutritionMode::standalone;
     return value;
 }
-void reference(lp::State& state, std::optional<lp::SurvivalSample>& held, const lp::DeferredCommand& action) {
-    auto next = action.kind == lp::CommandKind::activity ?
-        lp::trainActivity(state, action.day, action.units, action.activity, action.rules) :
-        lp::advance(state, action.day, action.rules);
-    next.nutrition = lp::advanceNutrition(state.nutrition, action.day, action.nutrition, held.value_or(action.sample));
-    held = action.sample;
-    if (action.kind == lp::CommandKind::activity)
-        next.nutrition = lp::expendNutrition(next.nutrition, action.day,
-            action.units * action.activity.energyPerUnit, action.nutrition, action.sample);
-    if (action.kind == lp::CommandKind::food)
-        next.nutrition = lp::feedNutrition(next.nutrition, action.day, action.units, action.nutrition, action.sample);
-    state = next;
-}
+using lp::test::reference;
+
 std::shared_ptr<const lp::Profile> profile(bool empty = false) {
     lp::Profile result;
     result.id = "worker-fault";
@@ -190,7 +180,9 @@ void sustainedProjectionFailure() {
     const auto retained = lp::encodeDeferred(queue.snapshot());
     worker_fault::Scope faults;
     queue.setCalculationPaused(false);
-    eventually([] { return worker_fault::failures.load() >= 2; });
+    // allocation() reserves an index before taking the clock reading. Wait for
+    // the release of the second timestamp itself, not the earlier counter.
+    eventually([] { return worker_fault::secondFailure.load(std::memory_order_acquire) != 0; });
     const auto interval = worker_fault::secondFailure.load() - worker_fault::firstFailure.load();
     check(interval >= std::chrono::duration_cast<std::chrono::nanoseconds>(95ms).count(),
           "worker retries allocation failure without the bounded cooldown");

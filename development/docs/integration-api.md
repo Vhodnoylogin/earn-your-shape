@@ -19,6 +19,10 @@ requires the matching DLL. No quest or ESP belongs to the production API.
 Region indexes: 0 arms, 1 shoulders, 2 chest, 3 core, 4 back, 5 legs. Invalid
 indexes and untracked actors return zero; `HasStateFor` disambiguates an untracked
 actor from a tracked neutral body. None returns false/zero/`off` as appropriate.
+When reading Papyrus strings outside the VM, compare the nutrition source
+case-insensitively. On SE the observed spelling of `unavailable` included
+an initial capital in a freshly loaded Survival profile.
+
 NPC nutrition source is `off` until an active numerical record exists. Teammate
 selection and nutrition source are cached observations, not synchronous engine
 queries. Queries never force calculation, wait for the worker or apply morphs.

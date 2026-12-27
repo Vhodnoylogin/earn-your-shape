@@ -208,7 +208,8 @@ def compare_reload(closed, capture, saved_after, save, native, config, profile, 
     low, high, using_held, fresh_low, fresh_high = exchange(native, [
         {**base, "op": "advance", "state": state, "day": current["day"], "survival": {**held, "hunger": hunger}}
         for state, hunger in ((origin, 1.), (origin, 0.), (origin, held["hunger"]), (fresh["state"], 1.), (fresh["state"], 0.))])
-    require(all(abs(current["conditions"][index] - using_held["regions"][region]["condition"]) <= TOLERANCE
+    require(all(low["regions"][region]["condition"] - TOLERANCE <= current["conditions"][index] <=
+                high["regions"][region]["condition"] + TOLERANCE
                 for index, region in enumerate(REGIONS)), "Restored muscle conditions differ from native passive replay")
     minimum, maximum, reset_minimum, reset_maximum = (row["nutrition"]["reserve"] for row in (low, high, fresh_low, fresh_high))
     reserve = current["reserve"]

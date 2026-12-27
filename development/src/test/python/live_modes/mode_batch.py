@@ -13,7 +13,7 @@ ROOT='_root.ConfigPanelFader.configPanel'
 MODLIST=ROOT+'.contentHolder.modListPanel.modListFader.list'
 PAGES=ROOT+'.contentHolder.modListPanel.subListFader.list'
 OPTIONS=ROOT+'.contentHolder.optionsPanel.optionsList'
-CHOICES=['Fitness only','Fitness + Living Physique nutrition','Fitness + Bethesda Survival hunger']
+CHOICES=['Muscle only','Muscle and body fat','Muscle and body fat (Survival)']
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 class Batch:

@@ -1,3 +1,4 @@
+#include "Sequential.hpp"
 #include "living_physique/Deferred.hpp"
 #include "living_physique/MovementAdmission.hpp"
 #include <nlohmann/json.hpp>
@@ -31,18 +32,8 @@ lp::DeferredCommand command(double day, lp::CommandKind kind = lp::CommandKind::
     c.nutrition.mode = lp::NutritionMode::standalone;
     return c;
 }
-// Reference is the previous synchronous adapter's sequence of public Core calls;
-// it deliberately does not call Deferred's command interpreter.
-void reference(lp::State& state, std::optional<lp::SurvivalSample>& held, const lp::DeferredCommand& c) {
-    auto next = c.kind == lp::CommandKind::activity ? lp::trainActivity(state, c.day, c.units, c.activity, c.rules)
-        : lp::advance(state, c.day, c.rules);
-    next.nutrition = lp::advanceNutrition(state.nutrition, c.day, c.nutrition, held.value_or(c.sample));
-    held = c.sample;
-    if (c.kind == lp::CommandKind::activity) next.nutrition = lp::expendNutrition(next.nutrition, c.day,
-        c.units * c.activity.energyPerUnit, c.nutrition, c.sample);
-    if (c.kind == lp::CommandKind::food) next.nutrition = lp::feedNutrition(next.nutrition, c.day, c.units, c.nutrition, c.sample);
-    state = next;
-}
+using lp::test::reference;
+
 template<class Predicate> void eventually(Predicate predicate) {
     const auto limit = Clock::now() + 5s;
     while (!predicate()) { check(Clock::now() < limit, "worker deadline exceeded"); std::this_thread::sleep_for(1ms); }

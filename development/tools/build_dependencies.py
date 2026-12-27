@@ -7,11 +7,10 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-from zipfile import ZipFile
 
 from build import ROOT, output_path
 
-COMMONLIB = "ae915dc622a91b3ea126e3db58de7a4afcaee110d5b7b6dbccc20d42aa40101a"
+INPUTS_SHA256 = "18aff73c0b0f1f0e8188f5bf5352d5b47da9d498cbaf38644956d92c5a76e443"
 SKEE = "875410dd22230f76a014a6841004e7d346f5fa1c748cfff695f9f495234da277"
 PROJECTS = {
     "directxmath": ["BUILD_XDSP=OFF", "BUILD_SHMATH=OFF"],
@@ -29,6 +28,18 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verified_inputs(inputs: Path) -> dict[str, str]:
+    inventory = inputs / "inputs.json"
+    if sha(inventory) != INPUTS_SHA256:
+        raise ValueError("The source companion's dependency inventory differs from this release")
+    files = json.loads(inventory.read_bytes())["files"]
+    actual = {p.relative_to(inputs).as_posix(): sha(p) for p in inputs.rglob("*")
+              if p.is_file() and p != inventory}
+    if files != actual:
+        raise ValueError("The extracted upstream sources differ from their inventory")
+    return {**files, "inputs.json": INPUTS_SHA256}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", type=Path, default=ROOT / "upstream")
@@ -41,19 +52,13 @@ def main() -> None:
     cmake = shutil.which("cmake")
     if args.jobs < 1 or not cmake or not shutil.which("ninja") or not shutil.which("cl"):
         parser.error("Use an x64 MSVC developer shell with CMake, Ninja and a positive --jobs value")
-    archive = inputs / "CommonLibSSE-NG-0c95630.zip"
     header = args.skee_header.resolve(strict=True)
-    if sha(archive) != COMMONLIB or sha(header) != SKEE:
-        parser.error("CommonLib archive or SKEE header differs from the pinned input")
-    manifest = json.loads((inputs / "inputs.json").read_bytes())
-    actual = {p.relative_to(inputs).as_posix(): sha(p) for p in inputs.rglob("*")
-              if p.is_file() and p != inputs / "inputs.json"}
-    if manifest["files"] != actual:
-        parser.error("The extracted upstream source inputs differ from their inventory")
+    if sha(header) != SKEE:
+        parser.error("SKEE header differs from the pinned input")
+    verified_inputs(inputs)
     work.mkdir(parents=True, exist_ok=False)
     sdk = work / "commonlib"
-    with ZipFile(archive) as z:
-        z.extractall(sdk)
+    shutil.copytree(inputs / "CommonLibSSE-NG-0c95630", sdk)
     shutil.copytree(inputs / "openvr", sdk / "extern/openvr", dirs_exist_ok=True)
     prefix = work / "prefix"
     for name, options in PROJECTS.items():
@@ -66,7 +71,7 @@ def main() -> None:
         subprocess.run([cmake, "--build", str(build), "--target", "install",
                         "--parallel", str(args.jobs)], check=True)
     settings = dict(cmake=cmake, generator="Ninja", prefix=str(prefix), commonlib=str(sdk),
-                    projectionDir=str(inputs / "projection"), skeeHeader=str(header))
+                    skeeHeader=str(header))
     out = work / "build.local.json"
     out.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     print("Copy or merge these settings into the checkout's build.local.json:", out)

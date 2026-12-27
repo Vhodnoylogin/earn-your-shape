@@ -17,7 +17,7 @@ flowchart LR
 
 ## Ownership and replaceable boundaries
 
-* `Core.cpp` contains the unchanged physiological and morph formulas. The DLL
+* `model/` contains training, nutrition, their interaction and projection. The DLL
   and Morphbench WASM use the same portable core; the native thread/executor is
   a separate library and is not compiled into browser WASM.
 * `Config.cpp` validates the complete editable configuration. Runtime shares an
@@ -33,7 +33,7 @@ flowchart LR
   Numerical backpressure retains the original FIFO head, day and participant
   barriers; it does not remove and reconstruct the event. Optional projection is
   requested after acknowledgment so an allocation failure cannot replay training.
-* `Runtime.cpp` owns game observation, selection, transient geometry/weak-handle
+* The `skyrim/` adapter owns game observation, selection, transient geometry/weak-handle
   witnesses, configuration lifetime and the application queue. Engine references,
   3D objects, SKEE interfaces and callbacks never enter numerical jobs.
 * `Deferred` owns committed per-actor state, pending chronological commands,

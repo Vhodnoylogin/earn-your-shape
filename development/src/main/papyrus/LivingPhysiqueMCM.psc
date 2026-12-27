@@ -9,7 +9,7 @@ Bool _restorePending = False
 Bool _menuOpen = False
 
 Int Function GetVersion()
-    Return 1
+    Return 2
 EndFunction
 
 Event OnConfigInit()
@@ -21,9 +21,9 @@ EndEvent
 
 Function InitializeChoices()
     _choices = New String[3]
-    _choices[0] = "Fitness only"
-    _choices[1] = "Fitness + Living Physique nutrition"
-    _choices[2] = "Fitness + Bethesda Survival hunger"
+    _choices[0] = "Muscle only"
+    _choices[1] = "Muscle and body fat"
+    _choices[2] = "Muscle and body fat (Survival)"
 EndFunction
 
 Event OnGameReload()
@@ -119,8 +119,21 @@ Event OnOptionMenuAccept(Int option, Int index)
     EndIf
 EndEvent
 
+Event OnOptionDefault(Int option)
+    If option == _modeOption
+        _requestSerial += 1
+        _restorePending = False
+        _selectedMode = -1
+        LivingPhysique.ReloadConfiguration()
+        Utility.WaitMenuMode(0.1)
+        If _menuOpen
+            ForcePageReset()
+        EndIf
+    EndIf
+EndEvent
+
 Event OnOptionHighlight(Int option)
     If option == _modeOption
-        SetInfoText("Bethesda Survival Mode must already be active for its hunger option. Other activity and actor settings stay as configured.")
+        SetInfoText("Food helps maintain muscle in both body fat modes. Enable Bethesda Survival Mode to use its hunger. Default reloads your installed settings.")
     EndIf
 EndEvent

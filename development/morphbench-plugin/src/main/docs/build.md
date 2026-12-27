@@ -2,7 +2,7 @@
 
 Run the commands here from the editor directory at development/morphbench-plugin.
 The build uses the enclosing Living Physique checkout. The native-source.json lock
-covers 17 native inputs, the projection and the external JSON headers. The revision
+covers 25 native inputs, the projection and the external JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
 
@@ -13,7 +13,7 @@ or in an explicit external build directory.
 Use Git on PATH for build metadata. The source archive itself works without
 a Git checkout. Use the SDK environment from Emscripten 6.0.13 for release
 parity. Create ignored `build.local.json` with absolute paths. The example
-shows the runtime licenses used by the 0.2.0 build.
+shows the runtime licenses used by the 0.3.0 build.
 
 ```json
 {
@@ -27,7 +27,7 @@ shows the runtime licenses used by the 0.2.0 build.
     "LLVM libunwind": "<emsdk>/upstream/emscripten/system/lib/libunwind/LICENSE.TXT",
     "LLVM compiler-rt": "<emsdk>/upstream/emscripten/system/lib/compiler-rt/LICENSE.TXT"
   },
-  "projectionDir": "<source-root>/upstream/projection"
+  "projectionDir": "<claw-checkout>/development/common part"
 }
 ```
 
@@ -48,8 +48,9 @@ The [native build guide](../../../../docs/build.md) describes its origin
 and required files. Use `python build.py --offline --projection-dir <directory>`
 or set `projectionDir` as shown above. Supply the directory containing
 `include/Projection.h`, `src/Projection.inl` and `src/CMakeLists.txt`.
-Lock schema 3 binds their bytes and the native resolver. The release has
-no immutable upstream revision for this snapshot and requires local inputs.
+Lock schema 3 binds their bytes and the native resolver. The matching
+[CLAW 0.14.0 revision](https://github.com/Vhodnoylogin/claw/tree/c05ab71a8012faaf35764f5480bcaa89d22a4848/development/common%20part)
+contains the three inputs. They are compiled from this external checkout.
 A changed interface, implementation or CMake definition fails validation.
 
 Ordinary builds reject a missing or changed dependency lock. A recorded Git revision

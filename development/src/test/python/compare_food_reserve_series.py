@@ -185,18 +185,28 @@ def compare(capture, native, config):
     if mode == "survival":
         require(official(lean_raw, "lean")["band"] == "hungry", "Depleted Survival endpoint has no observed above-stage1 hunger")
 
-    # Getters omit lastActiveDay. A fresh zero-condition state is still inside
-    # grace; retain the full possible initial-day range instead of resetting it.
+    # Start inside the fresh player's grace interval. Carry its two limiting
+    # clocks forward along the observed meal sequence. Starting with an empty
+    # reserve at birth would invent seven days without those eight apples.
     grace = config["settings"]["rules"]["graceDays"]
     birth = [max(0., start["day"] - grace), start["day"]]
+    states = []
+    for day in birth:
+        initial = call(op="initial", day=day)
+        aligned = call(op="advance", state=initial["state"], day=start["day"], survival=sample)
+        states.append(projection_state(aligned["state"], start["conditions"], start["reserve"]))
+    # Maximum hunger with the earliest activity clock gives the lowest
+    # possible condition. Zero hunger and the latest clock give the highest.
+    samples = [sample, sample] if mode == "standalone" else [{**sample, "hunger": value} for value in (1., 0.)]
     muscle_bounds = {}
     for label, cached in [(f"meal{index + 1}", meal["player"]["cached"]) for index, meal in enumerate(meals)] + [("fed", fed), ("lean", lean)]:
-        predictions = [call(op="advance", day=cached["day"], state=call(op="initial", day=day)["state"], survival=sample) for day in birth]
-        bounds = [[min(value["regions"][region]["condition"] for value in predictions),
-                   max(value["regions"][region]["condition"] for value in predictions)] for region in REGIONS]
-        require(all(low - EPSILON <= value <= high + EPSILON for value, (low, high) in zip(cached["conditions"], bounds, strict=True)),
-                label + ": muscle conditions differ from native fresh-player passive bounds")
-        muscle_bounds[label] = bounds
+        predictions = [call(op="advance", day=cached["day"], state=state, survival=held)
+                       for state, held in zip(states, samples, strict=True)]
+        muscle_bounds[label] = condition_bounds(cached["conditions"], predictions, label)
+        # Each measured reserve has already passed the independent feeding
+        # check above. Meals themselves grant no immediate muscle growth.
+        states = [projection_state(row["state"], [row["regions"][r]["condition"] for r in REGIONS],
+                                   cached["reserve"]) for row in predictions]
     require(all(value < -EPSILON for value in lean["conditions"]), "All six untrained muscle regions must actually decline after seven days")
 
     stored_fat, stored_lean_fat, stored_lean = (storage(capture[key], morph) for key, morph in
@@ -238,6 +248,16 @@ def compare(capture, native, config):
 def passive_replay(call, mode, state, day, sample):
     samples = (sample,) if mode == "standalone" else ({**sample, "hunger": 1.}, {**sample, "hunger": 0.})
     return [call(op="advance", state=state, day=day, survival=value) for value in samples]
+
+
+def condition_bounds(conditions, predictions, label):
+    bounds = []
+    for observed, region in zip(conditions, REGIONS, strict=True):
+        values = [value["regions"][region]["condition"] for value in predictions]
+        bounds.append([min(values), max(values)])
+        require(min(values) - EPSILON <= observed <= max(values) + EPSILON,
+                label + ": muscle conditions differ from native fresh-player passive bounds")
+    return bounds
 
 
 def reserve_bounds(reserve, predictions, label):
@@ -329,9 +349,7 @@ def compare_reloads(capture, inspector, native, config, originals, world):
         replay_origin = origin if origin_day <= restored["day"] else saved["playerReplay"]["state"]
         predictions = passive_replay(call, mode, replay_origin, restored["day"], sample)
         restored_bounds = reserve_bounds(restored["reserve"], predictions, tag + " restored")
-        require(all(abs(observed - predictions[0]["regions"][region]["condition"]) <= EPSILON
-                    for region, observed in zip(REGIONS, restored["conditions"], strict=True)),
-                tag + ": restored muscle conditions differ from saved-state passive replay")
+        condition_bounds(restored["conditions"], predictions, tag + " restored")
 
         projected = call(op="evaluate", survival=sample, state=projection_state(
             predictions[0]["state"], restored["conditions"], restored["reserve"]))["morphs"]

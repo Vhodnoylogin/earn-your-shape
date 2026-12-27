@@ -76,9 +76,9 @@ Each actor has independent state, so NPC activity does not train the player.
 Unloaded actors catch up time lazily without invented actions; see
 [deferred-runtime.md](deferred-runtime.md). Skill levels, carried inventory weight,
 armour weight, disease, chronological age and gameplay-stat penalties are
-not muscle-training factors in this version. Food and activity expenditure can
-optionally change a separate body reserve; they do not alter regional muscle
-conditions. See [nutrition.md](nutrition.md). Sex selects the configured body profile; it does
+not muscle-training factors in this version. With nutrition enabled, food
+and activity expenditure change the reserve. A sustained deficit can suppress
+muscle gain and increase loss. See [nutrition.md](nutrition.md). Sex selects the configured body profile. It does
 not change the default growth or decay rate.
 
 Each activity also has editable `energyPerUnit`, in abstract food portions per

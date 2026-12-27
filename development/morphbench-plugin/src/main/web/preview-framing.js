@@ -10,7 +10,7 @@
   }
   function geometryFrame(shapes,yaw,pitch){
     if(!Number.isFinite(yaw)||!Number.isFinite(pitch))throw new Error("Некорректная камера.");
-    const visible=shapes.filter(s=>s.visible!==false&&s.triangles.length),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],axes=basis(yaw,pitch),landmarks=[];
+    const visible=shapes.filter(s=>s.visible!==false&&(s.triangles?.length??s.vertexCount)),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],axes=basis(yaw,pitch),landmarks=[];
     for(const shape of visible){
       const points=shape.vertices;
       if(!points.length||points.length%3)throw new Error("Нет геометрии для сравнения.");

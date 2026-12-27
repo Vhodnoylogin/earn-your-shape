@@ -31,6 +31,9 @@ struct RegionState {
 };
 enum class NutritionMode : std::uint8_t { off, standalone, survival, automatic };
 enum class NutritionSource : std::uint8_t { off, standalone, survival, unavailable };
+constexpr bool nutritionActive(NutritionSource source) noexcept {
+    return source == NutritionSource::standalone || source == NutritionSource::survival;
+}
 struct NutritionRules {
     NutritionMode mode{NutritionMode::off};
     double basalPerDay{3.0}; // abstract portions, not calories

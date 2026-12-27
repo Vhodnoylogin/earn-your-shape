@@ -1,4 +1,4 @@
-"""Create a runtime-only development ZIP; never install, publish or launch Skyrim."""
+"""Create one MO2/Vortex installer. No game or mod manager is launched."""
 from __future__ import annotations
 
 import argparse
@@ -10,10 +10,12 @@ from pathlib import Path
 import re
 import struct
 import sys
-import zipfile
+from zipfile import BadZipFile
 
 sys.dont_write_bytecode = True
 from build import ROOT, local_path, output_path
+import installer
+from release_zip import write_verified
 
 
 def digest(data: bytes) -> str:
@@ -52,7 +54,7 @@ def source_hashes() -> dict[str, str]:
         if Path(current) == ROOT / "development":
             dirs[:] = [name for name in dirs if name != "morphbench-plugin"]
         files.extend(Path(current) / name for name in names)
-    suffixes = {".cpp", ".hpp", ".h", ".py", ".json", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
+    suffixes = {".cpp", ".hpp", ".h", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
     return {path.relative_to(ROOT).as_posix(): digest(path.read_bytes())
             for path in files if path.is_file() and not path.is_symlink()
             and "__pycache__" not in path.parts
@@ -77,15 +79,15 @@ def main() -> int:
     parser.add_argument("--build-dir", default="target/native")
     parser.add_argument("--config", default="Release")
     parser.add_argument("--dll", help="Explicit built LivingPhysique.dll path")
-    parser.add_argument("--script", default="target/papyrus/LivingPhysique.pex",
-                        help="Optional compiled Papyrus API, never a source PSC")
-    parser.add_argument("--require-api", action="store_true",
-                        help="Fail if the optional Papyrus API has not been compiled")
-    parser.add_argument("--mcm-dir", help="Optional build.py mcm output directory; includes its matching API, MCM PEX and regular ESP")
-    parser.add_argument("--output", default="target/package/Living Physique - Activity-Driven Body Morphs.zip")
+    parser.add_argument("--mcm-dir", help="Component built by build.py mcm, defaults to <build-dir>/mcm")
+    parser.add_argument("--output", help="Output ZIP, defaults to target/package/LivingPhysique-<version>-SE.zip")
     args = parser.parse_args()
     build_dir = output_path(args.build_dir)
-    output = output_path(args.output)
+    version = re.search(r"^project\(LivingPhysique VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
+                        (ROOT / "CMakeLists.txt").read_text(encoding="utf-8"), re.MULTILINE)
+    if not version:
+        raise ValueError("Missing CMake product version")
+    output = output_path(args.output or f"target/package/LivingPhysique-{version.group(1)}-SE.zip")
     if output.suffix.casefold() != ".zip":
         raise ValueError("--output must name a ZIP file")
     if args.dll:
@@ -132,7 +134,11 @@ def main() -> int:
                 raise ValueError(f"Only notice text belongs in NOTICES: {notice}")
             payload[f"NOTICES/{notice.relative_to(notices).as_posix()}"] = read_required(notice)
     payload["NOTICES/LivingPhysique-MIT.txt"] = read_required(ROOT / "LICENSE")
-    payload["NOTICES/projection-source.json"] = read_required(ROOT / "development/src/main/dependencies/projection-source.json")
+    receipt = read_required(build_dir / "projection-inputs.json")
+    reviewed = read_required(ROOT / "development/src/main/dependencies/projection-source.json")
+    if json.loads(receipt) != json.loads(reviewed):
+        raise ValueError("Build's CLAW projection inputs differ from the reviewed release")
+    payload["NOTICES/projection-source.json"] = receipt
     licenses = resources / "licenses"
     provenance_data = read_required(licenses / "provenance.json")
     provenance = json.loads(provenance_data)
@@ -151,23 +157,8 @@ def main() -> int:
     user_file = resources / "USER.md"
     if user_file.exists():
         payload["USER.md"] = read_required(user_file)
-    if args.mcm_dir:
-        payload.update(mcm_payload(local_path(args.mcm_dir)))
-        api_status = "compiled API included from matching MCM component; game behavior not tested"
-    elif (script := local_path(args.script)).exists():
-        script_data = read_required(script)
-        if len(script_data) < 4 or script_data[:4] != b"\xfa\x57\xc0\xde":
-            raise ValueError("Papyrus API file does not have a compiled Skyrim PEX header")
-        payload["Scripts/LivingPhysique.pex"] = script_data
-        api_status = "compiled API included; game behavior not tested"
-    else:
-        if args.require_api:
-            raise ValueError(f"Compile the Papyrus API first: {script}")
-        api_status = "omitted: LivingPhysique.pex has not been compiled; Papyrus API unavailable"
-    version = re.search(r"^project\(LivingPhysique VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
-                        (ROOT / "CMakeLists.txt").read_text(encoding="utf-8"), re.MULTILINE)
-    if not version:
-        raise ValueError("Missing CMake product version")
+    payload.update(mcm_payload(local_path(args.mcm_dir) if args.mcm_dir else build_dir / "mcm"))
+    payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml")
     manifest = {
         "product": "Living Physique",
         "version": version.group(1),
@@ -175,37 +166,27 @@ def main() -> int:
         "qualification": "development build; game qualification pending; offline evidence is recorded separately",
         "runtimes": ["SE", "AE", "VR"],
         "runtimeStatus": "compile targets only; no game acceptance claimed",
-        "papyrusApi": api_status,
-        "mcm": "optional SkyUI menu included; runtime/menu unqualified" if args.mcm_dir else "omitted: optional SkyUI menu not included",
+        "papyrusApi": "included for every selection",
+        "startingModes": installer.MODES,
+        "mcm": "selectable independently of starting mode",
         "dllSha256": digest(dll_data),
         "payloadSha256": {name: digest(data) for name, data in sorted(payload.items())},
         "sourceSha256": source_hashes(),
     }
     manifest_data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name, data in sorted(payload.items()):
-            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, data)
-    with zipfile.ZipFile(output) as archive:
-        if archive.testzip() is not None or set(archive.namelist()) != set(payload):
-            raise ValueError("Generated package failed its integrity check")
-        for name, data in payload.items():
-            if digest(archive.read(name)) != digest(data):
-                raise ValueError(f"Generated package differs from its input: {name}")
+    # Keep the original installer compression and file attributes.
+    write_verified(output, payload, level=6, replace=True, attributes=0o100644 << 16)
     output.with_suffix(".manifest.json").write_bytes(manifest_data)
     print(f"Created {output}")
     print(f"SHA256 {digest(output.read_bytes())}")
-    print(f"Papyrus API: {api_status}")
-    print("Game qualification is pending. Packaging does not execute visual tests or install files.")
+    print("FOMOD: three mutually exclusive starting modes, optional SkyUI menu.")
+    print("Packaging does not execute game tests or install files.")
     return 0
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (ValueError, OSError, zipfile.BadZipFile) as error:
+    except (ValueError, OSError, BadZipFile) as error:
         print(f"Packaging failed: {error}", file=sys.stderr)
         raise SystemExit(1)

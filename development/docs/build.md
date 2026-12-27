@@ -4,7 +4,7 @@ Use Python 3.10 or newer, CMake 3.25 or newer and an x64 C++23 compiler. The
 SKSE DLL needs Windows/MSVC and the pinned external SDK below. Offline core and
 configuration tests can be built with `LP_BUILD_PLUGIN=OFF` without game SDKs.
 All builds require the header-only `nlohmann_json` CMake package. Dependencies
-remain external. This release uses a verified local projection snapshot.
+remain external. The projection comes directly from the external CLAW source tree.
 Pass `--offline` to prevent any resolver network access. The commands here
 build files without installing mods or launching Skyrim.
 
@@ -13,24 +13,37 @@ Production sources and resources live in `development/src/main/`; test sources l
 external build directory. A directory inside the source tree outside `target/`,
 or a game/mod/overwrite/download destination, is refused by the Python tools.
 
+## Branches
+
+Start each independent change on `dev/<feature_name>` from `develop`.
+At release time create `release_<version>` from the integration baseline,
+merge the finished features into it and verify the resulting tree. Merge the
+release into `main`, tag that commit, then synchronize `develop` with `main`.
+A feature still under development stays on its own branch.
+
 ## Source companion
 
-The matching source ZIP includes `upstream/` beside `development/`. Use an x64
+The separate source ZIP includes the expanded dependency sources under
+`upstream/` and the exact CLAW inputs under `external/claw/`. The latter are
+provided only in the source distribution for offline rebuilds. Use an x64
 Visual Studio developer shell with CMake and Ninja on PATH. Provide the
 official external RaceMenu header identified below. The dependency command
-verifies the inventory, unpacks the pinned CommonLib SDK, supplies OpenVR
+verifies the inventory, copies the expanded CommonLib SDK, supplies OpenVR
 and builds the six CMake dependencies in an empty work directory. It writes
 a candidate local configuration. Merge it into an existing `build.local.json`
 or copy it when creating a fresh checkout.
 
 ```powershell
+$env:CLAW_COMMON = (Resolve-Path -LiteralPath 'external/claw/development/common part').Path
 python -B development/tools/build_dependencies.py --skee-header "<SKEE>/IPluginInterface.h"
 Copy-Item -LiteralPath target/deps/build.local.json -Destination build.local.json -ErrorAction Stop
 python -B development/tools/build.py all --source-sdk --offline --reproducible --jobs 4 --build-dir target/native
 ```
 
-The repository alone omits the `upstream/` source companion. In that case
-supply the external inputs below. Skyrim, SKSE, SkyUI, the RaceMenu runtime,
+In a Git checkout use the neighboring `claw` repository at
+[`claw/0.14.0`](https://github.com/Vhodnoylogin/claw/tree/c05ab71a8012faaf35764f5480bcaa89d22a4848)
+or set `CLAW_COMMON` to the matching directory in another checkout.
+The build tools never switch or edit other repositories. Skyrim, SKSE, SkyUI, the RaceMenu runtime,
 mod manager profiles, Papyrus compiler, Spriggit, the compiler toolchain
 and Emscripten are separate installations. No game directory is a build output.
 
@@ -40,22 +53,16 @@ and Emscripten are separate installations. No game directory is a build output.
   The complete input directory must contain `include/Projection.h`,
   `src/Projection.inl` and `src/CMakeLists.txt`, with the LF bytes recorded in
   [projection-source.json](../src/main/dependencies/projection-source.json).
-  [projection.sha256](../src/main/dependencies/projection.sha256) independently
-  pins the public header. Implementation and build hashes identify this release.
-  The snapshot came from local work based on CLAW `9ed12c0`. Its `revision`
-  is null because the base commit alone does not contain these files.
-  Point `projectionDir` or `--projection-dir` at the supplied snapshot root
-  or at a matching `development/common part` checkout. With CMake use
-  `-DLP_PROJECTION_DIR=<directory>` and `-DLP_DEPENDENCIES_OFFLINE=ON`.
-  Both native and WebAssembly builds validate the same three inputs with the
-  [shared resolver](../src/main/python/projection.py). They compile the
-  templates separately with strict floating-point settings. The CLAW mod
-  is unnecessary at runtime.
-
-  The resolver rejects mismatched overrides. Automatic download is available
-  only for a manifest with a full immutable upstream revision. A locally
-  pinned snapshot must be provided explicitly. A branch tip or an arbitrary
-  sibling checkout is never selected automatically.
+  The public interface is version 1. The shared
+  [resolver](../src/main/python/projection.py) checks the header and CMake
+  file before any build. For explicit paths use `--projection-dir`,
+  `CLAW_COMMON`, or the local `projectionDir` setting in that order.
+  With CMake use `-DCLAW_COMMON=<path to development/common part>`.
+  The default is the sibling checkout. The resolver reads local files only.
+  Native and WebAssembly compile the templates independently with strict
+  floating-point settings. A local experiment may change the implementation.
+  The native package and the editor lock require all three reviewed hashes.
+  No CLAW runtime is required.
 
 - CommonLibSSE-NG 9.1.0, revision
   `0c95630c29ff98f64caeea83c29ca373cf93e58b` in
@@ -143,7 +150,7 @@ The equivalent CMake option is `LP_REPRODUCIBLE_RELEASE=ON`. It maps diagnostic
 paths from the source and build directories and the configured dependencies to
 stable names, and enables deterministic compilation and linking for Release.
 Run reference builds serially and compare the resulting DLL and archives by
-SHA-256. Packaging also requires identical compiled Papyrus and optional MCM inputs.
+SHA-256. Packaging also requires identical compiled Papyrus and menu inputs.
 
 The `papyrus` command does not require CMake. It invokes the configured compiler
 with `LivingPhysique.psc`, `-f=<flags>`, `-i=<source directory>` and
@@ -152,8 +159,7 @@ the output directory and verifies that the compiler produced a refreshed Skyrim
 PEX. The compiler's account, host and timestamp fields are blanked in our
 Skyrim 3.2 PEX metadata. This keeps the source basename, indexed strings,
 line records and bytecode intact. The compiler can still emit different string
-table orderings across invocations. Reuse one validated API PEX for both game
-archives. No game script directory is used as output.
+table orderings across invocations. Use one validated API PEX across all installer choices. No game script directory is used as output.
 Actor-typed signatures require external Bethesda/SKSE script sources. Import
 search order is this product's `development/src/main/papyrus`, then the directories listed
 in optional `papyrusImports` (an array in build.local.json). Without that array,
@@ -179,74 +185,51 @@ external inputs. Compiler and linker upgrades require a new reference build.
 Downloaded dependency source stays in generated output; no new source
 redistribution licence is implied.
 
-## Runtime archive
+## Build the single game installer
 
-`package.py` requires the built x64 DLL, authored
-`development/src/main/resources/settings.json`, at least one `profiles/*.json`, and dependency
-notice text at `development/src/main/resources/NOTICES` (a single text file or directory),
-plus the exact dependency licence texts and provenance under
-`development/src/main/resources/licenses`. Every licence text is checked against its
-recorded SHA256 before packaging. If authored `USER.md` exists, it
-is included as the brief user instructions. No sources, developer instructions,
-test files, external mod assets or build trees are copied into the payload.
-
-The default output is `target/package/Living Physique - Activity-Driven Body Morphs.zip` containing:
-
-```text
-SKSE/Plugins/LivingPhysique.dll
-SKSE/Plugins/LivingPhysique/settings.json
-SKSE/Plugins/LivingPhysique/profiles/*.json
-Scripts/LivingPhysique.pex                 (only when compiled)
-NOTICES.txt                              (single authored notice)
-NOTICES/*                                (exact dependency texts/provenance)
-USER.md                                  (when authored)
-```
-
-The optional Papyrus API is included only when a compiled Skyrim PEX with a
-valid header exists at `target/papyrus/LivingPhysique.pex`. Override that location
-with `package.py --script <compiled-file>`. `--require-api` makes an absent PEX
-an error. A missing PEX is explicitly reported in the package manifest as an
-unavailable Papyrus API; source PSC files are never substituted or shipped as
-runtime support. Compile the authored API with the separate Papyrus toolchain
-before making a package that promises it. For a local package that requires the
-API, run `python development/tools/package.py --require-api` after compilation.
-
-The adjacent `.manifest.json` records the DLL hash, every runtime
-payload hash, maintained source hashes, API inclusion status and the explicit
-absence of game qualification. The ZIP is reopened and its content checked
-against every input after creation. Packaging itself does not run tests, install
-anything or publish an archive.
-
-## Rebuild the two release variants
-
-Start with the native build above. For a full build add the Papyrus compiler,
-flags, source imports, SkyUI public headers and Spriggit 0.41 to your ignored
-configuration as described in [mcm.md](mcm.md). Keep the two game packages
-on one compiled API. The commands below use the native output directly under
-`target/native` with the single-configuration Ninja generator.
+Build the menu with the Papyrus compiler, flags, source imports, SkyUI public
+headers and Spriggit 0.41 as described in [mcm.md](mcm.md). This lets players
+choose whether they want to install the menu. After building the native plugin
+in `target/native`, run the following.
 
 ```powershell
-python -B development/tools/build.py mcm --build-dir target/component
-python -B development/src/test/python/run_suite.py --native target/native --component target/component/mcm
-python -B development/tools/package.py --build-dir target/native --script target/component/mcm/Scripts/LivingPhysique.pex --require-api --output target/package/LivingPhysique-0.2.0-SE-Core.zip
-python -B development/tools/package.py --build-dir target/native --mcm-dir target/component/mcm --require-api --output target/package/LivingPhysique-0.2.0-SE-With-MCM.zip
+python -B development/tools/build.py mcm --build-dir target/native
+python -B development/tools/package.py --build-dir target/native
+$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/LivingPhysique-0.3.0-SE.zip').Path
+python -B development/src/test/python/run_suite.py --native target/native --component target/native/mcm
 ```
 
-Core can also use a standalone compilation of LivingPhysique.psc. The
-`--component` argument to the suite is optional for developers working
-without the SkyUI build inputs. The Python suite reports missing historical
-fixtures as skips. Those scenarios require the original external input
-sets and are separate from the [December release checks](release-0.2.0.md).
+Set `LP_BRIDGE_SOURCE` to the MO2 API Bridge checkout's `development/src/main`
+to test the XML with the real offline planner. The Python suite reports
+missing historical fixtures separately.
+
+| ZIP folder | Installed files |
+| --- | --- |
+| `00 Runtime` | DLL, four supported profiles, Papyrus API, user guide and license notices |
+| `10 Modes` | Exactly one settings file selected from off, standalone and survival |
+| `20 SkyUI` | Optional menu ESP and its PEX |
+| `fomod` | Installer schema and metadata |
+
+The packager rejects incomplete builds, mismatched projection receipts and
+changed dependency notices. It reopens the ZIP and compares all payload hashes.
+Its adjacent manifest records input and payload hashes. See the
+[SE checks](../src/test/release/0.3.0.md) for game results.
 
 For the [editor](../morphbench-plugin/src/main/docs/build.md), use Emscripten
-6.0.13, its runtime notices and the same compiled dependency prefix. In a
-fresh source companion, the editor's `jsonInclude` points to
-`target/deps/prefix/include` and `projectionDir` to `upstream/projection`,
-both relative to the companion root. Use absolute paths in the editor's
-own ignored configuration. Run `python -B build.py --offline` from
-`development/morphbench-plugin`. There is no reason to update the source
-lock when reproducing this version. See the [gallery recipe](../tools/gallery/README.md)
-for isolated preview checks.
+6.0.13, its runtime notices and the same dependency prefix. In the source
+companion set `jsonInclude` to the absolute path to `target/deps/prefix/include`
+and retain `CLAW_COMMON` from the native build. Run `python -B build.py --offline`
+in `development/morphbench-plugin`. Keep the release lock unchanged.
+
+To regenerate the corresponding source ZIP, run the following from the
+committed release checkout. Supply the verified `upstream` directory of
+this release and the same CLAW checkout. The source tool includes all
+product files under `development`, records the Git revision and file digests
+in `SOURCE.json` and rejects nested archives and game binaries.
+
+```powershell
+python -B development/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/LivingPhysique-0.3.0-source.zip
+```
 
 ## Comparing repeated Papyrus builds
 

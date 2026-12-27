@@ -1,3 +1,4 @@
+#include "Sequential.hpp"
 #include "living_physique/MorphQueue.hpp"
 #include "living_physique/ActorEligibility.hpp"
 #include "living_physique/Observation.hpp"
@@ -498,15 +499,9 @@ int main() {
             }
             check(inbox.empty() && !inbox.pendingFor(0x14) && !inbox.pendingFor(42), "Every receipt eventually acknowledged");
             auto fold = [](lp::State state, const lp::DeferredCommand& command) {
-                auto next = command.kind == lp::CommandKind::activity ?
-                    lp::trainActivity(state, command.day, command.units, command.activity, command.rules) :
-                    lp::advance(state, command.day, command.rules);
-                next.nutrition = lp::advanceNutrition(state.nutrition, command.day, command.nutrition, command.sample);
-                if (command.kind == lp::CommandKind::activity) next.nutrition = lp::expendNutrition(next.nutrition,
-                    command.day, command.units * command.activity.energyPerUnit, command.nutrition, command.sample);
-                if (command.kind == lp::CommandKind::food) next.nutrition = lp::feedNutrition(next.nutrition,
-                    command.day, command.units, command.nutrition, command.sample);
-                return next;
+                std::optional<lp::SurvivalSample> sample;
+                lp::test::reference(state, sample, command);
+                return state;
             };
             auto player = initial; auto npc = fold(fold(initial, filler), filler);
             for (const auto& receipt : {hit, api, meal}) for (const auto& entry : commandsFor(receipt))

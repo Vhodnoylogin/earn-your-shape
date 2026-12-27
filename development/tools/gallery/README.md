@@ -48,36 +48,46 @@ widths and captures ten 1920 × 1080 layouts in each language. Only the `en`
 and `ru` directories are publication media. The other renders are layout checks.
 The game screenshots have a separate origin and stay outside this gallery.
 
-## Separate in-game plates
+## In-game comparisons for 0.3.0
 
-Use `node game.cjs <shots> <new-output>` for the release window captures.
-The input is a private directory of original 3364 × 1946 PNGs from one
-managed test, with `photos.jsonl` in its parent. Each row records a
-`label`, run ID (`runId`), `sha256`, `rc` and `sameStep`. The body shots
-use the prefixes neutral, trained and rested with the suffixes -front,
--angle and -right. The mode selector uses mcm-choices. Compare the camera
-readback and confirm clothing and menu visibility before selecting media.
+The [SE photography procedure](../../src/test/README.md) creates two closed
+managed trials from the same disposable starting save. Use `series` for
+training and rest and `food` to compare body fat at the same training level.
+Select views only after checking clothes, skin tone, framing, lighting and
+the visible change in each pair. The game media use no editor illustrations.
 
-The script verifies the original window files and renders a separate layout
-in a local browser. All three columns display equal-size regions of the game
-window. Gameplay is subject to idle animation. The script does not perform
-a live capture, install anything or process an arbitrary gameplay recording.
-
-Pass the private release verification report as a third argument to also
-build the interactive Skyrim viewer. Output includes all eleven original
-window captures, unmodified. The viewer reveals two frames with a movable
-divider. The displayed values are the measured RaceMenu key contributions
-from the selected run. They do not measure a percentage of muscle gain. It requires the same
-camera readback for the three stages of each angle. The report is expected
-to use the Living Physique 0.2.0 verification format.
+Run these examples from this directory. The two trial paths are private.
+Use new destinations on your build drive. Set `LP_PLAYWRIGHT` and
+`LP_CHROME` if those tools are external.
 
 ```powershell
-node game.cjs "$shots" "$output" "$report"
-node check-game.cjs "$output/Skyrim"
+$select = '../../src/test/release/select_frames.py'
+python -B $select $trainingTrial series $trainingExport front angle side full
+python -B $select $foodTrial food $foodExport front angle side
+node game.cjs $trainingExport $foodExport $gallery
+node check-game.cjs $gallery
+node render-cover.cjs $gallery $emptyMediaDirectory angle
+python -B ../gallery_archive.py $trainingExport $foodExport $newGalleryZip
 ```
 
-Set `$shots`, `$output` and `$report` to the corresponding paths. The second command checks
-the local page in both languages at six widths, including the frame and
-readback for every pair, drag events, keyboard control and direct links.
-The English viewer opens with `?lang=en`. The viewer uses separate local
-assets, so keep the entire `Skyrim/` directory together.
+Stop on the first nonzero exit. The selector checks the managed receipt,
+original save inventory, body weight, skin tone, SHA-256, HUD and camera
+position, pitch, yaw and field of view before and after each marked exposure.
+It requires an exact camera match for every stage in a given view. The
+viewer builder rechecks file digests, starting save identity and profile
+measurements. Each displayed measurement is the LP contribution to a
+RaceMenu morph. Its value does not express a percentage of muscle or fat.
+
+The portable viewer includes the original covered character frames. Keep
+the gallery folder together and open `index.html` in a browser. The query
+`?lang=ru&view=angle&pair=12` opens the Russian rest comparison. Test both
+languages and all pairs, with direct links, six window widths, keyboard
+and pointer control. The cover and header are browser renders of a local
+title layout with two unmodified in-game images. Use the original pairs for
+the Nexus comparison sliders. Exclude scratch exports, run data, saved games
+and local paths from the release.
+
+The final command recreates the viewer in a temporary directory beside
+the destination using the two selected exports. Only the viewer files and
+named PNG frames enter the ZIP. It reopens the archive and compares every
+member against its input. Keep the cover and header outside this ZIP.

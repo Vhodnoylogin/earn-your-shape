@@ -1,65 +1,92 @@
 "use strict";
-// The two full-resolution game captures share the same viewport and crop.
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let ru=params.get("lang")!=="en";
-let view=["front","angle","right"].includes(params.get("view"))?params.get("view"):"front";
-let pair=["01","12","02"].includes(params.get("pair"))?params.get("pair"):"01";
-const days=[0,30,90],stages=["neutral","trained","rested"];
 const data=window.LP_READBACK;
+const views={front:["Front","Спереди"],angle:["Three-quarter","Три четверти"],
+  side:["Side","Сбоку"],back:["Back","Со спины"],full:["Full length","В полный рост"]};
+const pairs={"01":["Training","Тренировка"],"12":["Rest","Отдых"],"02":["90 days","90 дней"],"34":["Surplus","Переедание"]};
+const states=["neutral","trained","rested","balanced","surplus"];
+const names=[["Day 0","День 0"],["Day 30","День 30"],["Day 90","День 90"],["Before","До еды"],["After","После еды"]];
+let ru=params.get("lang")==="ru";
+let pair=Object.hasOwn(pairs,params.get("pair"))?params.get("pair"):"01";
+let view=params.get("view");
 const t=(en,ruText)=>ru?ruText:en;
 const text=(id,value)=>{$(id).textContent=value};
-const day=i=>t("Day ","День ")+days[i];
+const label=i=>t(...names[i]);
+
 function divider(){
  const n=Number($("divider").value);
  $("stage").style.setProperty("--split",n+"%");
  $("stage").toggleAttribute("data-edge",n===0||n===100);
- $("divider").setAttribute("aria-valuetext",day(pair[0])+" "+n+"%, "+day(pair[1])+" "+(100-n)+"%");
+ $("divider").setAttribute("aria-valuetext",label(pair[0])+" "+n+"%, "+label(pair[1])+" "+(100-n)+"%");
 }
-function render(){
- document.documentElement.lang=ru?"ru":"en";
- text("lang",ru?"English":"Русский");
- text("kind",t("In game · One character","В игре · Один персонаж"));
- text("title",t("90 days in Skyrim","90 дней в Скайриме"));
- text("description",t(
-   "The test script reported ten minutes of swimming each day for 30 days. The character then rested for 60 days. The game clock ran faster. Nutrition was off.",
-   "30 дней скрипт передавал моду нагрузку от десяти минут плавания в день. Потом персонаж отдыхал 60 дней. Игровое время шло быстрее. Питание было выключено."));
- text("compare",t("Compare days","Сравнить дни"));
- text("camera",t("Camera","Ракурс"));
- text("tip",t("Drag the line or use the arrow keys. Home and End reveal one image at a time.",
-   "Двигайте разделитель мышью или стрелками. Home и End покажут каждый кадр целиком."));
- text("variable",t("Forearm morph · RaceMenu","Морф предплечья · RaceMenu"));
- text("explain",t("ArmsFore measures the mod’s contribution. Zero is the starting shape. Body weight and camera stayed fixed. Idle animations continued.",
-   "ArmsFore показывает вклад мода. Ноль соответствует исходной форме. Вес тела и положение камеры не менялись. Анимация покоя продолжала работать."));
- text("runtime","Skyrim SE 1.7.104  ·  HIMBO  ·  "+t("Weight ","Вес ")+data.weight);
- text("mcm",t("SkyUI menu","Меню SkyUI"));
- $("divider").setAttribute("aria-label",t("Reveal the earlier image","Доля раннего кадра"));
- document.querySelectorAll("[data-pair]").forEach(b=>{
-   const p=b.dataset.pair;
-   b.textContent=days[p[0]]+" / "+days[p[1]];
-   b.setAttribute("aria-pressed",String(p===pair));
- });
- document.querySelectorAll("[data-view]").forEach((b,i)=>{
-   b.textContent=t(["Front","Three-quarter","Side"][i],["Спереди","Три четверти","Сбоку"][i]);
+
+function setViews(){
+ const options=data.views[pair==="34"?"food":"series"];
+ if(!options.includes(view))view=options[0];
+ const group=document.querySelector('[aria-labelledby="camera"]');
+ if(group.dataset.views!==options.join()){
+   group.replaceChildren();
+   for(const v of options){
+     const b=document.createElement("button");
+     b.type="button";
+     b.dataset.view=v;
+     b.addEventListener("click",()=>{view=v; render()});
+     group.append(b);
+   }
+   group.dataset.views=options.join();
+ }
+ group.querySelectorAll("button").forEach(b=>{
+   b.textContent=t(...views[b.dataset.view]);
    b.setAttribute("aria-pressed",String(b.dataset.view===view));
  });
- const names={front:t("front","спереди"),angle:t("three-quarter","три четверти"),right:t("side","сбоку")};
- [...pair].forEach((i,j)=>{
-   const img=$(j?"right":"left"),link=$(j?"after":"before");
-   const file="frames/"+stages[i]+"-"+view+".png";
-   if(img.getAttribute("src")!==file)img.src=file;
-   img.alt=day(i)+", "+names[view];
-   link.href=file;link.textContent=day(i)+t(" · original"," · оригинал");
-   text(j?"to":"from",day(i));
-   const n=data.forearmKey[i],b=$(j?"second":"first");
-   const bar=b.previousElementSibling.firstElementChild;
-   bar.style.width=(Math.abs(n)*50)+"%";bar.classList.toggle("negative",n<0);
-   b.textContent=(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(3).replace(".",ru?",":".");
+}
+
+function showFrame(i,j){
+ const img=$(j?"right":"left"),link=$(j?"after":"before");
+ const file="frames/"+states[i]+"-"+view+".png";
+ if(img.getAttribute("src")!==file)img.src=file;
+ img.alt=label(i)+", "+t(...views[view]);
+ link.href=file;
+ link.textContent=label(i)+t(" · original"," · оригинал");
+ text(j?"to":"from",label(i));
+ const n=data.metrics[states[i]],b=$(j?"second":"first");
+ const bar=b.previousElementSibling.firstElementChild;
+ bar.style.width=(Math.abs(n)*50)+"%";
+ bar.classList.toggle("negative",n<0);
+ b.textContent=(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(3).replace(".",ru?",":".");
+}
+
+function render(){
+ const food=pair==="34";
+ document.documentElement.lang=ru?"ru":"en";
+ text("lang",ru?"English":"Русский");
+ text("kind",t("Skyrim SE · In game","Skyrim SE · В игре"));
+ text("title",food?t("Muscle under fat","Мышцы под жиром"):t("90 days in Skyrim","90 дней в Скайриме"));
+ text("description",food?t(
+   "The same trained character eats 42 apples in a scripted test to fill the reserve. Notice the waist and abdomen. The forearm muscle key stays above 0.99.",
+   "После тренировки персонаж в тесте съедает 42 яблока, пополняя запас до предела. Сравните талию и живот. Морф предплечья остаётся выше 0,99."):
+   t("For 30 days a script reported ten minutes of swimming per day. Then the character rested for 60 days. The calendar ran faster with nutrition off.",
+     "30 дней скрипт передавал моду нагрузку от десяти минут плавания в день. Затем персонаж отдыхал 60 дней. Время шло быстрее, питание было выключено."));
+ text("compare",t("Compare","Сравнение"));
+ text("camera",t("Camera","Ракурс"));
+ text("tip",t("Drag the divider or use the arrow keys. Home and End reveal each original.",
+   "Потяните за линию или нажимайте стрелки. Home и End покажут кадры целиком."));
+ const morph=food?"TorsoBellyChub":"ArmsFore";
+ text("variable","RaceMenu · "+morph);
+ text("explain",t("These are Living Physique’s morph values. Zero is the starting shape. Body weight and camera stayed fixed. Idle animations continued.",
+   "Здесь показан вклад мода в морф. Ноль соответствует исходной форме. Вес и камера не менялись. Анимация покоя продолжала работать."));
+ text("runtime","SE 1.7.104  ·  "+t("Weight ","Вес ")+data.weight);
+ $("divider").setAttribute("aria-label",t("Reveal the earlier image","Доля раннего кадра"));
+ document.querySelectorAll("[data-pair]").forEach(b=>{
+   b.textContent=t(...pairs[b.dataset.pair]);
+   b.setAttribute("aria-pressed",String(b.dataset.pair===pair));
  });
+ setViews();
+ [...pair].forEach(showFrame);
  divider();
 }
 $("lang").addEventListener("click",()=>{ru=!ru;render()});
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.view;render()}));
 document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{pair=b.dataset.pair;render()}));
 const input=$("divider");
 input.addEventListener("input",divider);

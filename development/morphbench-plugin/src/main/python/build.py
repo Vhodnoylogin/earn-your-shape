@@ -1,7 +1,7 @@
 """Compile the current checkout's Living Physique C++ source and package its workbench.
 
 No native mod, Morphbench, game or MO2 installation is changed. The native-owned
-resolver acquires frozen projection source; other dependencies are external.
+resolver locates the shared projection in an external CLAW checkout.
 Refreshing the source lock is explicit.
 """
 from __future__ import annotations
@@ -20,15 +20,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 PRODUCT = ROOT.parent
 LOCK = ROOT / "src/main/resources/native-source.json"
+MODEL_LIST = "src/main/cpp/model-sources.txt"
+MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
 SHARED_FILES = (
-    "src/main/dependencies/projection.sha256",
     "src/main/dependencies/projection-source.json",
     "src/main/python/projection.py",
-    "src/main/cpp/Core.cpp",
-    "src/main/cpp/Config.cpp",
-    "src/main/cpp/Workbench.cpp",
-    "src/main/cpp/include/living_physique/Core.hpp",
-    "src/main/cpp/include/living_physique/Config.hpp",
+    MODEL_LIST,
+    *MODEL,
+    "src/main/cpp/editor/Workbench.cpp",
     "src/main/cpp/include/living_physique/Activity.hpp",
     "src/main/cpp/include/living_physique/Workbench.hpp",
     "src/main/resources/settings.json",
@@ -181,13 +180,10 @@ def build(args: argparse.Namespace) -> dict:
         for relative in SHARED_FILES:
             if expected.get("files", {}).get(relative) != sha(source / relative):
                 raise ValueError(f"Shared source differs from native-source.json: {relative}; review before --pin-source")
-    command = [sys.executable, "-I", str(source / "src/main/python/projection.py"),
-               "--cache-dir", str(output.parent / "dependencies/projection")]
-    projection_value = args.projection_dir or local.get("projectionDir")
+    command = [sys.executable, "-I", str(source / "src/main/python/projection.py"), "--release"]
+    projection_value = args.projection_dir or os.environ.get("CLAW_COMMON") or local.get("projectionDir")
     if projection_value:
         command += ["--source-dir", str(resolve(projection_value))]
-    if args.offline:
-        command.append("--offline")
     projection_dir = Path(subprocess.check_output(command, cwd=ROOT, text=True).strip())
     locked = verify_source(source, json_include, projection_dir, args.pin_source)
     if args.pin_only:
@@ -233,8 +229,7 @@ def build(args: argparse.Namespace) -> dict:
     command = [*compiler, "-std=c++23", "-O2", "-fexceptions", "-ffp-contract=off", "-fno-fast-math",
                *path_maps,
                "-I", str(source / "src/main/cpp/include"), "-I", str(json_include), "-I", str(projection_dir / "include"),
-               str(source / "src/main/cpp/Core.cpp"), str(source / "src/main/cpp/Config.cpp"),
-               str(source / "src/main/cpp/Workbench.cpp"),
+               *(str(source / path) for path in SHARED_FILES if path.endswith(".cpp")),
                "-sSINGLE_FILE=1", "-sMODULARIZE=1", "-sEXPORT_NAME=LivingPhysiqueModule",
                "-sENVIRONMENT=web,node", "-sDYNAMIC_EXECUTION=0", "-sFILESYSTEM=0",
                "-sWASM_ASYNC_COMPILATION=0", "-sALLOW_MEMORY_GROWTH=1",
@@ -299,7 +294,7 @@ def main() -> int:
     parser.add_argument("--config", help="Path to the local build configuration")
     parser.add_argument("--native-source", help="Optional check of the containing product path")
     parser.add_argument("--projection-dir", help="Explicit directory containing the CLAW include and src directories")
-    parser.add_argument("--offline", action="store_true", help="Require verified projection cache or explicit source without downloads")
+    parser.add_argument("--offline", action="store_true", help="Compatibility flag. CLAW is always resolved locally.")
     parser.add_argument("--emscripten", "--emxx", help="External em++ compiler")
     parser.add_argument("--json-include", help="External include folder containing nlohmann/json.hpp")
     parser.add_argument("--output-dir", default="target/plugin")

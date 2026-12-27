@@ -1,6 +1,8 @@
 /* UI/transport ownership only. All simulation, morph evaluation and state codecs are C++. */
 ;(function(global){
   "use strict";
+  const geometryApi = global.LivingPhysiqueGeometry ||
+    (typeof module === "object" && module.exports && require("./preview-geometry.js"));
   const clone = value => JSON.parse(JSON.stringify(value));
   const morphIdentity = name => name.replace(/[A-Z]/g, value => value.toLowerCase());
   function morphNameIndex(names){
@@ -95,6 +97,7 @@
   class PreviewPair {
     constructor(sdk,capabilities=[]){
       this.batch=capabilities.includes("previews.morphs.batch");
+      this.canSnapshot=capabilities.includes("previews.snapshot");
       this.inputRevision=0;
       this.sdk=sdk;this.handles=[];this.names=[];this.epoch=0;this.queue=Promise.resolve();this.applied=null;this.resource=null;}
     serialize(operation){const next=this.queue.then(operation);this.queue=next.catch(()=>{});return next;}
@@ -204,19 +207,30 @@
         return true;
       });
     }
+    async snapshot(epoch,includeBase){
+      if(!this.canSnapshot)return null;
+      const revision=this.batch&&this.applied?this.inputRevision:null;
+      const result=await geometryApi.snapshot(this.sdk,this.handles,this.resource,revision,includeBase);
+      if(epoch!==this.epoch)throw new Error("Модель закрыта во время измерения.");
+      for(const [index,row] of result.previews.entries()){
+        previewValues(row.morphs,this.handles[index],this.names[index]);
+      }
+      return result;
+    }
     frame(options={}){
       const epoch=this.epoch;
       return this.serialize(async()=>{
         if(epoch!==this.epoch||this.handles.length!==2)throw new Error("Откройте пару моделей.");
-        const referenceView=(await this.sdk.request("previews.view.get",{preview:this.handles[0]})).state;
+        const snapshot=await this.snapshot(epoch,false);
+        const referenceView=snapshot?.previews[0].view??(await this.sdk.request("previews.view.get",{preview:this.handles[0]})).state;
         const yaw=options.yaw??referenceView.yaw,pitch=options.pitch??referenceView.pitch,zoom=options.zoom??referenceView.zoom,pan=options.pan??referenceView.pan;
         if(referenceView.focus||referenceView.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
         const frames=[];
-        for(const preview of this.handles){
-          const view=(await this.sdk.request("previews.view.get",{preview})).state;
+        for(const [index,preview] of this.handles.entries()){
+          const row=snapshot?.previews[index];
+          const view=row?.view??(index?(await this.sdk.request("previews.view.get",{preview})).state:referenceView);
           if(view.focus||view.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
-          const scene=await this.sdk.request("previews.scene.get",{preview}),shapes=[];
-          for(const shape of scene.shapes)shapes.push({...await this.sdk.request("previews.geometry",{preview,shape:shape.name}),visible:shape.visible});
+          const shapes=row?.shapes??await geometryApi.readShapes(this.sdk,preview);
           frames.push(global.LivingPhysiqueFraming.geometryFrame(shapes,yaw,pitch));
         }
         for(let i=0;i<this.handles.length;i++){
@@ -230,28 +244,14 @@
       const epoch=this.epoch;
       return this.serialize(async()=>{
         if(this.handles.length!==2||!this.applied)throw new Error("Сначала примените форму к модели.");
-        const preview=this.handles[1],before=await this.sdk.request("previews.morphs.get",{preview});
-        const scene=await this.sdk.request("previews.scene.get",{preview}),shapes=[];
-        for(const shape of scene.shapes){
-          const geometry=await this.sdk.request("previews.geometry",{preview,shape:shape.name});
-          const current=geometry.vertices,base=geometry.baseVertices;
-          if(!Array.isArray(current)||!Array.isArray(base)||current.length!==base.length||current.length%3)throw new Error("Геометрия не содержит сравнимых вершин.");
-          let max=0,sum=0,changed=0;
-          for(let i=0;i<current.length;i+=3){
-            let squared=0;
-            for(let j=0;j<3;j++){
-              if(!Number.isFinite(current[i+j])||!Number.isFinite(base[i+j]))throw new Error("Некорректная геометрия.");
-              squared+=(current[i+j]-base[i+j])**2;
-            }
-            if(!Number.isFinite(squared))throw new Error("Некорректная геометрия.");
-            if(squared>1e-16)changed++;max=Math.max(max,Math.sqrt(squared));sum+=squared;
-          }
-          const vertices=current.length/3;
-          shapes.push({name:shape.name,vertices,changed,maxDisplacement:max,rmsDisplacement:vertices?Math.sqrt(sum/vertices):0});
-        }
-        const after=await this.sdk.request("previews.morphs.get",{preview});
-        if(epoch!==this.epoch||JSON.stringify(before.values)!==JSON.stringify(after.values))throw new Error("Модель изменилась во время измерения. Повторите.");
-        return {resource:this.resource,epoch,space:"model",units:"game units",method:"Morphbench browser TRI current minus NIF rest; quantized deltas",morphs:after.values,shapes};
+        const snapshot=await this.snapshot(epoch,true),row=snapshot?.previews[1];
+        const preview=this.handles[1],before=row?.morphs??await this.sdk.request("previews.morphs.get",{preview});
+        const geometry=row?.shapes??await geometryApi.readShapes(this.sdk,preview);
+        const shapes=geometry.map(geometryApi.displacement);
+        const after=row?.morphs??await this.sdk.request("previews.morphs.get",{preview});
+        if(epoch!==this.epoch||JSON.stringify(before.values)!==JSON.stringify(after.values))
+          throw new Error("Модель изменилась во время измерения. Повторите.");
+        return {resource:this.resource,epoch,...(snapshot?{revision:snapshot.revision,inputRevision:snapshot.inputRevision}:{}),space:"model",units:"game units",method:"Morphbench browser TRI current minus NIF rest; quantized deltas",morphs:after.values,shapes};
       });
     }
   }

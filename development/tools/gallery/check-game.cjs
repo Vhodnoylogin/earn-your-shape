@@ -4,7 +4,7 @@ const {pathToFileURL,fileURLToPath}=require("node:url");
 const {chromium}=require(process.env.LP_PLAYWRIGHT||"playwright");
 const folder=path.resolve(process.argv[2]);
 const url=pathToFileURL(path.join(folder,"index.html"));
-const states=["neutral","trained","rested"];
+const states=["neutral","trained","rested","balanced","surplus"];
 
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.LP_CHROME});
@@ -23,19 +23,20 @@ const states=["neutral","trained","rested"];
    });
   }
   let cases=0;
-  for(const lang of ["ru","en"]){
-   if(lang==="en")await page.click("#lang");
-   for(const view of ["front","angle","right"]){
-    await page.click('[data-view="'+view+'"]');
-    for(const pair of ["01","12","02"]){
-     await page.click('[data-pair="'+pair+'"]');
+  for(const lang of ["en","ru"]){
+   if(lang==="ru")await page.click("#lang");
+   for(const pair of ["01","12","02","34"]){
+    await page.click('[data-pair="'+pair+'"]');
+    const views=await page.evaluate(p=>window.LP_READBACK.views[p==="34"?"food":"series"],pair);
+    for(const view of views){
+     await page.click('[data-view="'+view+'"]');
      await decode();
      const info=await page.evaluate(()=>{
       const $=id=>document.getElementById(id);
       const el=id=>$(id).getBoundingClientRect().toJSON();
       return {lang:document.documentElement.lang,links:[...document.links].map(l=>l.href),
         images:[$("left").src,$("right").src],same:JSON.stringify(el("left"))===JSON.stringify(el("right")),
-        left:$("first").textContent,right:$("second").textContent,values:window.LP_READBACK.forearmKey,
+        left:$("first").textContent,right:$("second").textContent,values:window.LP_READBACK.metrics,
         pose:document.querySelector("[data-view][aria-pressed=true]").dataset.view,
         pair:document.querySelector("[data-pair][aria-pressed=true]").dataset.pair};
      });
@@ -48,7 +49,7 @@ const states=["neutral","trained","rested"];
       assert.equal(info.images[j],info.links[j]);
       assert.equal(path.basename(fileURLToPath(info.images[j])),states[pair[j]]+"-"+view+".png");
       const displayed=Number((j?info.right:info.left).replace("−","-").replace(",","."));
-      assert.ok(Math.abs(displayed-info.values[pair[j]])<.00051);
+      assert.ok(Math.abs(displayed-info.values[states[pair[j]]])<.00051);
      }
      cases++;
     }
