@@ -34,7 +34,7 @@ void Runtime::Impl::project(ActorId id, View& view, RE::Actor* actor, SurvivalSa
     if (changedProfile || view.root != root) view.force = true;
     view.root = root;
     const auto source = nutritionSource(config->settings.nutrition, sample);
-    const bool nutrition = source == NutritionSource::standalone || source == NutritionSource::survival;
+    const bool nutrition = nutritionActive(source);
     if (!view.resultToken || changedProfile || view.projectionToken != configToken || view.projectedNutrition != nutrition) {
         // Aliasing shared_ptr keeps the immutable configuration alive; repeat
         // captures do not revalidate the same profile on the game thread.

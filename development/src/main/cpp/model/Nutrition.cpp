@@ -1,5 +1,6 @@
 #include "living_physique/Core.hpp"
 #include "Validation.hpp"
+#include "Metabolism.hpp"
 #include <algorithm>
 #include <limits>
 namespace lp {
@@ -59,6 +60,14 @@ NutritionSource nutritionSource(const NutritionRules& rules, const SurvivalSampl
     }
     throw std::invalid_argument("invalid nutrition mode");
 }
+double detail::demand(NutritionSource source, const SurvivalSample& sample) noexcept
+{
+    if (source == NutritionSource::standalone) return 1.0;
+    if (source != NutritionSource::survival) return 0.0;
+    // Bethesda owns hunger. No second basal clock runs beside Survival.
+    return std::max(0.0, sample.hunger - sample.wellFedThreshold) /
+        (1.0 - sample.wellFedThreshold);
+}
 NutritionState advanceNutrition(const NutritionState& state, double day,
     const NutritionRules& rules, const SurvivalSample& sample)
 {
@@ -67,15 +76,9 @@ NutritionState advanceNutrition(const NutritionState& state, double day,
     const auto source = nutritionSource(rules, sample);
     NutritionState next{state.reserve, day};
     const auto elapsed = day - state.day;
-    if (source == NutritionSource::standalone) {
-        next.reserve = std::clamp(state.reserve - elapsed / rules.reserveDays, -1.0, 1.0);
-    } else if (source == NutritionSource::survival) {
-        // Survival owns hunger. Its observed hunger replaces standalone basal
-        // demand, rather than applying a second hunger simulation. One sample
-        // is held over this interval; missing history is not reconstructed.
-        const auto deprivation = std::max(0.0, sample.hunger - sample.wellFedThreshold) /
-            (1.0 - sample.wellFedThreshold);
-        next.reserve = std::clamp(state.reserve - deprivation * (elapsed / rules.reserveDays), -1.0, 1.0);
+    if (nutritionActive(source)) {
+        const double loss = detail::demand(source, sample) * (elapsed / rules.reserveDays);
+        next.reserve = std::clamp(state.reserve - loss, -1.0, 1.0);
     }
     return next;
 }
@@ -102,7 +105,7 @@ NutritionState expendNutrition(const NutritionState& state, double day, double p
     require(std::isfinite(portions) && portions >= 0, "activity energy must be finite and nonnegative");
     auto next = advanceNutrition(state, day, rules, sample);
     const auto source = nutritionSource(rules, sample);
-    if (source == NutritionSource::standalone || source == NutritionSource::survival) {
+    if (nutritionActive(source)) {
         // Divide before multiplying and clamp against remaining reserve first,
         // so even a finite extreme integration demand cannot overflow.
         const auto remainingPortions = (next.reserve + 1.0) * rules.basalPerDay * rules.reserveDays;

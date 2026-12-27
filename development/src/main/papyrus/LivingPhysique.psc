@@ -33,5 +33,6 @@ String Function GetNutritionSourceFor(Actor subject) Global Native
 Bool Function HasStateFor(Actor subject) Global Native
 Bool Function IsReady() Global Native
 
-; Atomic validation: a malformed file leaves the previous configuration active.
+; A successful file reload clears the saved menu override. A malformed file
+; leaves the previous configuration and mode active.
 Function ReloadConfiguration() Global Native

@@ -91,7 +91,7 @@ if(LP_BUILD_TESTS)
     add_test(NAME living-physique-projection-dependency COMMAND "${Python3_EXECUTABLE}" -I
         -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/development/src/test/python"
         -p test_projection_dependency.py -v)
-    foreach(test IN ITEMS Core Config Layers ModeSelection)
+    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation)
         string(TOLOWER "${test}" name)
         add_executable(living-physique-${name}-tests development/src/test/cpp/${test}Tests.cpp)
         target_link_libraries(living-physique-${name}-tests PRIVATE living-physique-core)

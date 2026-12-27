@@ -1,4 +1,5 @@
 #include "DeferredImpl.hpp"
+#include "living_physique/Simulation.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -27,15 +28,12 @@ void apply(Physiology& actor, const DeferredCommand& c) {
         actor.observation = c.sample;
         return;
     }
-    const auto previous = actor.state;
-    auto next = c.kind == CommandKind::activity ? trainActivity(previous, c.day, c.units, c.activity, c.rules)
-        : advance(previous, c.day, c.rules);
-    next.nutrition = advanceNutrition(previous.nutrition, c.day, c.nutrition, actor.observation.value_or(c.sample));
+    Action action;
+    if (c.kind == CommandKind::activity) action = Exercise{c.activity, c.units};
+    if (c.kind == CommandKind::food) action = Meal{c.units};
+    actor.state = simulate(actor.state, c.day, c.rules, c.nutrition,
+        actor.observation.value_or(c.sample), c.sample, action);
     actor.observation = c.sample;
-    if (c.kind == CommandKind::activity) next.nutrition = expendNutrition(next.nutrition, c.day,
-        c.units * c.activity.energyPerUnit, c.nutrition, c.sample);
-    if (c.kind == CommandKind::food) next.nutrition = feedNutrition(next.nutrition, c.day, c.units, c.nutrition, c.sample);
-    actor.state = next;
     if (c.kind == CommandKind::pause) { actor.active = false; actor.pauseDay = c.day; actor.observation.reset(); }
 }
 } // namespace

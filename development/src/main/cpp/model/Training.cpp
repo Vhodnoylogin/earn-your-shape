@@ -1,5 +1,6 @@
 #include "living_physique/Core.hpp"
 #include "Validation.hpp"
+#include "Metabolism.hpp"
 #include <algorithm>
 #include <limits>
 namespace lp {
@@ -83,14 +84,24 @@ State advance(const State& state, double day, const Rules& rules)
     return next;
 }
 
-State train(const State& state, double day, double units,
-            const Regions& weights, const Rules& rules)
+void detail::applyDeficit(State& advanced, double days, const Rules& rules)
+{
+    if (days <= 0.0) return;
+    for (std::size_t i = 0; i < regionCount; ++i) {
+        auto& region = advanced.regions[i];
+        if (rules.decay[i] == 0.0) continue;
+        region.condition = std::clamp(-1.0 + (region.condition + 1.0) *
+            attenuation(rules.decay[i], 2.0 * days), -1.0, 1.0);
+    }
+}
+
+void detail::applyLoad(State& next, double units, const Regions& weights,
+    const Rules& rules, double gainScale)
 {
     require(nonnegativeFinite(units), "activity units must be finite and nonnegative");
     for (const double weight : weights) {
         require(nonnegativeFinite(weight), "activity weights must be finite and nonnegative");
     }
-    State next = advance(state, day, rules);
     for (std::size_t i = 0; i < regionCount; ++i) {
         if (units == 0.0 || weights[i] == 0.0) {
             continue;
@@ -103,13 +114,22 @@ State train(const State& state, double day, double units,
                                     : units * weights[i];
         if (accepted > 0.0) {
             region.dailyLoad = std::min(rules.dailyLimit, region.dailyLoad + accepted);
-            region.condition = std::clamp(
-                1.0 - (1.0 - region.condition) * attenuation(rules.gain[i], accepted),
-                -1.0, 1.0);
+            if (gainScale > 0.0) {
+                region.condition = std::clamp(
+                    1.0 - (1.0 - region.condition) * attenuation(rules.gain[i] * gainScale, accepted),
+                    -1.0, 1.0);
+            }
         }
         // Positive activity preserves the grace period even after today's cap.
-        region.lastActiveDay = day;
+        region.lastActiveDay = next.day;
     }
+}
+
+State train(const State& state, double day, double units,
+            const Regions& weights, const Rules& rules)
+{
+    State next = advance(state, day, rules);
+    detail::applyLoad(next, units, weights, rules, 1.0);
     return next;
 }
 } // namespace lp
