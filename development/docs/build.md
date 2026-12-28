@@ -148,9 +148,13 @@ python development/tools/build.py all --reproducible --offline --projection-dir 
 
 The equivalent CMake option is `LP_REPRODUCIBLE_RELEASE=ON`. It maps diagnostic
 paths from the source and build directories and the configured dependencies to
-stable names, and enables deterministic compilation and linking for Release.
-Run reference builds serially and compare the resulting DLL and archives by
-SHA-256. Packaging also requires identical compiled Papyrus and menu inputs.
+stable names and enables deterministic compilation and linking for Release.
+MSVC 19.51 produced different instructions in a standard library conversion
+inside `Plugin.cpp` on repeated compiles with the same inputs. The reproducible
+configuration uses `/cgthreads1` within each translation unit. The build can
+still compile distinct files in parallel with `--jobs`.
+Compare the resulting DLL and archives by SHA-256. Packaging also requires
+identical compiled Papyrus and menu inputs.
 
 The `papyrus` command does not require CMake. It invokes the configured compiler
 with `LivingPhysique.psc`, `-f=<flags>`, `-i=<source directory>` and

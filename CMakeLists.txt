@@ -209,7 +209,12 @@ if(LP_REPRODUCIBLE_RELEASE)
     if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19.51)
         message(FATAL_ERROR "LP_REPRODUCIBLE_RELEASE requires MSVC 19.51 or later")
     endif()
-    set(lp_release_options "$<$<CONFIG:Release>:/experimental:deterministic>" "$<$<CONFIG:Release>:/Brepro>")
+    # MSVC 19.51 can emit different machine code for the same translation
+    # unit with concurrent code generation. Keep parallelism between files.
+    set(lp_release_options
+        "$<$<CONFIG:Release>:/experimental:deterministic>"
+        "$<$<CONFIG:Release>:/Brepro>"
+        "$<$<CONFIG:Release>:/cgthreads1>")
 
     function(lp_map_release_path directory label)
         cmake_path(ABSOLUTE_PATH directory NORMALIZE OUTPUT_VARIABLE forward)
