@@ -18,22 +18,24 @@ def mode_settings(template: bytes, mode: str) -> bytes:
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def info(version: str) -> bytes:
+def info(version: str, regional: bool = False) -> bytes:
     document = ET.Element("fomod")
     for key, value in (
-        ("Name", "Living Physique"),
+        ("Name", "Living Physique - Regional Preview" if regional else "Living Physique"),
         ("Author", "Vhodnoylogin"),
         ("Version", version),
         ("Website", "https://www.nexusmods.com/skyrimspecialedition/mods/198750"),
         ("Id", "198750"),
-        ("Description", "Exercise, muscle loss and optional nutrition for Skyrim Special Edition."),
+        ("Description", "Regional muscle preview. Use a separate save. Version 0.3.0 cannot read regional saves."
+         if regional else "Exercise, muscle loss and optional nutrition for Skyrim Special Edition."),
     ):
         ET.SubElement(document, key).text = value
     ET.indent(document)
     return ET.tostring(document, encoding="utf-8", xml_declaration=True)
 
 
-def assemble(files: dict[str, bytes], version: str, config: Path) -> dict[str, bytes]:
+def assemble(files: dict[str, bytes], version: str, config: Path, *,
+             regional: bool = False) -> dict[str, bytes]:
     """Keep the API and the DLL common. Only the menu ESP and its script are optional."""
     required = MENU | {SETTINGS, "Scripts/LivingPhysique.pex", "SKSE/Plugins/LivingPhysique.dll"}
     if missing := required - files.keys():
@@ -45,6 +47,11 @@ def assemble(files: dict[str, bytes], version: str, config: Path) -> dict[str, b
             members[f"{directory}/{path}"] = data
     for mode in MODES:
         members[f"10 Modes/{mode}/{SETTINGS}"] = mode_settings(files[SETTINGS], mode)
-    members["fomod/ModuleConfig.xml"] = config.read_bytes()
-    members["fomod/info.xml"] = info(version)
+    module = config.read_bytes()
+    if regional:
+        preview = ET.fromstring(module)
+        preview.find("moduleName").text = "Living Physique - Regional Preview (use a separate save)"
+        module = ET.tostring(preview, encoding="utf-8", xml_declaration=True)
+    members["fomod/ModuleConfig.xml"] = module
+    members["fomod/info.xml"] = info(version, regional)
     return members

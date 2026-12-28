@@ -188,6 +188,12 @@ def build(args: argparse.Namespace) -> dict:
     locked = verify_source(source, json_include, projection_dir, args.pin_source)
     if args.pin_only:
         return {"sourceLock": str(LOCK), "source": locked}
+    selected = {}
+    if args.regional_overlay:
+        # Both packages reproduce the same authored LP-only coefficients.
+        sys.path.insert(0, str(source / "tools"))
+        from regional.profiles import checked_overlay
+        selected = checked_overlay(Path(args.regional_overlay).resolve(), source / "src/main/resources/profiles")
     notices = runtime_notices(local, source)
     output.mkdir(parents=True, exist_ok=True)
     web = ROOT / "src/main/web"
@@ -220,6 +226,9 @@ def build(args: argparse.Namespace) -> dict:
         destination = output / path.relative_to(web)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, destination)
+    if selected:
+        manifest["name"] = "Living Physique - Regional Preview"
+        write_json(output / "addon.json", manifest)
     kernel = output / "kernel.js"
     compiler = [sys.executable, str(emxx)] if emxx.suffix.lower() == ".py" else [str(emxx)]
     # Assertions can embed __FILE__ from each of these trees in the module.
@@ -250,8 +259,13 @@ def build(args: argparse.Namespace) -> dict:
     catalog = {"settings": json.loads((source / "src/main/resources/settings.json").read_text(encoding="utf-8")),
                "profiles": [json.loads((source / f"src/main/resources/profiles/{name}.json").read_text(encoding="utf-8"))
                             for name in ("himbo", "cbbe", "3ba", "bhunp", "unp")], "source": locked}
+    if selected:
+        catalog["profiles"] = [json.loads(selected[p["id"]]) if p["id"] in selected else p
+                               for p in catalog["profiles"]]
+        catalog["source"] = dict(locked, regionalProfiles={
+            key: hashlib.sha256(raw).hexdigest() for key, raw in selected.items()})
     (output / "catalog.js").write_text("globalThis.LivingPhysiqueCatalog=" + json.dumps(catalog, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8")
-    write_json(output / "source.json", locked)
+    write_json(output / "source.json", catalog["source"])
     write_json(output / "notices.json", notices)
     expected_names = web_names | generated
     actual_paths = sorted(path for path in output.rglob("*") if path.is_file())
@@ -261,7 +275,8 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("Plugin exceeds default Morphbench package limits")
     if any(path.stat().st_size > 4 * 1024 * 1024 for path in actual_paths):
         raise ValueError("Plugin asset exceeds Morphbench's default 4 MiB per-file limit")
-    archive = output.parent / f"LivingPhysique-Morphbench-{manifest['version']}.zip"
+    label = "Regional-Preview" if selected else manifest["version"]
+    archive = output.parent / f"LivingPhysique-Morphbench-{label}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zipped:
         for path in actual_paths:
             relative = path.relative_to(output).as_posix()
@@ -283,7 +298,7 @@ def build(args: argparse.Namespace) -> dict:
     report = {"schema": 1, "outputDirectory": str(output), "archive": str(archive),
               "archiveSha256": sha(archive), "archiveBytes": archive.stat().st_size,
               "checkoutRevision": git_revision(source),
-              "source": locked, "compiler": {"path": str(emxx), "version": compiler_version, "command": command},
+              "source": catalog["source"], "compiler": {"path": str(emxx), "version": compiler_version, "command": command},
               "jsonHeaders": locked["jsonHeaders"], "webSources": web_identity, "files": files}
     write_json(previous_report, report)
     return report
@@ -298,6 +313,7 @@ def main() -> int:
     parser.add_argument("--emscripten", "--emxx", help="External em++ compiler")
     parser.add_argument("--json-include", help="External include folder containing nlohmann/json.hpp")
     parser.add_argument("--output-dir", default="target/plugin")
+    parser.add_argument("--regional-overlay", help="Use the same LP-only profile directory as the preview FOMOD")
     parser.add_argument("--pin-source", action="store_true", help="Explicitly refresh reviewed shared-source hashes")
     parser.add_argument("--pin-only", action="store_true", help="Validate or refresh source identity without compiling")
     args = parser.parse_args()

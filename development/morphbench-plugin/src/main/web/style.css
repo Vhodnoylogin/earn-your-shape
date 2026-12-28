@@ -10,3 +10,8 @@
 .sequence-controls{display:flex;justify-content:flex-end;gap:6px}
 .sequence-controls button{padding:4px 9px}
 #sequenceNutrition{color:#99e2cf}
+
+.matrix .muscle-reset{margin:0 0 3px;padding:2px 7px;font-size:11px}
+.matrix .muscle-reset:disabled{opacity:.72;cursor:default}
+.matrix .config-input[data-inherited="true"]{color:#9be5ce}
+.matrix th:first-child{position:sticky;left:0;z-index:1;background:#182530;box-shadow:1px 0 #344656}

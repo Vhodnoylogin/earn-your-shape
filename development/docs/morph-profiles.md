@@ -1,5 +1,8 @@
 # Morph profiles
 
+For optional individual muscles and local outfit screening, see the
+[regional preview](regional-muscles.ru.md). The tables here describe the base profiles.
+
 The current source uses the prospective [two-layer schema](matrix-layers.md)
 with signedSmoothstep responses. The coefficients/bounds below are retained
 endpoint tuning, not qualification of the new intermediate response. Historical

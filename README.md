@@ -6,6 +6,13 @@ Living Physique is free of charge and open source. The original code and
 documentation are available under the [MIT License](LICENSE). Third-party
 components retain their own licenses.
 
+## Regional muscle development branch
+
+The [local preview guide](development/docs/regional-muscles.ru.md) covers six extra
+muscle groups, fitting against user-installed HIMBO, CBBE and 3BA outfits, and
+the matching MorphBench editor. Use a separate save. The published 0.3.0 DLL
+cannot read the additional state. The links below refer to the stable release.
+
 ## 0.3.0 for Skyrim Special Edition
 
 Running trains your legs, melee works your upper body and swimming uses all

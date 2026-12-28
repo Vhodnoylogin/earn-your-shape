@@ -81,7 +81,10 @@ def main() -> int:
     parser.add_argument("--dll", help="Explicit built LivingPhysique.dll path")
     parser.add_argument("--mcm-dir", help="Component built by build.py mcm, defaults to <build-dir>/mcm")
     parser.add_argument("--output", help="Output ZIP, defaults to target/package/LivingPhysique-<version>-SE.zip")
+    parser.add_argument("--regional-overlay", help="Rebuild selected LP-only regional profiles from a local overlay")
     args = parser.parse_args()
+    if args.regional_overlay and not args.output:
+        raise ValueError("Choose an explicit preview ZIP with --output for a regional overlay")
     build_dir = output_path(args.build_dir)
     version = re.search(r"^project\(LivingPhysique VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
                         (ROOT / "CMakeLists.txt").read_text(encoding="utf-8"), re.MULTILINE)
@@ -122,6 +125,14 @@ def main() -> int:
         included_profiles += 1
     if not included_profiles:
         raise ValueError("At least one supported body profile is required")
+    regional = []
+    if args.regional_overlay:
+        from regional.profiles import checked_overlay
+        selected = checked_overlay(local_path(args.regional_overlay), resources / "profiles")
+        regional = list(selected)
+        for family, content in selected.items():
+            payload[f"SKSE/Plugins/LivingPhysique/profiles/{family}.json"] = content
+        payload["REGIONAL.md"] = read_required(ROOT / "development/docs/regional-muscles.ru.md")
     notices = resources / "NOTICES"
     if notices.is_file():
         payload["NOTICES.txt"] = read_required(notices)
@@ -158,7 +169,7 @@ def main() -> int:
     if user_file.exists():
         payload["USER.md"] = read_required(user_file)
     payload.update(mcm_payload(local_path(args.mcm_dir) if args.mcm_dir else build_dir / "mcm"))
-    payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml")
+    payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml", regional=bool(regional))
     manifest = {
         "product": "Living Physique",
         "version": version.group(1),
@@ -173,6 +184,8 @@ def main() -> int:
         "payloadSha256": {name: digest(data) for name, data in sorted(payload.items())},
         "sourceSha256": source_hashes(),
     }
+    if regional:
+        manifest["regionalProfiles"] = regional
     manifest_data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     # Keep the original installer compression and file attributes.
     write_verified(output, payload, level=6, replace=True, attributes=0o100644 << 16)

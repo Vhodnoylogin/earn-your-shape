@@ -46,6 +46,9 @@
       const primary=order.filter(name=>!Object.hasOwn(descriptor.muscleParents||{},name));
       const morphOrder=simulation.config.profiles[profileIndex].schema===2?order:primary;
       this.inherited=[];
+      this.columnCount=order.length;
+      this.captions=[labels,activities,unitsLabels];
+      $("muscleHint").hidden=!descriptor.muscleParents;
       const supportedProfiles=simulation.config.profiles.filter(profile=>profile.supported);
       for(const field of ["maleProfile","femaleProfile"]){
         const select=$(field);
@@ -72,10 +75,22 @@
             const entry=config.settings.activities[rule.activity];
             if(!isMuscle)entry.regions[name]=value;
             else if(field.dataset.inherited!=="true")(entry.muscles??={})[name]=value;
+            else if(entry.muscles){
+              delete entry.muscles[name];
+              if(!Object.keys(entry.muscles).length)delete entry.muscles;
+            }
           },{min:0,max:1});
-          if(inherited){
-            field.dataset.inherited="true";
-            field.addEventListener("input",()=>{field.dataset.inherited="false";});
+          if(isMuscle){
+            const reset=document.createElement("button");
+            reset.className="muscle-reset secondary";reset.type="button";reset.textContent="Авто";
+            const parent=descriptor.muscleParents[name];
+            reset.title="Вернуть вес от области «"+labels[parent]+"» для этого действия";
+            reset.setAttribute("aria-label",reset.title+" · "+rule.activity+" · "+labels[name]);
+            const follow=value=>{field.dataset.inherited=String(value);reset.disabled=value;};
+            follow(inherited);
+            field.addEventListener("input",()=>follow(false));
+            reset.addEventListener("click",()=>{field.value="0";follow(true);this.schedule();});
+            td.append(reset);
             this.inherited.push({field,activity:rule.activity,index});
           }
           const out=document.createElement("small");out.dataset.perUnit=rule.activity+"."+name;
@@ -122,7 +137,11 @@
             try{
               const config=this.draft();await this.options.validate(config,()=>revision===this.revision);
               if(revision!==this.revision)continue;
-              this.valid=true;this.settledRevision=revision;this.updateDerived(this.options.simulation().describe());this.message("Изменения проверены C++ и применены. Сценарий пересчитан с начала; часы не идут.");
+              this.valid=true;this.settledRevision=revision;
+              const simulation=this.options.simulation(),descriptor=simulation.describe();
+              if(this.columnCount!==descriptor.regionOrder.length)this.mount(simulation,descriptor,...this.captions);
+              else this.updateDerived(descriptor);
+              this.message("Изменения проверены C++ и применены. Сценарий пересчитан с начала.");
             }catch(error){
               if(revision!==this.revision)continue;
               this.valid=!!error.configurationAccepted;this.settledRevision=revision;this.message(error.configurationAccepted?"Настройки проверены и сохранены, но предпросмотр недоступен: "+error.message:error.message+" Сохранены последние проверенные настройки и форма.",true);
