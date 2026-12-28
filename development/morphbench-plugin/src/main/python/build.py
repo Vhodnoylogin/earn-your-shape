@@ -18,7 +18,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
-PRODUCT = ROOT.parent
+REPOSITORY = ROOT.parents[1]
+PRODUCT = ROOT.parent / "living-physique"
 LOCK = ROOT / "src/main/resources/native-source.json"
 MODEL_LIST = "src/main/cpp/model-sources.txt"
 MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
@@ -71,9 +72,9 @@ def resolve(value: str) -> Path:
 
 def output_path(value: str) -> Path:
     path = resolve(value)
-    targets = (ROOT / "target", PRODUCT.parent / "target")
-    if path == PRODUCT or PRODUCT.is_relative_to(path) or (
-            path.is_relative_to(PRODUCT.parent) and not any(t in path.parents for t in targets)):
+    targets = (ROOT / "target", REPOSITORY / "target")
+    if REPOSITORY.is_relative_to(path) or (
+            path.is_relative_to(REPOSITORY) and not any(t in path.parents for t in targets)):
         raise ValueError("Use a target subdirectory or a separate external output directory")
     if path.parent == Path(path.anchor):
         raise ValueError("Use a dedicated output parent")
@@ -132,7 +133,7 @@ def runtime_notices(local: dict, source: Path) -> dict:
     result = {
         "notice": "Living Physique workbench. Original code and documentation: MIT. Third-party notices below apply to their respective components.",
         "components": [{"name": "Living Physique", "license": "MIT",
-                        "text": (source.parent / "LICENSE").read_text(encoding="utf-8")},
+                        "text": (REPOSITORY / "LICENSE").read_text(encoding="utf-8")},
                        {"name": "CLAW Projection v1", "license": "MIT",
                         "text": (source / "src/main/resources/licenses/CLAW-LICENSE.txt").read_text(encoding="utf-8")},
                        {"name": "nlohmann/json", "license": "MIT",
@@ -152,7 +153,7 @@ def runtime_notices(local: dict, source: Path) -> dict:
 
 def native_root(*values: str | None) -> Path:
     # Legacy configurations may name this checkout, never a second source tree.
-    if any(value is not None and resolve(value) not in (PRODUCT, PRODUCT.parent) for value in values):
+    if any(value is not None and resolve(value) not in (PRODUCT, PRODUCT.parent, REPOSITORY) for value in values):
         raise ValueError("Use the Living Physique checkout containing this editor")
     return PRODUCT
 
