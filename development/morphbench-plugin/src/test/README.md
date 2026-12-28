@@ -39,7 +39,8 @@ it never attaches to existing user tabs or starts Skyrim. Playwright and Chrome
 are external dependencies (`--playwright` and `--chrome` override local defaults).
 
 Point a private Morphbench host at the installed NeverNude BodySlide outputs
-through its catalog subdirectories. Pass `--models <file.json>` to `run.cjs`
+through its catalog subdirectories. Pass `--models <file.json>` to
+`run.cjs`, `interaction-sequence.cjs`, `matrix-time-ui.cjs` and `editor-ui.cjs`
 with the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
 catalog-relative NIF path. Keep each matching TRI in the installed mod. No
 staging of game models is needed. Use `--screenshots off` for numerical
@@ -73,6 +74,15 @@ preservation, step order, deterministic repeat, report import, rule-edit replay
 and scoped cleanup. It retains the actual UI and numeric result. The offline
 suite independently compares the sequence's expanded C++ requests with the
 native CLI on all four supported body profiles.
+
+The same browser test covers the daily templates, no exercise, zero days,
+unit changes, automatic and manual preview updates, keyboard navigation,
+repeated queues, overflow rejection and restoring a saved plan. The narrow
+layout check waits for the iframe's actual width after each resize.
+On a host with snapshots, both previews take turns driving orientation,
+scale and pan. The test reconstructs their projected origins from geometry
+independently of the plugin. Pass `--screenshots on` on a covered body to
+capture the three illustrated examples. Direct game testing is separate.
 
 ## Visual calibration
 

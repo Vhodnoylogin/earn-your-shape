@@ -37,7 +37,7 @@ async function test() {
 
   const context = await playwright.chromium.launchPersistentContext(path.join(args.output, "browser-profile"), {
     executablePath: args.chrome || process.env.LP_CHROME,
-    headless: true, viewport: {width: 1920, height: 1080}, args: ["--enable-unsafe-swiftshader"]
+    headless: true, viewport: {width: 1920, height: 1200}, args: ["--enable-unsafe-swiftshader"]
   });
   try {
     const page = context.pages()[0] || await context.newPage();

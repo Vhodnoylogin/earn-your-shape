@@ -4,6 +4,45 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const {models, expand} = require("./paths.cjs");
 
+const worldProjection = require("./world-projection.cjs");
+
+// Invert the projection at the receiving view. For a correlated pair the
+// actual target pan must be exactly the nearest SDK float to the ideal shift.
+function aligned(projections, from) {
+  const source = projections[from], target = projections[1 - from];
+  return target.pan.every((value, i) => value === Math.fround(
+    target.projectedOrigin[i] + value - source.projectedOrigin[i]));
+}
+
+async function cameras(sdk, ids) {
+  const snapshot = await sdk("previews.snapshot", {previews: ids, include: ["geometry", "view"]});
+  const surfaces = snapshot.previews.map(row => row.shapes);
+  const observations = [];
+  // Use each side as a driver. The host notifies the add-on through its
+  // view event for scripted changes as well as gestures.
+  for (const [from, view] of [[0, {zoom: 1.71, pan: [2, -4]}],
+      [1, {yaw: 43, pitch: -9, zoom: 1.33, pan: [-3, 6]}]]) {
+    await sdk("previews.view.set", {preview: ids[from], ...view});
+    let projections;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const states = await Promise.all(ids.map(preview => sdk("previews.view.get", {preview})));
+      projections = states.map(({state}, i) => worldProjection(surfaces[i], state));
+      const [a, b] = projections;
+      if (a.yaw === b.yaw && a.pitch === b.pitch && Math.abs(a.scale - b.scale) < 1e-10 &&
+          aligned(projections, from)) break;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    const [a, b] = projections;
+    assert.equal(a.yaw, b.yaw);
+    assert.equal(a.pitch, b.pitch);
+    assert.ok(Math.abs(projections[from].zoom - view.zoom) < 1e-9);
+    assert.ok(Math.abs(a.scale - b.scale) < 1e-10, JSON.stringify(projections));
+    assert.ok(aligned(projections, from), JSON.stringify(projections));
+    observations.push(projections);
+  }
+  return observations;
+}
+
 module.exports = async function studio({args, page, frame, click, idle, snapshot, sdk, passed, report}) {
   const field = id => frame.locator("#" + id);
   const view = page.locator("iframe.addon-frame");
@@ -50,6 +89,11 @@ module.exports = async function studio({args, page, frame, click, idle, snapshot
   const right = () => sdk("previews.morphs.get", {preview: handles[1]});
   assert.deepEqual((await left()).values, {});
   assert.ok(Object.keys((await right()).values).length > 0);
+  if ((await sdk("host.info")).capabilities.includes("previews.snapshot")) {
+    report.camera = await cameras(sdk, handles);
+    await click("front");
+    passed("Both views can drive scale, pan and orientation without mismatched projections");
+  }
   await capture("training");
   await click("feastPlan");
   await ready();
@@ -164,18 +208,24 @@ module.exports = async function studio({args, page, frame, click, idle, snapshot
   report.panelSizes = [await checkLayout()];
   const viewport = page.viewportSize();
   await page.setViewportSize({width: 1280, height: 900});
+  await frame.waitForFunction(previous => document.documentElement.clientWidth < previous,
+    report.panelSizes[0].width);
   report.panelSizes.push(await checkLayout());
   // Exercise widths below the host's current minimum in this disposable page.
   const style = await view.getAttribute("style");
   await view.evaluate(node => node.style.setProperty("width", "320px", "important"));
+  // Chromium lays out the sandboxed frame asynchronously after its host is resized.
+  await frame.waitForFunction(() => document.documentElement.clientWidth === 320);
   report.panelSizes.push(await checkLayout());
-  assert.ok(report.panelSizes.at(-1).width <= 320);
+  assert.equal(report.panelSizes.at(-1).width, 320);
   for (const tab of ["manualTab", "trainingTab", "sequenceTab"]) {
     await click(tab);
     await checkLayout();
   }
   await view.evaluate((node, value) => value === null ? node.removeAttribute("style") : node.setAttribute("style", value), style);
   await page.setViewportSize(viewport);
+  await frame.waitForFunction(original => document.documentElement.clientWidth === original,
+    report.panelSizes[0].width);
   await click("sequenceClear");
   await click("trainingTab");
   await click("swimPlan");

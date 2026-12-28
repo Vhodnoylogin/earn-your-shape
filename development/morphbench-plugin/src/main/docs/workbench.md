@@ -2,63 +2,84 @@
 
 Install the generated plugin ZIP or folder using Morphbench's Plugins menu, enable
 `living-physique` and open its workspace. WebAssembly policy and independent
-previews, detached geometry and view setters are required. The 0.3.0 editor
-was tested in Morphbench 0.11.0 RC2 and RC3. On hosts that advertise
+previews, detached geometry and view setters are required. The current development build
+was tested with MorphBench 0.11.0. On hosts that advertise
 `previews.morphs.batch`, it sends both views together and verifies the input
 revision and the two sets of returned values. When `previews.snapshot` is
 available, a measurement reads both geometries from one revision. If a view
 changes during the operation, reapply the pair and measure again. The plugin
 has no network requests, game dependencies or model assets of its own.
 
-1. Select the body profile and an actual matching catalogued NIF/TRI. The complete
-   profile's morph names are checked before the pair can be used. HIMBO, CBBE,
-   3BA and BHUNP have supported descriptors; classic UNP remains unavailable.
-2. Open the comparison pair. The left model stays at the selected NIF's rest
-   geometry. The right model receives only this workbench's morph contributions.
-   Orientation is linked by the host. Opening explicitly applies current values
-   if the live checkbox is enabled (default). Applying the body also compensates
-   the host's deformed-cloud auto-fit using public geometry and view operations,
-   preserving the neutral model's world scale and projected centre. Front, side,
-   back and torso buttons align both cameras. After manual mouse navigation,
-   use Align Scale to realign against the left neutral view. Focus/collider
-   overlays must be disabled for this body-only framing calculation. The pure
-   `preview-framing.js` adapter is also used by the maintained capture helper;
-   it changes cameras only, never body geometry or rendered pixels.
-3. Inspect the activity-to-region matrix. Every cell is regional load per input
-   unit (`scale * weight`) before the daily cap. Locomotion quantities are real
-   seconds; combat quantities are events, and smithing requires integration API
-   events. Unknown custom activities are also labelled integration events.
-   The selected action has a dry-run table with requested, accepted and capped
-   load, remaining daily quota and condition change. All values come from the
-   actual C++ workbench; inspecting this table does not adopt its candidate state,
-   append a trace event, change the models or move the clock.
-4. Submit an activity at the current game day, advance explicit game hours or
-   days, or repeat one activity once per day. The clock is virtual and manual:
-   leaving the page open does not advance it. A locomotion duration is workload,
-   not a command to advance time. In particular, submitting 600 seconds of running
-   does not also advance ten game minutes. Repetition first advances one game day
-   and then submits one packet of the selected action, for every requested day.
-   This is a deliberate offline scenario, not captured game input or automatic
-   Skyrim timescale emulation. Daily quotas reset at integer game-day boundaries;
-   grace and decline use fractional game days through the same C++ `advance` call.
-5. Advance through inactivity. A region can lose its gains and pass below the
-   starting condition. Zero means the initial body, not an empty body preset.
-   The rule table exposes regional gain/decay coefficients, daily load cap and
-   grace days. The region-to-morph matrix shows each region's signed contribution
-   at condition +1 and -1, with explicit per-morph bounds. Values are coefficients,
-   not percentages of body volume. The last-result table separates changes caused
-   by elapsed time from changes caused by training.
-6. Check the 192-byte save/load roundtrip (176-byte legacy records migrate) or measure current vertex displacement
-   from the selected NIF's rest geometry. Measurements use the public geometry
-   API, include every shape, and reject a changed morph vector during the read.
-7. Export a report with state, configuration, source pin, trace and optional
-   geometry summary. The host prepares an explicit download; the text remains
-   available for copying. Import a report to restore its state and preview scenario,
-   or a configuration envelope `{settings, profiles}` to begin a new neutral
-   manual simulation. Import a raw `settings.json` or body profile to replay the
-   current scenario with that file's values. A compatible open comparison updates
-   immediately when live application is enabled. Invalid input leaves the current
-   simulation intact.
+## Set up a comparison
+
+Choose a body profile, review the model and select **Открыть пару**.
+The selector suggests a matching body file with a TRI. It prefers the current
+MorphBench NIF when the path matches, then uses body filenames and pack names.
+Hands, feet and outfits are available under other models. Custom names can be
+selected manually. The suggestion is only a hint. The editor reads the morph
+names on both previews and checks the complete profile before writing anything.
+It supports HIMBO, CBBE, 3BA and BHUNP. Classic UNP has no supported descriptor.
+
+The left model keeps the NIF's original geometry. The right shows only the
+workbench's contribution. Opening applies the current result. **Автообновление**
+controls later changes. With it disabled, select **Применить** to update the
+mesh. **Не применено** means the right model still shows an earlier result.
+Measuring requires the current morph values on the model.
+
+The host links orientation. The editor keeps scale and projected centre aligned
+when either view moves, compensating for automatic framing of deformed geometry.
+The front, side, back and torso buttons position both cameras. **Выровнять**
+restores framing from the left preview. Disable focus and collider overlays for
+these calculations. The capture helper also uses `preview-framing.js`. It adjusts
+cameras without editing meshes or rendered pixels.
+
+## Daily training
+
+**Тренировки** always starts at day zero. Compare the three 30-day examples.
+
+| Example | Exercise per day | Nutrition |
+| --- | --- | --- |
+| [Плавание](images/training.png) | Swim for 600 real seconds | Off |
+| [Плавание + еда](images/nutrition.png) | Same swim | Standalone, five portions |
+| Только еда | None | Standalone, five portions |
+
+Each preset sets the activity, duration and **Питание** option. The latter also
+applies to other tabs and exported settings. Review the mode before exporting.
+With the default rules a ten-minute swim costs 0.48 portions in addition to
+the three daily portions. The reserve is a bounded simulation value. It is
+not a body fat percentage.
+
+Each day advances the clock by one day and applies the specified workload,
+then meals if enabled. A daily total above `maxMeal` is split across feeds on
+that day. Choosing **Без тренировок** or entering zero units advances time with
+no exercise. Zero days skips the course. A final pause advances time without
+exercise or meals. The day slider replays the plan from the original body.
+Neither waiting in the browser nor changing tabs advances the manual clock.
+
+## Manual steps and diagnostics
+
+1. Open **Вручную**. Inspect **Вклад следующего действия** to see requested,
+   accepted and capped loads, remaining quota and condition change. This calls
+   the C++ evaluator without committing the action. The activity matrix shows
+   load per unit as `scale * weight`. Movement uses real seconds, combat uses
+   counted events, and smithing or custom activities use integration events.
+2. Apply one action at the current game time, advance hours or days, or repeat
+   an action daily. Each repetition advances one day before applying the action.
+   Activity alone does not move the game clock. Daily quotas reset at integer
+   day boundaries. Inactivity and decline use fractional days.
+3. Inspect each region. Zero is its starting condition. A region can become
+   less developed than its initial shape. The signed coefficients at +1 and −1
+   are bounded per morph. The last-step table separates elapsed time from
+   training.
+4. Open **Проверка и файлы** to check a 192-byte save/load roundtrip (legacy
+   176-byte records migrate) or measure vertex displacement from the NIF.
+   The measurement includes every shape and rejects a changed morph vector.
+5. Save `EarnYourShape-workbench.json` to retain the validated scenario,
+   manual state, configuration, source pin, trace and optional measurements.
+   The host prepares a download and the JSON remains available to copy.
+   Importing a report restores the scenario. A full `{settings, profiles}`
+   configuration starts a neutral manual simulation. A raw settings or profile
+   file replays the current scenario. Invalid input retains the validated state.
 
 The history shows the latest 20 operations. The exported bounded trace retains up
 to 2048 operations including action name, quantity, old/new game day and regional
@@ -81,20 +102,20 @@ unqualified. Body-family names alone do not establish equivalent deformation.
 
 ## Compare a sequence of interactions
 
-Use **Последовательность действий** to add, remove and reorder steps. Each run
+Open [**Очередь**](images/queue.png) to add, copy, reorder and remove steps. Each run
 starts from the original body at day 0. The existing pair shows that original
 on the left and the final result on the right. The manual clock and history
-remain available under their own preview option. The latest operation history
+remain available under **Вручную**. The latest operation history
 follows the sequence while its result is selected.
 
-- Motion steps take real minutes and send the equivalent seconds as workload.
+- Motion steps accept seconds or minutes of real movement. The kernel receives seconds.
 - Combat accepts exact event counts or estimated real minutes with a user-set
-  cadence of counted hits per minute. The stand rounds their product to a
+  cadence of counted hits per minute. The editor rounds their product to a
   whole event count. Integration actions take their submitted event counts.
 - A food step takes a whole item count. Each item uses the effective native
   `foodPortion` setting and produces its own feed operation. Choose standalone
   nutrition or supply a valid Survival sample for a nutrition result.
-- Idle steps express game minutes and advance the explicit clock. Action and
+- Pauses advance the game clock in minutes, hours or days. Action and
   food steps use the current game day. To distribute workouts across several
   game days, insert waits between them.
 
@@ -102,9 +123,10 @@ The example runs five minutes of swimming, ten minutes of melee at twelve
 counted hits per minute, four food items and thirty game minutes of inactivity.
 The resulting C++ requests are 300 swimming seconds, 120 hit events, four
 individual portions of the configured size, then a `30 / 1440` game-day advance.
-Run applies the entire validated sequence. Edits stay pending until Run, and an
-invalid step keeps the last valid result. A normalized run is limited to the
-workbench's existing 2048 C++ operations, including individual food items.
+Set **Повторений** to repeat the sequence in order, then press **Показать итог**.
+Edits remain pending until then. A failed step keeps the last valid result.
+The limit is 2048 C++ operations, counting every repetition and food item.
+Older reports without `cycles` play once.
 
 Report export includes the last run's editable steps as `interactionSequence`
 and the expanded workbench command stream as `interactionReplay`, with an
@@ -130,15 +152,8 @@ must exist in both owned previews before a candidate is applied. Host failures
 close the owned pair and report preview failure without claiming the validated
 configuration was rejected. No other model is a write target.
 
-The default displayed source is an explicit calibration scenario: 30 daily swim
-packets of 600 real seconds. Its action, days, units, inactivity and daily food
-portions are editable. Changing a rule repeats that scenario from its neutral
-origin, making rate edits visible immediately. This does not advance the separate
-manual clock or append actions to that manual history. The displayed source and
-its actual computed region/reserve values are labelled above the models. Select
-Your Scenario to inspect manual history; performing a manual action also selects
-it. Uncheck live application to defer model updates until Apply. Geometry export
-requires the displayed morph vector to have actually been applied.
+Edits to a rule replay the selected plan from its original state. The manual
+clock, daily plan and last calculated queue remain separate.
 
 New reports retain an explicit initial/decode anchor plus at most 2048 validated
 operations; they never reconstruct work from the truncated display trace.
@@ -155,7 +170,7 @@ manual result, displayed preview result, preview scenario and measured geometry.
 
 Use Export settings.json for the raw settings object and Export Body Profile for
 each edited body's raw profile object. Select the desired profile in the export
-selector. Install these files as:
+selector. Use these paths in the installed mod.
 
 ```text
 SKSE/Plugins/LivingPhysique/settings.json
@@ -166,24 +181,22 @@ The native archive already supplies the other profiles. Preserve its filename an
 maleProfile/femaleProfile selections when replacing an edited file. These exports
 contain both muscle matrices/rates and optional nutrition settings/coefficients.
 Use the mod's ReloadConfiguration API or reload the game after installing them.
-The host prepares one explicit download at a time through exports.prepare; its
-public SDK supports JSON/XML, so this plugin does not invent an unsupported ZIP
-export or bypass its sandbox. The full configuration envelope is separately
-exportable for roundtrip editing. Raw settings and profile exports can also be
+The host prepares one explicit download at a time through `exports.prepare`.
+Export `EarnYourShape-configuration.json` to continue editing the full configuration. Raw settings and profile exports can also be
 loaded directly through Import JSON. An imported profile replaces the entry with
 the same profile ID or adds it to the catalog.
 
 ## Food, body reserve and activity energy
 
 Nutrition starts off. Standalone simulates portions consumed and elapsed game
-days. Survival requires an available enabled provider; Auto selects standalone
-when it is absent/disabled. The offline sample selector is deliberately manual:
-it supplies availability, enabled status, normalized hunger and stage-1 threshold
-for a reproducible scenario, and never claims a live connection to Skyrim. The
-native adapter reads verified Bethesda globals. Enabled/unknown but unreadable
-provider data remains unavailable rather than silently doubling hunger.
+days. Survival requires an available enabled provider. Auto uses standalone
+when Survival is known to be off. The manual sample supplies provider status,
+normalized hunger and the stage-1 threshold throughout the daily plan and queue.
+Manual actions keep the sample used for each step. Only the in-game adapter
+reads the Bethesda globals. Unreadable data from an enabled provider freezes
+the reserve.
 
-Meals use the Feed action or the daily-portions field of the calibration scenario.
+Enter meals with **Поесть**, daily portions or a food step in **Очередь**.
 Activity has a separate energyPerUnit column; continued admitted work expends
 reserve even after a region's muscle-growth quota is exhausted. Reserve below
 zero projects depletion, above zero projects fat. The result and forecast display
