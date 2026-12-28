@@ -276,8 +276,8 @@ deferred actor work are described in [matrix-runtime-design.md](matrix-runtime-d
 The implementation has editable JSON, a Morphbench matrix/rate editor with
 native-file exports, an integration API and an optional SkyUI MCM with three
 nutrition choices (muscle only, standalone nutrition, read-only Bethesda
-Survival). The current [SE release checks](../src/test/release/0.3.0.md) cover the
-menu, readbacks, captures and scope of in-game testing. The earlier
+Survival) and three [actor presets](mcm.md). The earlier [SE release checks](../src/test/release/0.3.0.md) cover the
+original nutrition selector, readbacks and captures. The earlier
 [shared-matrix-proposal.md](shared-matrix-proposal.md) records design considerations
 for the implemented shared evaluator and the remaining repository/ABI proposal.
 Authored exercise animations, automatic craft detectors and a morph-equipped

@@ -3,13 +3,15 @@ Scriptname LivingPhysiqueMCM extends SKI_ConfigBase
 ; The sentinel leaves JSON (including legacy auto) authoritative until selection.
 Int _selectedMode = -1
 Int _modeOption
+Int _scopeOption
+String[] _scopeChoices
 String[] _choices
 Int _requestSerial = 0
 Bool _restorePending = False
 Bool _menuOpen = False
 
 Int Function GetVersion()
-    Return 3
+    Return 4
 EndFunction
 
 Function RefreshTitle()
@@ -28,6 +30,10 @@ Function InitializeChoices()
     _choices[0] = "Muscle only"
     _choices[1] = "Muscle and body fat"
     _choices[2] = "Muscle and body fat (Survival)"
+    _scopeChoices = New String[3]
+    _scopeChoices[0] = "Player only"
+    _scopeChoices[1] = "Player and followers"
+    _scopeChoices[2] = "Player and all NPCs"
 EndFunction
 
 Event OnGameReload()
@@ -69,27 +75,56 @@ String Function ModeLabel(Int current)
     Return "Unavailable"
 EndFunction
 
-String Function CurrentModeLabel()
-    Return ModeLabel(LivingPhysique.GetNutritionMode())
+String Function ScopeLabel(Int current)
+    If current >= 0 && current <= 2
+        Return _scopeChoices[current]
+    ElseIf current == 3
+        Return "Custom (settings.json)"
+    EndIf
+    Return "Unavailable"
 EndFunction
 
-Function RequestMode(Int wanted)
+Function RequestChoice(Int option, Int wanted, Bool reset = False)
     _requestSerial += 1
     Int serial = _requestSerial
-    If LivingPhysique.SetNutritionMode(wanted)
-        ; This is one menu-time readback, not a retry or a task-completion fence.
+    Bool accepted = False
+    If option == _scopeOption
+        If reset
+            accepted = LivingPhysique.ResetActorScope()
+        Else
+            accepted = LivingPhysique.SetActorScope(wanted)
+        EndIf
+    ElseIf option == _modeOption
+        _restorePending = False
+        If reset
+            accepted = LivingPhysique.ResetNutritionMode()
+        Else
+            accepted = LivingPhysique.SetNutritionMode(wanted)
+        EndIf
+    EndIf
+    If accepted
+        ; A queued request is not confirmation. Always display applied values.
         Utility.WaitMenuMode(0.1)
         If serial != _requestSerial
             Return
         EndIf
-        Int actual = LivingPhysique.GetNutritionMode()
-        If actual == wanted
-            _selectedMode = wanted
+        If option == _scopeOption
+            Int scope = LivingPhysique.GetActorScope()
+            If !reset && scope != wanted
+                Debug.Notification(ModName + ": current scope: " + ScopeLabel(scope))
+            EndIf
         Else
-            Debug.Notification(ModName + ": mode change unconfirmed. Current mode: " + ModeLabel(actual))
+            Int actual = LivingPhysique.GetNutritionMode()
+            If reset
+                _selectedMode = -1
+            ElseIf actual == wanted
+                _selectedMode = wanted
+            Else
+                Debug.Notification(ModName + ": current mode: " + ModeLabel(actual))
+            EndIf
         EndIf
     Else
-        Debug.Notification(ModName + ": mode request could not be queued.")
+        Debug.Notification(ModName + ": setting could not be queued.")
     EndIf
     If _menuOpen
         ForcePageReset()
@@ -99,12 +134,14 @@ EndFunction
 Event OnPageReset(String page)
     InitializeChoices()
     SetCursorFillMode(TOP_TO_BOTTOM)
-    _modeOption = AddMenuOption("Mode", CurrentModeLabel())
+    _modeOption = AddMenuOption("Mode", ModeLabel(LivingPhysique.GetNutritionMode()))
+    _scopeOption = AddMenuOption("Applies to", ScopeLabel(LivingPhysique.GetActorScope()))
 EndEvent
 
 Event OnOptionMenuOpen(Int option)
+    Int current
     If option == _modeOption
-        Int current = LivingPhysique.GetNutritionMode()
+        current = LivingPhysique.GetNutritionMode()
         If current < 0 || current > 2
             ; Highlight resolves legacy auto without selecting or rewriting it.
             current = 1
@@ -113,33 +150,35 @@ Event OnOptionMenuOpen(Int option)
             EndIf
         EndIf
         SetMenuDialogOptions(_choices)
-        SetMenuDialogStartIndex(current)
-        SetMenuDialogDefaultIndex(0)
+    ElseIf option == _scopeOption
+        current = LivingPhysique.GetActorScope()
+        If current < 0 || current > 2
+            current = 0
+        EndIf
+        SetMenuDialogOptions(_scopeChoices)
+    Else
+        Return
     EndIf
+    SetMenuDialogStartIndex(current)
+    SetMenuDialogDefaultIndex(0)
 EndEvent
 
 Event OnOptionMenuAccept(Int option, Int index)
-    If option == _modeOption && index >= 0 && index <= 2
-        _restorePending = False
-        RequestMode(index)
+    If (option == _modeOption || option == _scopeOption) && index >= 0 && index <= 2
+        RequestChoice(option, index)
     EndIf
 EndEvent
 
 Event OnOptionDefault(Int option)
-    If option == _modeOption
-        _requestSerial += 1
-        _restorePending = False
-        _selectedMode = -1
-        LivingPhysique.ReloadConfiguration()
-        Utility.WaitMenuMode(0.1)
-        If _menuOpen
-            ForcePageReset()
-        EndIf
+    If option == _modeOption || option == _scopeOption
+        RequestChoice(option, 0, True)
     EndIf
 EndEvent
 
 Event OnOptionHighlight(Int option)
     If option == _modeOption
-        SetInfoText("Food helps maintain muscle in both body fat modes. Enable Bethesda Survival Mode to use its hunger. Default reloads your installed settings.")
+        SetInfoText("Food helps maintain muscle in both body fat modes. Enable Bethesda Survival Mode to use its hunger. Default restores the installed mode.")
+    ElseIf option == _scopeOption
+        SetInfoText("The player, current followers or all eligible NPCs train independently. Excluding an actor pauses progress and removes this mod's morphs. Default restores your installed scope.")
     EndIf
 EndEvent

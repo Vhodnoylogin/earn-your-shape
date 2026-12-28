@@ -32,6 +32,11 @@ class ComponentTests(unittest.TestCase):
         self.assertEqual(set(files), {"LivingPhysiqueMCM.esp", "Scripts/LivingPhysique.pex", "Scripts/LivingPhysiqueMCM.pex"})
         self.assertIn(b"GetNutritionMode", files["Scripts/LivingPhysique.pex"])
         self.assertIn(b"SetNutritionMode", files["Scripts/LivingPhysique.pex"])
+        for api in (b"GetActorScope", b"SetActorScope", b"ResetActorScope", b"ResetNutritionMode"):
+            for script in ("LivingPhysique", "LivingPhysiqueMCM"):
+                self.assertIn(api, files[f"Scripts/{script}.pex"])
+        for text in (b"Applies to", b"Player only", b"Player and followers", b"Player and all NPCs", b"Custom (settings.json)"):
+            self.assertIn(text, files["Scripts/LivingPhysiqueMCM.pex"])
         self.assertIn(b"SKI_ConfigBase", files["Scripts/LivingPhysiqueMCM.pex"])
         self.assertIn(b"Earn Your Shape", files["Scripts/LivingPhysiqueMCM.pex"])
         self.assertIn(b"Earn Your Shape Configuration", files["LivingPhysiqueMCM.esp"])

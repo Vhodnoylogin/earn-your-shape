@@ -6,6 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 try:
+    import actor_scope
     import modes
     import movement
     import photographs
@@ -98,6 +99,22 @@ class ReleaseScenarios(unittest.TestCase):
         self.assertLess(bounds("Hunger after apple 5")[1], 80)
         self.assertGreater(bounds("Surplus only once fed")[0], 0.)
         self.assertEqual([returned(by_name[f"Stock after {i}"]) for i in range(1, 7)], [5, 4, 3, 2, 1, 0])
+
+    def test_actor_scope_mcm_and_disposable_follower(self):
+        scenario = actor_scope.scenario()
+        self.assertTrue(scenario["requireSaveCustody"])
+        self.assertEqual(scenario["cell"], "QASmoke")
+        self.assertNotIn("fixture", scenario)
+        steps = scenario["steps"]
+        self.assertEqual([returned(q) for q in steps if q["name"] == "After scope native scope"], [0, 1, 2, 1, 2])
+        self.assertEqual([returned(q) for q in steps if q["name"] == "Open menu native scope"], [0, 1])
+        self.assertEqual([returned(q) for q in steps if q["name"] == "Open menu native mode"], [0, 1])
+        self.assertEqual(sum(q["name"] == "Three displayed scopes" for q in steps), 5)
+        self.assertEqual([q["args"]["self"]["form"] for q in steps if q["args"].get("function") == "MoveTo"],
+                         ["0x0001348C"])
+        self.assertEqual([q["args"]["args"][0] for q in steps if q["args"].get("function") == "SetPlayerTeammate"],
+                         [True, False])
+        self.assertFalse(any(q.get("poll") for q in steps if q["args"].get("function", "").startswith(("Set", "Reset", "Submit"))))
 
     def test_skyui_mode_and_save(self):
         steps = modes.scenario(0)["steps"]

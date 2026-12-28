@@ -30,7 +30,10 @@ Open the game installer in MO2 or Vortex and choose one starting mode.
 | Muscle and body fat | Exercise and time spend reserves. Eating replenishes them. A sustained deficit costs muscle. A surplus adds body fat. |
 | Muscle and body fat (Survival) | Bethesda's Survival Mode supplies hunger. With Survival disabled, nutrition pauses. |
 
-The [SkyUI menu](development/living-physique/docs/mcm.md) is a separate installer choice.
+The optional [SkyUI menu](development/living-physique/docs/mcm.md) lets you
+change the mode and choose who trains independently. **Applies to** offers
+the player alone, the player and current followers, or the player and all
+eligible NPCs. Both choices are saved with the character.
 It lets you switch modes for a save. Without the menu, no ESP is required.
 If updating a save that already uses the menu, keep it installed.
 

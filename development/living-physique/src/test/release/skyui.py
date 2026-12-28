@@ -1,4 +1,4 @@
-"""Exercise the real LP option with a single registered MCM in the private SE profile."""
+"""Exercise the real LP options with a single registered MCM in the private SE profile."""
 
 JOURNAL = "Journal Menu"
 PANEL = "_root.ConfigPanelFader.configPanel."
@@ -24,13 +24,22 @@ def batch(q, name, *operations):
     q.step(name, "gfx", dict(menu=JOURNAL, op="batch", ops=list(operations)))
 
 
-def verify(q, label, index):
+SCOPES = ("Player only", "Player and followers", "Player and all NPCs")
+# SkyUI fills the left column first in TOP_TO_BOTTOM mode.
+SCOPE_ROW = 2
+
+
+def verify(q, label, index, scope):
     q.call(label + " native mode", "LivingPhysique", "GetNutritionMode", [], index)
-    get(q, label + " rendered label", OPTIONS + "entryList",
-        {"value.0.text": "Mode", "value.0.optionType": 5, "value.0.strValue": LABELS[index]})
+    q.call(label + " native scope", "LivingPhysique", "GetActorScope", [], scope)
+    get(q, label + " rendered label", OPTIONS + "entryList", {
+        "value.0.text": "Mode", "value.0.optionType": 5, "value.0.strValue": LABELS[index],
+        f"value.{SCOPE_ROW}.text": "Applies to", f"value.{SCOPE_ROW}.optionType": 5,
+        f"value.{SCOPE_ROW}.strValue": SCOPES[scope],
+    })
 
 
-def page(q, initial, choices):
+def page(q, initial, choices, *, scope=0, scopes=()):
     q.step("Open journal", "menu", dict(action="open", name=JOURNAL))
     q.step("Journal active", "menu", dict(action="list"), {"openMenus": {"contains": JOURNAL}}, poll=True)
     q.wait("journal animation", .6)
@@ -48,19 +57,29 @@ def page(q, initial, choices):
     batch(q, "Choose General", select(LIST + "subListFader.list."),
           call("selectPage", dict(pageIndex=0, pageName="General", itemIndex=0, text="General", enabled=True)))
     q.wait("page contents", .75)
-    verify(q, "Open menu", initial)
-    for index in choices:
+    verify(q, "Open menu", initial, scope)
+
+    def change(row, labels, index):
         get(q, "Ready before choice", "_state", {"value": 0})
-        batch(q, "Select Mode", select(OPTIONS), call("selectOption", 0))
-        q.wait("mode choices", .6)
-        get(q, "Three displayed choices", "dialog.menuList.entryList", {
-            **{f"value.{i}.text": text for i, text in enumerate(LABELS)},
-            **{f"value.{i}.itemIndex": i for i in range(len(LABELS))},
+        batch(q, "Select " + ("Mode" if row == 0 else "Applies to"),
+              select(OPTIONS, row), call("selectOption", row))
+        q.wait("menu choices", .6)
+        get(q, "Three displayed choices" if row == 0 else "Three displayed scopes", "dialog.menuList.entryList", {
+            **{f"value.{i}.text": text for i, text in enumerate(labels)},
+            **{f"value.{i}.itemIndex": i for i in range(len(labels))},
         })
-        batch(q, "Accept " + LABELS[index], call("dialog.setActiveMenuIndex", index),
+        batch(q, "Accept " + labels[index], call("dialog.setActiveMenuIndex", index),
               select("dialog.menuList.", index), call("dialog.onExitPress"))
-        q.wait("mode application", 1.2)
-        verify(q, "After choice", index)
+        q.wait("setting application", 1.2)
+
+    for index in choices:
+        change(0, LABELS, index)
+        initial = index
+        verify(q, "After choice", initial, scope)
+    for index in scopes:
+        change(SCOPE_ROW, SCOPES, index)
+        scope = index
+        verify(q, "After scope", initial, scope)
     q.step("Close configuration", "menu", dict(action="close", name=JOURNAL))
     q.wait("gameplay", .5)
     q.call("Journal closed", "UI", "IsMenuOpen", [JOURNAL], False)

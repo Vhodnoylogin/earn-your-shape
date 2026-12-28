@@ -18,6 +18,15 @@ Int Function GetNutritionMode() Global Native
 ; Queue one of the three menu choices (0..2) on the configuration owner.
 ; True means queued; GetNutritionMode reads the applied configuration.
 Bool Function SetNutritionMode(Int choice) Global Native
+; Restore only the mode from the last successfully loaded settings.
+Bool Function ResetNutritionMode() Global Native
+
+; 0 player only, 1 player and current teammates, 2 player and all eligible NPCs.
+; 3 reports custom actor flags from JSON. -1 means unavailable.
+Int Function GetActorScope() Global Native
+; True means queued. Read GetActorScope to check the applied value.
+Bool Function SetActorScope(Int choice) Global Native
+Bool Function ResetActorScope() Global Native
 ; Compatibility request from an older save's MCM quest. Native state takes priority.
 Function RestoreLegacyNutritionMode(Int choice) Global Native
 

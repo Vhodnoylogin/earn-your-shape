@@ -25,6 +25,14 @@ registered mod and English labels, changes modes and verifies the native
 value and rendered text again after save/load. Use a clean profile where
 Earn Your Shape registers first. Unexpected entries fail the scenario.
 
+The [actor scope scenario](release/actor_scope.py) requires the menu, default
+player-only settings, HIMBO with ArmsFore, LPReleaseRead and a clean QASmoke
+world. Generate its JSON with one output path. Use only a managed, disposable
+test profile in the shared launch queue. The scenario checks both selectors,
+save/load and independent resets. It moves Faendal into the disposable world,
+recruits and dismisses him, checks his own training and tests exclusion and
+re-entry with the RaceMenu key. Never run these steps on a personal save.
+
 For the optional outdoor portion of mode 2, also compile and stage
 [LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in that test profile.
 Supply `--survival-prompt <local-file>` only after verifying the localized

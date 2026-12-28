@@ -1,5 +1,6 @@
 #include "living_physique/Deferred.hpp"
 #include "living_physique/ModeSelection.hpp"
+#include "living_physique/ActorScope.hpp"
 #include "living_physique/Observation.hpp"
 #include "living_physique/SessionClock.hpp"
 #include <nlohmann/json.hpp>
@@ -49,7 +50,8 @@ std::map<std::uint32_t, Record> lpRecords(Bytes data, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         const auto id = u32(data), version = u32(data), size = u32(data);
         require(id != invalidId, "Earn Your Shape marked the saved state invalid");
-        require(id == actorsId || id == inboxId || id == clockId || id == legacyId || id == lp::nutritionModeRecordId,
+        require(id == actorsId || id == inboxId || id == clockId || id == legacyId ||
+                id == lp::nutritionModeRecordId || id == lp::actorScopeRecordId,
             "Unsupported LP co-save record");
         require(records.emplace(id, Record{version, take(data, size)}).second, "Duplicate LP co-save record");
     }
@@ -146,6 +148,10 @@ Json inspect(Bytes data, bool playerReplay) {
         else nutritionSelection = {{"authority", "file"}};
     }
 
+    std::optional<lp::ActorScope> scope;
+    if (const auto entry = records->find(lp::actorScopeRecordId); entry != records->end()) {
+        require(lp::readActorScope(scope, entry->second.version, entry->second.bytes), "Invalid LPSC actor scope");
+    }
     auto rows = Json::array();
     for (const auto& actor : checkpoint.actors) {
         auto regions = Json::array();
@@ -165,7 +171,8 @@ Json inspect(Bytes data, bool playerReplay) {
     return {{"contract", "living_physique.cosave_inspection"}, {"schemaVersion", 1},
         {"skseVersion", skse}, {"runtimeVersion", runtime}, {"actorFormat", deferred ? "LPDF" : "LPST"},
         {"actorCodecVersion", codec}, {"inboxVersion", inboxVersion}, {"pendingReceipts", receipts.size()},
-        {"clockOffset", clock.offset()}, {"nutritionSelection", std::move(nutritionSelection)}, {"actors", std::move(rows)}};
+        {"clockOffset", clock.offset()}, {"nutritionSelection", std::move(nutritionSelection)},
+        {"actorScope", scope ? Json(static_cast<int>(*scope)) : Json(nullptr)}, {"actors", std::move(rows)}};
 }
 }
 
