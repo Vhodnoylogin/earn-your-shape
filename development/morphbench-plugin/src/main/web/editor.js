@@ -43,6 +43,9 @@
     mount(simulation,descriptor,labels,activities,unitsLabels){
       clearTimeout(this.timer);++this.revision;this.settledRevision=this.revision;this.bindings=[];this.valid=true;
       const $=id=>document.getElementById(id),order=descriptor.regionOrder,profileIndex=simulation.config.profiles.findIndex(p=>p.id===simulation.profile);
+      const primary=order.filter(name=>!Object.hasOwn(descriptor.muscleParents||{},name));
+      const morphOrder=simulation.config.profiles[profileIndex].schema===2?order:primary;
+      this.inherited=[];
       const supportedProfiles=simulation.config.profiles.filter(profile=>profile.supported);
       for(const field of ["maleProfile","femaleProfile"]){
         const select=$(field);
@@ -59,26 +62,49 @@
         const row=document.createElement("tr");row.dataset.activity=rule.activity;cell(row,true).textContent=(Object.hasOwn(activities,rule.activity)?activities[rule.activity]:rule.activity)+" / "+(unitsLabels[rule.unit]||"единица");
         this.input(cell(row),"activity."+rule.activity+".scale",rule.activity+" — масштаб",rule.scale,(config,value)=>{config.settings.activities[rule.activity].scale=value;},{min:0,max:100});
         this.input(cell(row),"activity."+rule.activity+".energyPerUnit",rule.activity+" — расход порций за единицу",rule.energyPerUnit||0,(config,value)=>{config.settings.activities[rule.activity].energyPerUnit=value;},{min:0,max:1000});
-        order.forEach((name,index)=>{const td=cell(row);this.input(td,"activity."+rule.activity+"."+name,rule.activity+" → "+labels[name]+" — вес",rule.weights[index],(config,value)=>{config.settings.activities[rule.activity].regions[name]=value;},{min:0,max:1});const out=document.createElement("small");out.dataset.perUnit=rule.activity+"."+name;out.textContent=rule.perUnit[index]+" / ед.";td.append(out);});
+        order.forEach((name,index)=>{
+          const td=cell(row),key="activity."+rule.activity+"."+name;
+          const isMuscle=Object.hasOwn(descriptor.muscleParents||{},name);
+          const existing=simulation.config.settings.activities[rule.activity].muscles;
+          const inherited=isMuscle&&!Object.hasOwn(existing||{},name);
+          // Untouched muscle weights follow their parent, including a parent edit.
+          const field=this.input(td,key,rule.activity+" → "+labels[name]+" — вес",rule.weights[index],(config,value)=>{
+            const entry=config.settings.activities[rule.activity];
+            if(!isMuscle)entry.regions[name]=value;
+            else if(field.dataset.inherited!=="true")(entry.muscles??={})[name]=value;
+          },{min:0,max:1});
+          if(inherited){
+            field.dataset.inherited="true";
+            field.addEventListener("input",()=>{field.dataset.inherited="false";});
+            this.inherited.push({field,activity:rule.activity,index});
+          }
+          const out=document.createElement("small");out.dataset.perUnit=rule.activity+"."+name;
+          out.textContent=rule.perUnit[index]+" / ед.";td.append(out);
+        });
         $("activityMatrix").append(row);
       }
-      head("morphHead",["Морф",...order.map(name=>labels[name]||name),"Питание + / −","Минимум / максимум"]);
+      head("morphHead",["Морф",...morphOrder.map(name=>labels[name]||name),"Питание + / −","Минимум / максимум"]);
       $("morphMatrix").replaceChildren();
       descriptor.morphMatrix.rows.forEach(rule=>{
         const row=document.createElement("tr");row.dataset.morph=rule.name;cell(row,true).textContent=rule.name;
         const edit=(td,key,label,value,set,caption)=>this.input(td,key,label,value,(config,value)=>set(config.profiles[profileIndex],value),{caption});
-        order.forEach((name,index)=>{const td=cell(row);for(const branch of ["above","below"])edit(td,"morph."+rule.name+"."+branch+"."+name,rule.name+" — "+labels[name]+" — "+(branch==="above"?"развитие +1":"потеря −1"),rule[branch][index],(profile,value)=>coefficient(profile,rule.name,"athletic",branch,name,value),branch==="above"?"+1":"−1");});
+        morphOrder.forEach((name,index)=>{const td=cell(row);for(const branch of ["above","below"])edit(td,"morph."+rule.name+"."+branch+"."+name,rule.name+" — "+labels[name]+" — "+(branch==="above"?"развитие +1":"потеря −1"),rule[branch][index],(profile,value)=>coefficient(profile,rule.name,"athletic",branch,name,value),branch==="above"?"+1":"−1");});
         const nutrition=cell(row);for(const [branch,caption] of [["nutritionAbove","+1"],["nutritionBelow","−1"]])edit(nutrition,"morph."+rule.name+"."+branch,rule.name+" — питание "+caption,rule[branch]||0,(profile,value)=>coefficient(profile,rule.name,"nutrition",branch==="nutritionAbove"?"above":"below","reserve",value),caption);
         const bounds=cell(row);for(const [branch,caption] of [["minimum","min"],["maximum","max"]])edit(bounds,"morph."+rule.name+"."+branch,rule.name+" — "+caption,rule[branch],(profile,value)=>{output(profile,rule.name)[branch]=value;},caption);
         $("morphMatrix").append(row);
       });
-      $("rules").replaceChildren();order.forEach((name,index)=>{const row=document.createElement("tr");cell(row,true).textContent=labels[name];for(const key of ["gain","decay"])this.input(cell(row),"rules."+key+"."+name,labels[name]+" — "+key,descriptor.rules[key][index],(config,value)=>{config.settings.rules[key][name]=value;},{min:0});$("rules").append(row);});
+      $("rules").replaceChildren();primary.forEach((name,index)=>{const row=document.createElement("tr");cell(row,true).textContent=labels[name];for(const key of ["gain","decay"])this.input(cell(row),"rules."+key+"."+name,labels[name]+" — "+key,descriptor.rules[key][index],(config,value)=>{config.settings.rules[key][name]=value;},{min:0});$("rules").append(row);});
       $("globalRules").replaceChildren();for(const [key,label] of [["graceDays","Сохранение формы, игровых суток"],["dailyLimit","Дневной лимит нагрузки / область"]])this.input($("globalRules"),"rules."+key,label,descriptor.rules[key],(config,value)=>{config.settings.rules[key]=value;},{min:0,caption:label});
       const nutrition=descriptor.nutrition;$("nutritionMode").value=nutrition.mode;
       $("nutritionRules").replaceChildren();for(const [key,label] of [["basalPerDay","Базовый расход / день"],["reserveDays","Дней до предела запаса"],["foodPortion","Питательность одной порции"],["maxMeal","Максимум порций за приём"]])this.input($("nutritionRules"),"nutrition."+key,label,nutrition[key],(config,value)=>{config.settings.nutrition??=copy(nutrition);config.settings.nutrition[key]=value;},{min:0,caption:label});
       this.updateDerived(descriptor);this.message("Настройки проверены C++-ядром.");
     }
     updateDerived(descriptor){
+      const activities=new Map(descriptor.activityMatrix.rows.map(rule=>[rule.activity,rule]));
+      for(const {field,activity,index} of this.inherited){
+        const weight=activities.get(activity)?.weights[index];
+        if(field.dataset.inherited==="true"&&weight!==undefined)field.value=String(weight);
+      }
       const outputs=new Map([...document.querySelectorAll("[data-per-unit]")].map(out=>[out.dataset.perUnit,out]));
       for(const rule of descriptor.activityMatrix.rows)rule.perUnit.forEach((value,index)=>{const out=outputs.get(rule.activity+'.'+descriptor.regionOrder[index]);if(out)out.textContent=Number(value.toPrecision(6))+" / ед.";});
       document.getElementById("rulesSummary").textContent="Дневной лимит: "+descriptor.rules.dailyLimit+" нагрузки на область. Сохранение формы: "+descriptor.rules.graceDays+" игровых суток.";

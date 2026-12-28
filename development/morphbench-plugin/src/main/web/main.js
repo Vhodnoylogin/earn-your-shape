@@ -1,7 +1,8 @@
 ;(async function(){
   "use strict";
   const $=id=>document.getElementById(id),api=globalThis.LivingPhysiqueWorkbench,catalog=globalThis.LivingPhysiqueCatalog;
-  const labels={arms:"Руки",shoulders:"Плечи",chest:"Грудь",core:"Корпус",back:"Спина",legs:"Ноги"};
+  const labels={arms:"Руки",shoulders:"Плечи",chest:"Грудь",core:"Корпус",back:"Спина",legs:"Ноги",
+    biceps:"Бицепсы",triceps:"Трицепсы",forearms:"Предплечья",lats:"Широчайшие",calves:"Икры",glutes:"Ягодицы"};
   const activities={walk:"Ходьба",run:"Бег",sprint:"Спринт",swim:"Плавание",sneak:"Скрытность",melee:"Удары",powerAttack:"Силовые удары",archery:"Стрельба",block:"Блокирование",smithing:"Кузница (API)"};
   const unitsLabels={realSeconds:"реальных секунд",events:"событий",integrationEvents:"событий API"};
   const nutritionLabels={off:"выключен",standalone:"порции стенда",survival:"Survival Mode",unavailable:"Survival Mode недоступен"};

@@ -75,13 +75,23 @@
       const fromDay=this.result.day,candidate=this.call(op,extra);
       this.result=candidate;if(op==="initial"){this.trace=[];this.scenario={origin:{op:"initial",...clone(extra)},steps:[]};}else this.scenario.steps.push({op,...clone(extra)});this.record(op,extra,fromDay);return candidate;
     }
-    reconfigured(config){
-      const next=new Simulation(this.kernel,config,this.profile),origin=clone(this.scenario.origin);
+    reconfigured(config,profile=this.profile){
+      const next=new Simulation(this.kernel,config,profile),origin=clone(this.scenario.origin);
       next.result=next.call(origin.op,origin);next.trace=[];next.scenario={origin,steps:[]};next.record(origin.op==="decode"?"import":"initial");
       for(const step of this.scenario.steps){const {op,...extra}=step;next.act(op,extra);}
       return next;
     }
-    setProfile(profile){const survival=this.scenario.steps.at(-1)?.survival||this.scenario.origin.survival;const candidate=this.call("evaluate",{profile,...(survival?{survival}:{} )});this.profile=profile;this.result=candidate;this.record("profile");}
+    setProfile(profile){
+      // Activating a previously dormant regional profile changes how the
+      // scenario trains. Evaluate its history using the same path as import.
+      const mode=Boolean(this.describe().muscleParents);
+      const changed=mode!==Boolean(this.call("describe",{profile}).muscleParents);
+      const next=changed?this.reconfigured(this.config,profile):this;
+      const survival=this.scenario.steps.at(-1)?.survival||this.scenario.origin.survival;
+      const candidate=next.call("evaluate",{profile,...(survival?{survival}:{} )});
+      if(changed)this.trace=next.trace;
+      this.profile=profile;this.result=candidate;this.record("profile");
+    }
     import(data){
       const config=clone(data.config||data),profile=data.profile||this.profile;
       const candidate=this.kernel.request({schema:1,op:data.state?"decode":"initial",config,profile,...(data.state?{state:data.state}:{day:0})});
