@@ -231,6 +231,8 @@ clear their own `OBody` and `OClothe` keys when applying a preset.
 [LP](../src/main/cpp/skyrim/Skee.cpp) uses neither. With RaceMenu
 `iBodyMorphMode=0` the values for a shared slider add up, so the combined
 result can exceed the limits on LP alone. Use the [OBody installation guide](https://www.nexusmods.com/skyrimspecialedition/articles/4580)
-for the zeroed build and RaceMenu settings. No OBody patch is expected from
-this interface check. It does not demonstrate a joint game run or safe fit
-for arbitrary preset combinations.
+for the zeroed build and RaceMenu settings. In the
+[Skyrim SE player test](../src/test/release/obody.md), OBody NG 5.2.2
+preserved the trained LP values through preset changes and a save/load
+without a patch. The source comparison with 5.3.3 is separate. Other
+combinations of presets, aggregation modes and outfits can fit differently.

@@ -15,7 +15,9 @@ cannot read the additional state. [Rebuild the preview or check another wardrobe
 The reviewed profiles can be recreated from this checkout without any game assets.
 Build your own outfits with **Build Morphs** and a matching body preset. With
 [OBody NG](https://www.nexusmods.com/skyrimspecialedition/articles/4580), build on
-the body's zeroed preset. The optional **LP Vanilla** group filters select six
+the body's zeroed preset. The [in-game OBody comparison](development/src/test/release/obody.md)
+covers preset changes, a save/load and equipped clothing on the player.
+The optional **LP Vanilla** group filters select six
 sample outfits from installed refits. Playing requires no LP wardrobe utility.
 The [MorphBench workbench](development/morphbench-plugin/src/main/docs/workbench.md#compare-training-programs)
 compares the original model on the left with one simulated outcome on the right.
