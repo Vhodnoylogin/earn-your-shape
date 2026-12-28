@@ -131,6 +131,12 @@ async function run() {
       "3ba":"3BA-2.48/femalebody_1.nif", bhunp:"BHUNP-3.34-NeverNude/femalebody_1.nif"
     };
     assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
+    if (args.studio === "required") {
+      report.studio = await require("./studio.cjs")({frame, iframe, sdk, select, click, idle, catalog,
+        panelPath: args.panel === "on" ? output : null});
+      console.log("Studio training, queue, cameras and reports passed");
+    }
+    await require("./paths.cjs").workspace(frame);
     for (const [profile, model] of Object.entries(catalog)) {
       await select("profile", profile); await select("model", model); await click("reset");
       await click("open");

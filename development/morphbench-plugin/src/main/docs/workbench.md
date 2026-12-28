@@ -15,16 +15,17 @@ has no network requests, game dependencies or model assets of its own.
    3BA and BHUNP have supported descriptors; classic UNP remains unavailable.
 2. Open the comparison pair. The left model stays at the selected NIF's rest
    geometry. The right model receives only this workbench's morph contributions.
-   Orientation is linked by the host. Opening explicitly applies current values
-   if the live checkbox is enabled (default). Applying the body also compensates
+   Orientation is linked by the host. Opening applies the current values.
+   Applying the body also compensates
    the host's deformed-cloud auto-fit using public geometry and view operations,
    preserving the neutral model's world scale and projected centre. Front, side,
-   back and torso buttons align both cameras. After manual mouse navigation,
-   use Align Scale to realign against the left neutral view. Focus/collider
-   overlays must be disabled for this body-only framing calculation. The pure
-   `preview-framing.js` adapter is also used by the maintained capture helper;
-   it changes cameras only, never body geometry or rendered pixels.
-3. Inspect the activity-to-region matrix. Every cell is regional load per input
+   back and torso buttons align both cameras. The plugin uses SDK view events
+   from either preview to mirror zoom and pan with the same compensation. Use
+   **Выровнять** to re-establish framing against the left view if needed.
+   Disable focus and collider overlays for this body-only calculation.
+3. Select **Вручную** for calibration and individual actions. Expand
+   **Настройки, питание и матрицы** on any tab to edit both matrices.
+   Every activity cell is regional load per input
    unit (`scale * weight`) before the daily cap. Locomotion quantities are real
    seconds; combat quantities are events, and smithing requires integration API
    events. Unknown custom activities are also labelled integration events.
@@ -48,7 +49,8 @@ has no network requests, game dependencies or model assets of its own.
    at condition +1 and -1, with explicit per-morph bounds. Values are coefficients,
    not percentages of body volume. The last-result table separates changes caused
    by elapsed time from changes caused by training.
-6. Check the 192-byte save/load roundtrip (176-byte legacy records migrate) or measure current vertex displacement
+6. Check the manual save/load roundtrip (192 bytes for parent regions, 336
+   with regional muscles, 176-byte legacy records migrate) or measure current vertex displacement
    from the selected NIF's rest geometry. Measurements use the public geometry
    API, include every shape, and reject a changed morph vector during the read.
 7. Export a report with state, configuration, source pin, trace and optional
@@ -79,34 +81,64 @@ an initial static visual calibration on the four exact high-weight fixtures;
 other presets, weight interpolation, outfits and actual game appearance remain
 unqualified. Body-family names alone do not establish equivalent deformation.
 
+## Compare training programs
+
+The default **Тренировки** tab uses the current configuration with nutrition
+temporarily off. Select arms or legs, then the workout applied to the right
+preview. The two curves and table compare programs. Both previews use the
+same NIF, with the starting shape on the left. The graph selector chooses
+the condition to plot. Click or drag the chart, use the day slider or choose
+a checkpoint. Day 0 is the initial state. Days 1–21 apply one daily workout.
+Days 22–42 advance the game day without a workload. The native kernel still
+applies the configured caps, grace and decay.
+
+Arm workouts use 48 archery events or 70 blocks per day. Leg workouts use
+700 walking seconds or 250 sneaking seconds. Parent loads are balanced for
+the shipped settings. The regional preview changes the distribution within
+the parent area. A profile using parent weights alone can produce coincident
+curves. The workbench indicates muscles with no individual morph link.
+Editing a setting recalculates the study. Selecting a day reads the current
+series without advancing the manual clock. Reports save the selected
+activity and day in `training` and regenerate values on import.
+
+![The training tab showing both arm programs on day 14](images/training.png)
+
 ## Compare a sequence of interactions
 
-Use **Последовательность действий** to add, remove and reorder steps. Each run
+Use **Очередь** to add, copy, remove and reorder steps. Each run
 starts from the original body at day 0. The existing pair shows that original
 on the left and the final result on the right. The manual clock and history
 remain available under their own preview option. The latest operation history
 follows the sequence while its result is selected.
 
-- Motion steps take real minutes and send the equivalent seconds as workload.
+- Motion steps take real seconds or minutes and send the equivalent seconds as workload.
 - Combat accepts exact event counts or estimated real minutes with a user-set
   cadence of counted hits per minute. The stand rounds their product to a
   whole event count. Integration actions take their submitted event counts.
 - A food step takes a whole item count. Each item uses the effective native
   `foodPortion` setting and produces its own feed operation. Choose standalone
   nutrition or supply a valid Survival sample for a nutrition result.
-- Idle steps express game minutes and advance the explicit clock. Action and
+- Idle steps take game minutes, hours or days. Reports store them as minutes.
+  Only these pauses advance the explicit clock. Action and
   food steps use the current game day. To distribute workouts across several
   game days, insert waits between them.
+
+To use the selected training day as a starting plan, choose **Взять программу**
+in an empty queue. The first day starts with a one-day pause, then the action.
+Changing their order places the last pause after the workout. The queue uses
+your own nutrition settings. Set **Повторений** to repeat the whole list.
+
+![The queue repeating a day of rest and 48 archery events fourteen times](images/queue.png)
 
 The example runs five minutes of swimming, ten minutes of melee at twelve
 counted hits per minute, four food items and thirty game minutes of inactivity.
 The resulting C++ requests are 300 swimming seconds, 120 hit events, four
 individual portions of the configured size, then a `30 / 1440` game-day advance.
-Run applies the entire validated sequence. Edits stay pending until Run, and an
+**Показать итог** applies the entire validated sequence. Edits stay pending until then. An
 invalid step keeps the last valid result. A normalized run is limited to the
-workbench's existing 2048 C++ operations, including individual food items.
+workbench's existing 2048 C++ operations, including repetitions and individual food items.
 
-Report export includes the last run's editable steps as `interactionSequence`
+Report export includes the last run's editable steps and optional `cycles` count in `interactionSequence`
 and the expanded workbench command stream as `interactionReplay`, with an
 initial anchor and absolute game day for each operation. The selected result
 is `previewResult`. Import and validated matrix edits replay the editable plan

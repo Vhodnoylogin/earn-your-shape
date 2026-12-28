@@ -17,6 +17,9 @@ Build your own outfits with **Build Morphs** and a matching body preset. With
 [OBody NG](https://www.nexusmods.com/skyrimspecialedition/articles/4580), build on
 the body's zeroed preset. The optional **LP Vanilla** group filters select six
 sample outfits from installed refits. Playing requires no LP wardrobe utility.
+The [MorphBench workbench](development/morphbench-plugin/src/main/docs/workbench.md#compare-training-programs)
+compares the original model on the left with one simulated outcome on the right.
+Start with a 42-day training program or build an ordered queue of activity, food and rest.
 The links below refer to the stable release.
 
 ## 0.3.0 for Skyrim Special Edition

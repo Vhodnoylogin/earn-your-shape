@@ -267,9 +267,23 @@ async function previewTests(PreviewPair) {
   });
   await test("owned comparison preserves the neutral world scale",async()=>{
     const sdk=new MockSdk(),request=sdk.request.bind(sdk),cameras=new Map();
+    let event, writes=0;
+    const revisions=new Map();
+    sdk.on=(topic,fn)=>{equal(topic,"previews.view.changed");event=fn;};
+    const notify=(preview,state,source=preview,revision=(revisions.get(preview)||0)+1)=>{
+      revisions.set(preview,Math.max(revision,revisions.get(preview)||0));
+      event({preview,source,revision,state});
+    };
     sdk.request=async(method,params={})=>{
       if(method==="previews.view.get")return {state:cameras.get(params.preview)||{yaw:0,pitch:0,zoom:1,pan:[0,0],focus:null,colliders:false}};
-      if(method==="previews.view.set"){const {preview,...state}=params;cameras.set(preview,state);return {state};}
+      if(method==="previews.view.set"){
+        const {preview,...changes}=params;
+        const state={...cameras.get(preview),...changes,pan:changes.pan.map(Math.fround)};
+        cameras.set(preview,state);
+        if(++writes>8)throw new Error("Unbounded camera echo");
+        notify(preview,state);
+        return {state};
+      }
       if(method==="previews.geometry"){
         const changed=params.preview==="owned-2";
         return {vertices:changed?[2,0,0,5,0,0,2,0,3]:[0,0,0,1,0,0,0,0,1],triangles:[0,1,2]};
@@ -280,7 +294,24 @@ async function previewTests(PreviewPair) {
     await pair.frame();
     equal(cameras.get("owned-1"),{yaw:0,pitch:0,zoom:1,pan:[0,0]},"Neutral camera remains the reference");
     equal(cameras.get("owned-2"),{yaw:0,pitch:0,zoom:3,pan:[-3,1]},"Deformed-cloud auto-fit is compensated in world coordinates");
+    const [left,right]=pair.handles;
+    const gesture={yaw:0,pitch:0,zoom:1.75,pan:[.2,2.45]};
+    notify("foreign",gesture);
+    notify(left,gesture,right);
+    notify(left,{...gesture,zoom:1.1});
+    notify(left,gesture);
+    notify(left,{...gesture,zoom:5},left,2);
+    await pair.queue;
+    equal(writes,3,"Foreign views, linked echoes and stale or superseded gestures do not write");
+    equal(cameras.get(right),{yaw:0,pitch:0,zoom:5.25,pan:[Math.fround(-2.8),Math.fround(3.45)]});
+    notify(right,{...gesture,zoom:6,pan:[-2,1]});
+    await pair.queue;
+    equal(cameras.get(left),{yaw:0,pitch:0,zoom:2,pan:[1,0]},"Either preview can drive world framing");
+    notify(left,gesture);
     await pair.close();equal(sdk.models.size,1,"Camera work leaves no owned preview leak");
+    notify(right,gesture);
+    await pair.queue;
+    equal(writes,4,"Pending camera work is fenced on close");
     await rejected(()=>pair.frame());
   });
   await test("scoped pair writes and documented flat geometry",async()=>{

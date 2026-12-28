@@ -82,6 +82,7 @@ async function run(){
   report.browser=context.browser()?.version();const page=context.pages()[0]||await context.newPage();page.on("pageerror",e=>report.pageErrors.push(e.stack||String(e)));
   await page.goto(host+"/",{waitUntil:"networkidle"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});
   const frame=await(await iframe.elementHandle()).contentFrame();await frame.waitForFunction(()=>document.getElementById("status")?.textContent.includes("WebAssembly готово"),null,{timeout:30000});
+  await require("./paths.cjs").workspace(frame);
   const sdk=(method,params={})=>frame.evaluate(({method,params})=>MorphbenchAddon.request(method,params),{method,params});
   report.hostInfo=await sdk("host.info");report.frameUrl=frame.url();
   // Capture-only page layout, not a product/renderer change. Keep the sandbox

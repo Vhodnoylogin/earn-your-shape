@@ -57,6 +57,16 @@ verification and add `--snapshots required` when testing the RC3 or 0.11.0 snaps
 capability. RC2 exercises the per-shape fallback. Keep browser profiles,
 local paths and raw reports outside version control.
 
+Pass `--studio required` to `run.cjs` on the private 0.11.1 host to exercise
+the training tab, ordered queue and linked cameras. This check reads the
+actual morph maps and geometry of both views. It verifies independent input
+from either camera, switching tabs without changing the pair, scrubbing to
+the last chosen day, pause units, copying, reordering, cycles and report
+restoration. Optional `--panel on` captures the plugin controls alone. Use
+`--screenshots off` to disable the older full-viewport captures.
+For the independent native trajectories see
+[`check_training.py`](../../../src/test/regional/check_training.py).
+
 The runner drives actual iframe controls and public SDK calls: paired previews,
 30 daily swimming sessions, caps and positive condition, vertex deformation,
 unchanged baseline, exact LPST roundtrip, 60 days of inactivity below baseline,
@@ -77,7 +87,7 @@ fixed-NIF screenshots do not accept artistic quality, morph pacing, RaceMenu
 composition, runtime skinning, animation, physics or native game integration.
 
 `interaction-sequence.cjs --url <private-loopback-host> --output <evidence-dir>
---zip <exact-addon-archive>` drives the mixed interaction sequence in the installed
+--zip <exact-addon-archive> --model <catalog-relative-HIMBO-path>` drives the mixed interaction sequence in the installed
 add-on. It verifies both preview contributions, vertex changes, invalid-draft
 preservation, step order, deterministic repeat, report import, rule-edit replay
 and scoped cleanup. It retains the actual UI and numeric result. The offline

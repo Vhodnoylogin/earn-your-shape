@@ -26,7 +26,6 @@ $overlay = Join-Path $stage 'overlay'
 $plugin = Join-Path $stage 'editor'
 $game = Join-Path $stage 'LivingPhysique-Regional-Preview-SE.zip'
 $tools = Join-Path $stage 'LivingPhysique-Regional-Tools.zip'
-$page = Join-Path $stage 'LivingPhysique-Training.html'
 
 python -B development/tools/regional/preview.py --output $overlay
 python -B development/morphbench-plugin/build.py --offline --output-dir $plugin --regional-overlay $overlay
@@ -45,14 +44,13 @@ $py = Join-Path $mb 'launcher/python/python.exe'
 ```
 
 The builder accepts a subset of supported families for local use. The following
-checks and the comparison page expect all three with the tested limb channels.
+checks expect all three with the tested limb channels.
 Use Node.js for the editor tests. Run Python with assertions enabled.
 
 ```powershell
 node development/morphbench-plugin/src/test/node/regional-editor.cjs $plugin
 python -B development/src/test/regional/check_packages.py --installer $game --editor $plugin --native $cli --inspector $inspector
-python -B development/src/test/regional/demo.py --installer $game --native $cli --output $page
-node development/src/test/regional/test_demo.cjs $page
+python -B development/src/test/regional/check_training.py --installer $game --native $cli --editor $plugin
 ```
 
 Use `--editor $plugin` on a second wardrobe check with a new output folder
@@ -63,7 +61,7 @@ It checks the six parent records, six muscle records, checksums, paired inbox,
 record versions and exact readback without touching a game save.
 
 For the browser use [an isolated host](../../../morphbench-plugin/src/test/README.md)
-and `run.cjs --regional required --snapshots required --screenshots off` in
+and `run.cjs --regional required --studio required --snapshots required --screenshots off` in
 addition to the usual URL, model map, archive and output arguments. The
 `matrix-time-ui.cjs` runner accepts that same model map and screenshot switch.
 Run the general `offline.cjs` suite on a separate standard editor build without
@@ -71,6 +69,39 @@ the overlay. It tests migration from the 192-byte format as well as opt-in
 regions. Keep machine-specific paths, bodies and reports out of Git.
 
 ## Local results, 28 December 2026
+
+### Paired training and queue in MorphBench 0.11.1
+
+The [training comparison](../../../morphbench-plugin/src/main/docs/workbench.md#compare-training-programs)
+now runs inside the editor. The independent [native reference](check_training.py)
+read the packaged profiles and the native workbench CLI. For 3 families × 4
+workouts × 43 selectable days, every selected morph matched the built WASM
+study exactly. The tolerance on each condition was 2 × 10⁻¹². Copying a program
+to the queue reproduced the final morphs for days 0, 1, 14, 21, 22 and 42
+across all twelve series with nutrition off.
+
+In the installed local preview the browser opened two handles for the same
+NeverNude resource on each of four profiles. On day 14 of archery, the summed
+counts of changed vertices across the right preview's shapes were 11,752
+for HIMBO, 14,593 for CBBE, 19,433 for 3BA and 28,407 for BHUNP. These counts
+depend on topology. They do not rank visual strength. The BHUNP mapping still
+uses parent regions. The left morph map stayed empty. The selected right map
+matched the exported result before and after tab changes and report reloads.
+The host's main model and morphs were unchanged after closing both previews.
+
+The [browser checks](../../../morphbench-plugin/src/test/browser/studio.cjs)
+covered forward and reverse camera input, including an oblique view. The two
+views matched in world scale, with pan rounded to the SDK's nearest float32.
+The two tabs fit panel widths of 890 and 453 pixels without horizontal page
+overflow. No Skyrim process or mod manager was involved.
+
+The regional ZIP passed the separate 10 matrix/time, 4 mixed-queue and 17
+editor checks. The standard catalog also passed the paired browser suite
+on all four families. Its first attempt stopped on a local Chromium
+`ERR_NO_BUFFER_SPACE` for the host registry. A new browser profile completed
+the same checks with the unchanged ZIP. The standard offline suite made
+1,270 requests per engine with zero maximum difference. The camera test
+also checks stale events, SDK echoes and a pending gesture during close.
 
 ### Optional vanilla Batch Build filters
 
@@ -205,7 +236,7 @@ No visual quality claim follows from a nonzero numerical difference.
   in low bits. Maximum condition error was 2.23 × 10⁻¹⁶ or less. Cross-reading
   the opposite engine's state preserved all bytes.
 * The inspector read 36 synthetic regional saves. It rejected a corrupt LPST,
-  a missing inbox and an incorrect LPDF version. The HTML view passed all
+  a missing inbox and an incorrect LPDF version. The original HTML prototype passed all
   258 combinations of body, limb group and day plus the day shortcuts.
 * Offline FOMOD planning through MO2 API Bridge accepted six valid options
   and rejected 26 invalid selections. The optional MCM contains the unchanged

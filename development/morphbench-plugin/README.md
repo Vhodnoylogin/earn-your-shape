@@ -8,7 +8,17 @@ actual C++ simulation, configuration parser, activity classifiers and state code
 are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphbench
 preview operations, with no second simulation formula.
 
-The 0.3.0 editor was tested with HIMBO, CBBE, 3BA and BHUNP in
+Open one catalog model as a pair. The left preview keeps its original shape.
+The right preview follows the selected tab. **Тренировки** compares two
+workouts across 21 days of exercise and 21 days of recovery. **Очередь**
+accepts an editable list of activities, food and explicit pauses. Start from
+the selected program or add your own steps and repeat the cycle. **Вручную**
+retains the calibration scenario and manual clock. The workbench can also
+calculate without opening a model.
+
+The regional preview was tested with HIMBO, CBBE, 3BA and BHUNP in MorphBench
+0.11.1. Its additional muscle mappings apply to the first three families.
+The 0.3.0 editor was tested with these bodies in
 [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
 using SDK v1. RC2 and RC3 also passed. See [tests](src/test/README.md).
 The workbench edits both matrices, regional growth/decline rates, grace and

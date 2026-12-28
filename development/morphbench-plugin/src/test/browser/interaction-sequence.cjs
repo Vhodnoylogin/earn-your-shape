@@ -48,6 +48,8 @@ async function test() {
     const frame = await (await page.locator("iframe.addon-frame").elementHandle()).contentFrame();
     const waitOptions = {timeout: 30000};
     await frame.waitForFunction(() => document.querySelector("#status").textContent.includes("WebAssembly готово"), null, waitOptions);
+    await require("./paths.cjs").workspace(frame, "sequence");
+    await frame.locator("#sequenceExample").click();
     assert.deepEqual(await frame.evaluate(() => LivingPhysiqueCatalog.source), build.source);
     const sdk = (method, params = {}) => frame.evaluate(({method, params}) => MorphbenchAddon.request(method, params), {method, params});
     async function idle(expectedError = false) {
@@ -76,6 +78,7 @@ async function test() {
     assert.ok(left && right, "Two SDK-owned previews opened");
     const rows = frame.locator("#sequenceRows li");
     assert.equal(await rows.nth(0).locator("[data-unit]").isVisible(), false);
+    assert.equal(await rows.nth(0).locator("[data-motion-unit]").inputValue(), "minutes");
     assert.equal(await rows.nth(1).locator("[data-unit]").isVisible(), true);
     assert.equal(await rows.nth(1).locator("[data-rate]").isVisible(), true);
     assert.equal(await rows.nth(2).locator("[data-rate]").isVisible(), false);

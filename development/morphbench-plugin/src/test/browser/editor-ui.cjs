@@ -26,6 +26,7 @@ async function run(){
   page.on("console",m=>report.console.push({type:m.type(),text:m.text()}));page.on("pageerror",e=>report.pageErrors.push(e.stack||String(e)));page.on("requestfailed",r=>report.failedRequests.push({url:r.url(),error:r.failure()?.errorText}));page.on("response",r=>{if(r.status()>=400)report.failedResponses.push({url:r.url(),status:r.status()});});
   await page.goto(host+"/",{waitUntil:"networkidle"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});const frame=await(await iframe.elementHandle()).contentFrame();
   await frame.waitForFunction(()=>document.getElementById("status")?.textContent.includes("WebAssembly готово"),null,{timeout:30000});report.actualBrowserExecuted=true;
+  await require("./paths.cjs").workspace(frame);
   sdk=(method,params={})=>frame.evaluate(({method,params})=>MorphbenchAddon.request(method,params),{method,params});
   assert.deepEqual(await frame.evaluate(()=>LivingPhysiqueCatalog.source),build.source);assert.equal(await iframe.getAttribute("sandbox"),"allow-scripts");assert.deepEqual((await sdk("previews.list")).previews,[]);
   const mainBefore={scene:await sdk("scene.get"),morphs:await sdk("morphs.get"),view:await sdk("view.get")};
@@ -40,7 +41,7 @@ async function run(){
    const file=data===undefined?path.join(output,"exports",name):{name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))};
    await frame.locator("#importFile").setInputFiles(file);await idle();
   }
-  async function screenshot(name,locator){await locator.scrollIntoViewIfNeeded();await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await iframe.scrollIntoViewIfNeeded();const target=await locator.boundingBox(),viewport=page.viewportSize();assert.ok(target&&target.x>=0&&target.y>=0&&target.x+target.width<=viewport.width&&target.y+target.height<=viewport.height,"Capture target must be visible in the browser viewport");await page.screenshot({path:path.join(output,name+".png")});const bytes=fs.readFileSync(path.join(output,name+".png"));report.screenshots.push({file:name+".png",scope:"browser viewport after scrolling the target input into view",target,sha256:sha(bytes),width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)});}
+  async function screenshot(name,locator){if(args.screenshots==="off")return;await locator.scrollIntoViewIfNeeded();await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await iframe.scrollIntoViewIfNeeded();const target=await locator.boundingBox(),viewport=page.viewportSize();assert.ok(target&&target.x>=0&&target.y>=0&&target.x+target.width<=viewport.width&&target.y+target.height<=viewport.height,"Capture target must be visible in the browser viewport");await page.screenshot({path:path.join(output,name+".png")});const bytes=fs.readFileSync(path.join(output,name+".png"));report.screenshots.push({file:name+".png",scope:"browser viewport after scrolling the target input into view",target,sha256:sha(bytes),width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)});}
   async function replayPreview(data){return frame.evaluate(async data=>{
    const kernel=await LivingPhysiqueWorkbench.Kernel.create(LivingPhysiqueModule),sim=new LivingPhysiqueWorkbench.Simulation(kernel,data.config,data.profile),s=data.previewScenario;
    sim.act("initial",{day:0,survival:s.survival});for(let day=1;day<=s.days;day++){sim.act("activity",{day,activity:s.activity,units:s.units,survival:s.survival});if(s.food>0&&["standalone","survival"].includes(sim.result.nutrition.source))sim.act("feed",{day,portions:s.food,survival:s.survival});}if(s.rest>0)sim.act("advance",{day:sim.result.day+s.rest,survival:s.survival});return sim.result;
@@ -61,8 +62,11 @@ async function run(){
   }
 
   const initial=await snapshot("initial-calibration");assert.equal(initial.result.day,0);assert.equal(initial.previewMode,"calibration");assert.equal(initial.previewResult.day,30);assert.ok(initial.previewResult.regions.arms.condition>0);assert.deepEqual(initial.previewResult,await replayPreview(initial));
-  assert.equal(await frame.locator("#activityMatrix input").count(),Object.keys(initial.config.settings.activities).length*8);assert.equal(await frame.locator("#rules input").count(),12);
-  await frame.locator("#model").selectOption("HIMBO-5.8/malebody_1.nif");await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
+  const regionColumns=Object.keys(initial.result.regions).length;
+  assert.equal(regionColumns,build.source.regionalProfiles?12:6);
+  assert.equal(await frame.locator("#activityMatrix input").count(),Object.keys(initial.config.settings.activities).length*(2+regionColumns));
+  assert.equal(await frame.locator("#rules input").count(),12);
+  await frame.locator("#model").selectOption(args.model||"HIMBO-5.8/malebody_1.nif");await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
   check("Visible default calibration uses the exact C++ scenario while real day and history stay initial");
 
   await edit("activity.swim.arms",.25);const weighted=await snapshot("edited-activity-weight");assert.equal(weighted.config.settings.activities.swim.regions.arms,.25);assert.notEqual(weighted.previewResult.regions.arms.condition,initial.previewResult.regions.arms.condition);assert.equal(weighted.result.day,0);assert.deepEqual(weighted.scenario,initial.scenario);assert.deepEqual(weighted.previewResult,await replayPreview(weighted));await assertPair(weighted);

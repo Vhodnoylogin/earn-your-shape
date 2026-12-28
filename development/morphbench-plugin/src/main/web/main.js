@@ -7,7 +7,9 @@
   const unitsLabels={realSeconds:"реальных секунд",events:"событий",integrationEvents:"событий API"};
   const nutritionLabels={off:"выключен",standalone:"порции стенда",survival:"Survival Mode",unavailable:"Survival Mode недоступен"};
   const scenarioApi=globalThis.LivingPhysiqueSequence;
-  let simulation,calibration,pair,host,descriptor,editor,busy=false,measurement=null,actionGate=Promise.resolve(),releaseGate=null,validatedScenario=null,previewMode="calibration";
+  const training=globalThis.LivingPhysiqueTraining, studio=globalThis.LivingPhysiqueStudio;
+  let study,trainingView,timeline,choice=training.initial,manualMode="calibration";
+  let simulation,calibration,pair,host,descriptor,editor,busy=false,measurement=null,actionGate=Promise.resolve(),releaseGate=null,validatedScenario=null,previewMode="training";
   let sequenceForm,sequenceDefinition=null,sequenceSimulation=null;
   function status(text,error=false){$("status").textContent=text;$("status").classList.toggle("error",error);}
   function option(select,value,text){const item=document.createElement("option");item.value=value;item.textContent=text;select.append(item);}
@@ -40,7 +42,7 @@
     }catch(error){$("forecastSummary").textContent=error.message;$("forecastNutrition").textContent="";}
   }
   function renderEffects(){
-    const current=previewMode==="sequence"?sequenceSimulation:simulation;
+    const current=previewMode==="calibration"?simulation:displaySimulation();
     $("effects").replaceChildren();const effects=current.result.effects;
     if(effects){
       const action=effects.activity?activityText(effects.activity,effects.units):current.trace.at(-1)?.op==="feed"?"Питание":"Бездействие";
@@ -71,8 +73,15 @@
     const displayed=displaySimulation();
     $("previewMode").querySelector('option[value="sequence"]').disabled=!sequenceSimulation;
     $("previewSource").textContent=previewMode==="calibration"?"Показан проверочный сценарий: "+validatedScenario.days+" дней активности + "+validatedScenario.rest+" дней бездействия. Ручные часы и история ниже сохраняются отдельно.":previewMode==="sequence"?"Показана рассчитанная последовательность. Изменение настроек повторяет её от исходной формы.":"Показан ваш сценарий на дне "+simulation.result.day.toFixed(3)+". Изменение настроек повторяет его сохранённые шаги от исходного состояния.";
-    const sequenceResult=sequenceSimulation?.result;
-    $("sequenceResult").textContent=sequenceResult?"Последний расчёт. Шагов: "+sequenceDefinition.steps.length+". Прошло игровых минут: "+coefficient(sequenceResult.day*1440)+". Запас: "+signed(sequenceResult.nutrition.reserve)+". Источник питания: "+nutritionLabels[sequenceResult.nutrition.source]+".":"";
+    studio.renderTabs(previewMode,simulation.config);
+    if(previewMode==="training") trainingView.render(displayed,simulation.config);
+    if(previewMode==="sequence"){
+      const selected=training.selection(choice);
+      $("sequenceProgram").hidden=!selected.day||!training.supports(simulation.config,selected.area);
+      $("sequenceProgram").textContent="Взять программу «"+activityName(selected.activity)+"» до дня "+selected.day;
+      studio.sequenceResult(sequenceSimulation,sequenceDefinition,labels,nutritionLabels);
+    }
+    if(previewMode==="actual"||previewMode==="calibration") manualMode=previewMode;
     $("regions").replaceChildren();
     for(const [name,value] of Object.entries(displayed.result.regions)){
       const row=document.createElement("div");row.className="region";
@@ -88,25 +97,42 @@
       const row=document.createElement("tr"),key=document.createElement("td"),number=document.createElement("td");
       key.textContent=name;number.textContent=value.toFixed(7);row.append(key,number);$("morphs").append(row);
     }
-    $("previewStatus").textContent=pair?.handles.length===2?"Слева — исходное тело; справа — изменённое. Вращение связано.":"Модели ещё не открыты. Слева будет исходная форма, справа — результат.";
+    showPair(displayed);
     const nutrition=displayed.result.nutrition;$("nutritionState").textContent=nutrition?"Запас питания: "+signed(nutrition.reserve)+" · источник: "+(nutritionLabels[nutrition.source]||nutrition.source):"Питание недоступно в этом ядре.";
-    renderForecast();renderEffects();
+    if(previewMode==="actual"||previewMode==="calibration")renderForecast();
+    renderEffects();
   }
   function invalidateMeasurement(){measurement=null;$("measurement").textContent="Форма изменилась: измерьте геометрию заново.";}
-  function displaySimulation(){return previewMode==="calibration"?calibration:previewMode==="sequence"?sequenceSimulation:simulation;}
+  function displaySimulation(){
+    if(previewMode==="training")return study.at(simulation.config,simulation.profile,choice);
+    if(previewMode==="sequence")return sequenceSimulation;
+    return previewMode==="calibration"?calibration:simulation;
+  }
+  function showPair(displayed=displaySimulation()){
+    const caption=previewMode==="training"?activityName(displayed.activity)+" · день "+displayed.day
+      :previewMode==="sequence"?"Итог очереди":"День "+coefficient(displayed.result.day);
+    studio.pairState(pair,displayed,caption);
+  }
+  function live(){return previewMode==="training"||previewMode==="sequence"||$("live").checked;}
+  function availableChoice(config,value){
+    if(training.supports(config,training.selection(value).area))return value;
+    const area=Object.keys(training.plans).find(name=>training.supports(config,name));
+    return area?{activity:training.plans[area].exercises[0].activity,day:value.day}:null;
+  }
   function replaySequence(config,profile,definition=sequenceDefinition){
     return definition?scenarioApi.replay(simulation.kernel,config,profile,definition):null;
   }
   async function apply(isCurrent=()=>true){
     const displayed=displaySimulation();
-    pair.validateNames(displayed.describe().morphMatrix.rows.map(row=>row.name));
+    pair.validateNames(descriptor.morphMatrix.rows.map(row=>row.name));
     const applied=await pair.apply(displayed.result.morphs,isCurrent);
     if(applied&&isCurrent())await pair.frame();
+    if(isCurrent())showPair();
     if(!applied&&!pair.handles.length){
       $("previewStatus").textContent="Настройки изменились во время записи. Откройте обе модели заново.";
     }
   }
-  async function sync(){render();invalidateMeasurement();if($("live").checked&&pair.handles.length===2)await apply();}
+  async function sync(){render();invalidateMeasurement();if(live()&&pair.handles.length===2)await apply();}
   function number(id,min,max){const value=Number($(id).value);if(!$(id).value||!Number.isFinite(value)||value<min||value>max)throw new Error("Допустимый диапазон "+min+"…"+max+".");return value;}
   function readScenario(){
     const days=number("scenarioDays",0,365),rest=number("scenarioRest",0,3650),units=number("scenarioUnits",Number.MIN_VALUE,10000),food=number("scenarioFood",0,10000);
@@ -160,25 +186,58 @@
     await MorphbenchAddon.request("exports.prepare",{filename,format:"json",text});
   }
   async function action(fn,message="Готово."){
-    if(busy)return;busy=true;const controls=[...document.querySelectorAll("button,select,input")].filter(c=>!c.classList.contains("config-input")&&!c.closest("#configuration"));for(const c of controls)c.disabled=true;
+    if(busy)return;
+    busy=true;
+    const focused=document.activeElement;
+    const controls=[...document.querySelectorAll("button,select,input")].filter(c=>!c.classList.contains("config-input")&&!c.closest("#configuration"));
+    for(const c of controls)c.disabled=true;
     status("Выполняется…");
-    try{await editor.flush();actionGate=new Promise(resolve=>{releaseGate=resolve;});await fn();render();status(message);}catch(error){console.error(error);status(error.message,true);if(simulation)render();}
-    finally{releaseGate?.();releaseGate=null;busy=false;for(const c of controls)c.disabled=false;for(const o of $("profile").options)o.disabled=!simulation.config.profiles.find(p=>p.id===o.value).supported;}
+    try{
+      await timeline.flush();
+      await editor.flush();
+      actionGate=new Promise(resolve=>{releaseGate=resolve;});
+      await fn();
+      status(message);
+    }catch(error){
+      status(error.message,true);
+    }finally{
+      releaseGate?.();releaseGate=null;busy=false;
+      for(const c of controls)c.disabled=false;
+      if(simulation)render();
+      if(focused?.getAttribute("role")==="tab")focused.focus({preventScroll:true});
+    }
   }
   function bind(id,fn,message){$(id).addEventListener("click",()=>action(fn,message));}
   try{
     const kernel=await api.Kernel.create(globalThis.LivingPhysiqueModule);
     activityOptions($("scenarioActivity"),Object.keys(catalog.settings.activities),"swim","swim");
     simulation=new api.Simulation(kernel,{settings:catalog.settings,profiles:catalog.profiles},"himbo");
-    sequenceForm=new scenarioApi.SequenceForm($("sequenceRows"),$("sequenceStatus"),activityName);
+    sequenceForm=new scenarioApi.SequenceForm($("sequenceRows"),$("sequenceStatus"),activityName,$("sequenceCycles"));
+    study=new training.Study(kernel);
+    timeline=new studio.Timeline(async isCurrent=>{
+      if(previewMode!=="training")return;
+      render();
+      if(pair.handles.length!==2)return;
+      await apply(isCurrent);
+      if(isCurrent())status("Результат выбранного дня показан справа.");
+    },error=>{showPair();status(error.message,true);});
+    trainingView=new globalThis.LivingPhysiqueTrainingView(labels,activityName,value=>{
+      if(busy||previewMode!=="training")return;
+      try{
+        if(value.day===choice.day&&value.activity===choice.activity)return;
+        const frame=study.at(simulation.config,simulation.profile,value);
+        choice=value;invalidateMeasurement();trainingView.render(frame,simulation.config);
+        showPair(frame);timeline.request();
+      }catch(error){status(error.message,true);}
+    });
     editor=new LivingPhysiqueEditor.ConfigEditor({simulation:()=>simulation,validate:async(config,isCurrent)=>{
       await actionGate;if(!isCurrent())return;
       const scenario=readScenario(),candidate=simulation.reconfigured(config),nextCalibration=makeCalibration(config,scenario),nextSequence=replaySequence(config,candidate.profile);
       const nextMode=$("previewMode").value;
-      const nextDisplayed=nextMode==="calibration"?nextCalibration:nextMode==="sequence"?nextSequence:candidate;
-      if(pair?.handles.length===2)pair.validateNames(nextDisplayed.describe().morphMatrix.rows.map(row=>row.name));
+      if(nextMode==="training")study.at(candidate.config,candidate.profile,choice);
+      if(pair?.handles.length===2)pair.validateNames(candidate.describe().morphMatrix.rows.map(row=>row.name));
       if(!isCurrent())return;simulation=candidate;calibration=nextCalibration;sequenceSimulation=nextSequence;validatedScenario=scenario;previewMode=nextMode;descriptor=simulation.describe();render();invalidateMeasurement();
-      if($("live").checked&&pair?.handles.length===2){try{await apply(isCurrent);}catch(error){error.configurationAccepted=true;throw error;}}
+      if(live()&&pair?.handles.length===2){try{await apply(isCurrent);}catch(error){error.configurationAccepted=true;throw error;}}
     }});
     validatedScenario=readScenario();calibration=makeCalibration(simulation.config,validatedScenario);
     host=await MorphbenchAddon.connect();
@@ -186,27 +245,74 @@
     const missingMethods=required.filter(name=>!host.capabilities.includes(name));
     if(missingMethods.length)throw new Error("В Morphbench недоступны обязательные методы: "+missingMethods.join(", "));
     pair=new api.PreviewPair(MorphbenchAddon,host.capabilities);
+    pair.onCameraError=error=>status(error.message+" Нажмите «Выровнять».",true);
     const models=await MorphbenchAddon.request("models.list");
-    for(const model of models.entries)option($("model"),model.name,model.name);
-    populate();sequenceForm.replace(scenarioApi.example);render();
+    option($("model"),"",models.entries.length?"Выберите модель с TRI…":"В каталоге нет моделей с TRI");
+    for(const {name} of models.entries){
+      const parts=name.replaceAll("\\","/").split("/"),file=parts.pop();
+      option($("model"),name,parts.length?file+" · "+parts.join("/"):file);
+      $("model").lastChild.title=name;
+    }
+    populate();sequenceForm.replace([]);render();
+    studio.initTabs(tab=>action(async()=>{
+      if(tab==="sequence"&&!sequenceSimulation){
+        const initial={steps:[],survival:survivalSample()};
+        sequenceSimulation=replaySequence(simulation.config,simulation.profile,initial);
+        sequenceDefinition=initial;
+      }
+      if(tab==="training")choice=availableChoice(simulation.config,choice);
+      previewMode=tab==="manual"?manualMode:tab;
+      await sync();
+    },"Показан результат выбранной вкладки."));
     $("source").textContent="C++ / WASM: "+(catalog.source?.revision||catalog.source?.commit||"локальные исходники")+". Матрицы, предварительная нагрузка и изменения состояния получены от того же C++-ядра, что используется модом.";
     $("activity").addEventListener("change",renderForecast);$("units").addEventListener("input",()=>{if(!busy)renderForecast();});
     $("profile").addEventListener("change",()=>action(async()=>{const selected=$("profile").value;await pair.close();simulation.setProfile(selected);calibration=makeCalibration(simulation.config,validatedScenario);sequenceSimulation=replaySequence(simulation.config,selected);populate();await sync();},"Профиль выбран. Откройте подходящую модель."));
     $("model").addEventListener("change",()=>action(async()=>{invalidateMeasurement();await pair.close();render();},"Модель выбрана. Откройте пару для сравнения."));
-    bind("open",async()=>{invalidateMeasurement();if(!$("model").value)throw new Error("Выберите модель из каталога.");await pair.open($("model").value,simulation.describe().morphMatrix.rows.map(row=>row.name));if($("live").checked)await apply();else await pair.frame();render();},"Пара открыта. Слева исходная форма, справа результат.");
+    bind("open",async()=>{invalidateMeasurement();if(!$("model").value)throw new Error("Выберите модель из каталога.");await pair.open($("model").value,simulation.describe().morphMatrix.rows.map(row=>row.name));await apply();render();},"Пара открыта. Слева исходная форма, справа результат.");
     bind("close",async()=>{invalidateMeasurement();await pair.close();render();},"Модели закрыты.");
     bind("apply",async()=>{await apply();invalidateMeasurement();},"Форма применена в масштабе исходного тела.");
     for(const [id,yaw] of [["front",0],["side",90],["back",180]])bind(id,()=>pair.frame({yaw,pitch:0,zoom:1.25,pan:[0,0]}),"Ракурс и масштаб обеих моделей выровнены.");
     bind("torso",()=>pair.frame({zoom:2,pan:[0,-24]}),"Корпус показан крупно в одинаковом масштабе.");
     bind("align",()=>pair.frame(),"Масштаб и положение выровнены по исходному телу.");
-    $("sequenceAdd").addEventListener("click",()=>{sequenceForm.append();sequenceForm.dirty();});
-    $("sequenceExample").addEventListener("click",()=>{sequenceForm.replace(scenarioApi.example);sequenceForm.dirty();});
-    $("sequenceNutrition").addEventListener("click",()=>{$("nutritionMode").closest("details").open=true;});
+    function appendStep(step){
+      const row=sequenceForm.append(step);
+      sequenceForm.dirty();
+      row.querySelector("[data-action]").focus({preventScroll:true});
+      row.scrollIntoView({block:"nearest"});
+    }
+    $("sequenceAdd").addEventListener("click",()=>appendStep());
+    $("sequenceWait").addEventListener("click",()=>appendStep({kind:"wait",quantity:1440}));
+    $("sequenceFood").addEventListener("click",()=>appendStep({kind:"food",quantity:1}));
+    bind("sequenceClear",async()=>{
+      const empty={steps:[],survival:survivalSample()};
+      sequenceSimulation=replaySequence(simulation.config,simulation.profile,empty);
+      sequenceDefinition=empty;sequenceForm.replace([]);$("sequenceStatus").textContent="";
+      await sync();
+    },"Очередь очищена. Показана исходная форма.");
+    $("sequenceProgram").addEventListener("click",()=>{
+      if(sequenceForm.rows.children.length)return;
+      const plan=training.asQueue(choice,activityRow(choice.activity).unit);
+      sequenceForm.replace(plan.steps,plan.cycles);
+      sequenceForm.dirty();
+    });
+    $("sequenceExample").addEventListener("click",()=>{
+      for(const step of scenarioApi.example)sequenceForm.append(step);
+      sequenceForm.dirty();
+    });
+    $("sequenceNutrition").addEventListener("click",()=>{$("parameters").open=true;$("nutritionMode").closest("details").open=true;});
     bind("sequenceRun",async()=>{
       const definition=sequenceForm.definition(survivalSample());
-      const candidate=replaySequence(simulation.config,simulation.profile,definition);
+      let candidate;
+      try{
+        candidate=replaySequence(simulation.config,simulation.profile,definition);
+      }catch(error){
+        $("sequenceStatus").textContent=error.message+" Сохранён предыдущий результат.";
+        $("sequenceStatus").classList.add("error");
+        throw error;
+      }
       sequenceDefinition=definition;sequenceSimulation=candidate;
       $("previewMode").value="sequence";previewMode="sequence";
+      $("sequenceStatus").classList.remove("error");
       $("sequenceStatus").textContent="";
       await sync();
     },"Последовательность рассчитана от исходной формы.");
@@ -239,6 +345,7 @@
       const snapshot=simulation.snapshot(catalog.source);
       snapshot.geometry=measurement?.epoch===pair.epoch&&measurement.resource===pair.resource&&JSON.stringify(measurement.previewState)===JSON.stringify(displaySimulation().result.state)?measurement:null;
       snapshot.previewMode=previewMode;snapshot.previewScenario=JSON.parse(JSON.stringify(validatedScenario));snapshot.previewResult=JSON.parse(JSON.stringify(displaySimulation().result));
+      snapshot.training={activity:choice.activity,day:choice.day};
       snapshot.interactionSequence=sequenceDefinition;
       snapshot.interactionReplay=sequenceSimulation?.scenario??null;
       snapshot.model=pair.resource;snapshot.selectedModel=$("model").value;snapshot.previewApplied=pair.applied;
@@ -256,6 +363,12 @@
       const keepSequence=!data.state&&!data.config&&(Object.hasOwn(data,"rules")||typeof data.id==="string");
       const nextDefinition=keepSequence?sequenceDefinition:data.interactionSequence??null;
       const nextSequence=replaySequence(candidate.config,candidate.profile,nextDefinition);
+      const requested=data.training===undefined?choice:training.selection(data.training);
+      const compatible=availableChoice(candidate.config,requested);
+      if(data.previewMode==="training"&&(!compatible||compatible.activity!==requested.activity)){
+        throw new Error("В настройках отчёта нет действий выбранной программы.");
+      }
+      if(compatible&&(data.previewMode==="training"||previewMode==="training"))study.at(candidate.config,candidate.profile,compatible);
       if(data.previewMode==="sequence"&&!nextSequence)throw new Error("В отчёте нет показанной последовательности.");
       if(pair.handles.length===2&&candidate.profile===simulation.profile){
         pair.validateNames(candidate.describe().morphMatrix.rows.map(row=>row.name));
@@ -263,11 +376,13 @@
         await pair.close();
       }
       simulation=candidate;calibration=nextCalibration;validatedScenario=nextScenario;sequenceDefinition=nextDefinition;sequenceSimulation=nextSequence;
-      if(data.previewMode==="calibration"||data.previewMode==="actual"||data.previewMode==="sequence")previewMode=data.previewMode;
+      choice=compatible||training.initial;
+      if(["calibration","actual","sequence","training"].includes(data.previewMode))previewMode=data.previewMode;
       else if(data.state)previewMode="actual";
-      else if(previewMode==="sequence"&&!sequenceSimulation)previewMode="calibration";
-      $("previewMode").value=previewMode;populate();await sync();
-      if(!keepSequence){sequenceForm.replace(sequenceDefinition?.steps??scenarioApi.example);$("sequenceStatus").textContent="";}
+      else if((previewMode==="sequence"&&!sequenceSimulation)||(previewMode==="training"&&!compatible))previewMode="calibration";
+      $("previewMode").value=previewMode;populate();
+      if(!keepSequence){sequenceForm.replace(sequenceDefinition?.steps??[],sequenceDefinition?.cycles??1);$("sequenceStatus").textContent="";}
+      await sync();
     },"JSON проверен C++-ядром и загружен."));
     $("nutritionMode").addEventListener("change",()=>editor.schedule());
     for(const id of ["scenarioActivity","scenarioUnits","scenarioDays","scenarioRest","scenarioFood","survivalSample","survivalHunger","survivalThreshold"]){$(id).addEventListener("input",()=>{$("previewMode").value="calibration";editor.schedule();});}

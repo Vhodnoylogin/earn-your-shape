@@ -1,12 +1,13 @@
-"""Make a local day-by-day illustration using only final LP numbers."""
+"""Check every selectable MorphBench training day against the native LP CLI."""
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from zipfile import ZipFile
 
-from check_packages import RECIPES, ROOT, TRIALS, kernel
+from check_packages import DEV, RECIPES, ROOT, TRIALS, kernel
 
 
 def traces(installer, native):
@@ -38,12 +39,12 @@ def traces(installer, native):
                     reply = run(dict(inputs, **step, day=day))
                     state = reply["state"]
                     history.append({
-                        "condition": [round(reply["regions"][key]["condition"], 7) for key in regions],
-                        "slider": [round(reply["morphs"][key], 7) for key in outputs]})
+                        "condition": [reply["regions"][key]["condition"] for key in regions],
+                        "slider": [reply["morphs"][key] for key in outputs]})
                 curves[family][name] = {"names": outputs, "days": history}
             for a, b in (("archery", "block"), ("walk", "sneak")):
                 left, right = (curves[family][key]["days"] for key in (a, b))
-                assert all(x["condition"][0] == y["condition"][0] for x, y in zip(left, right, strict=True))
+                assert all(abs(x["condition"][0] - y["condition"][0]) < 2e-12 for x, y in zip(left, right, strict=True))
                 assert left[14]["condition"][1] > right[14]["condition"][1]
                 assert left[14]["condition"][2] < right[14]["condition"][2]
     return curves
@@ -51,13 +52,9 @@ def traces(installer, native):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("installer", "native", "output"):
+    for arg in ("installer", "native", "editor"):
         parser.add_argument("--" + arg, type=Path, required=True)
     args = parser.parse_args()
-    if args.output.suffix.lower() != ".html" or args.output.exists():
-        parser.error("Choose a new local HTML file")
-    template = Path(__file__).with_name("training.html").read_text(encoding="utf8")
+    check = DEV / "morphbench-plugin/src/test/node/training.cjs"
     data = json.dumps(traces(args.installer, args.native), allow_nan=False, separators=(",", ":"))
-    assert template.count("/*LP_DATA*/null") == 1
-    with args.output.open("x", encoding="utf8", newline="\n") as page:
-        page.write(template.replace("/*LP_DATA*/null", data.replace("<", "\\u003c")))
+    subprocess.run(["node", str(check), str(args.editor.resolve(strict=True))], input=data.encode(), check=True)
