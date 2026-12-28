@@ -43,7 +43,7 @@ async function test() {
     const page = context.pages()[0] || await context.newPage();
     report.browser = context.browser()?.version();
     page.on("pageerror", error => report.pageErrors.push(error.stack || error.message));
-    await page.goto(args.url + "/", {waitUntil: "networkidle"});
+    await page.goto(args.url + "/", {waitUntil: "domcontentloaded"});
     await page.locator("#addon-tab-living-physique").click();
     const frame = await (await page.locator("iframe.addon-frame").elementHandle()).contentFrame();
     const waitOptions = {timeout: 30000};
@@ -65,11 +65,14 @@ async function test() {
     const activeValues = values => Object.fromEntries(Object.entries(values).filter(([, amount]) => amount !== 0));
     const mainBefore = await sdk("morphs.get");
     assert.deepEqual(await previews(), []);
-    await frame.locator("#nutritionMode").evaluate(element => element.closest("details").open = true);
+    await require("./studio.cjs")({args, page, frame, click, idle, snapshot, sdk, passed, report});
+    await require("./paths.cjs").expand(frame, "files", "progression", "detailsResults");
+    await click("sequenceTab");
+    await click("sequenceExample");
     await frame.locator("#nutritionMode").selectOption("standalone");
     await frame.waitForFunction(() => document.querySelector("#editorStatus").textContent.startsWith("Изменения проверены"), null, waitOptions);
 
-    await frame.locator("#model").selectOption(args.model || "HIMBO-5.8/malebody_1.nif");
+    await frame.locator("#model").selectOption(args.model || require("./paths.cjs").models(args).himbo);
     await idle();
     await click("open");
     const [left, right] = (await previews()).map(item => item.preview);

@@ -75,7 +75,7 @@ async function run() {
     page.on("pageerror", error => report.pageErrors.push(error.stack || String(error)));
     page.on("requestfailed", request => report.failedRequests.push({url: request.url(), error: request.failure()?.errorText}));
     page.on("response", response => {if(response.status() >= 400)report.failedResponses.push({url: response.url(), status: response.status()});});
-    await page.goto(host + "/", {waitUntil: "networkidle"});
+    await page.goto(host + "/", {waitUntil: "domcontentloaded"});
     await page.locator("#addon-tab-living-physique").click();
     const iframe = page.locator("iframe.addon-frame");
     await iframe.waitFor({state: "visible"});
@@ -126,10 +126,9 @@ async function run() {
     }
     // Use catalog references to the installed BodySlide output. The test
     // never needs its own copies of a body mesh, TRI or skin texture.
-    const catalog = args.models ? JSON.parse(fs.readFileSync(args.models, "utf8")) : {
-      himbo:"HIMBO-5.8/malebody_1.nif", cbbe:"CBBE-2.0.3/femalebody_1.nif",
-      "3ba":"3BA-2.48/femalebody_1.nif", bhunp:"BHUNP-3.34-NeverNude/femalebody_1.nif"
-    };
+    const catalog = require("./paths.cjs").models(args);
+    await require("./paths.cjs").expand(frame, "files");
+    await click("manualTab");
     assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
     for (const [profile, model] of Object.entries(catalog)) {
       await select("profile", profile); await select("model", model); await click("reset");

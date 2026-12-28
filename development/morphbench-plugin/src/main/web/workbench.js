@@ -3,6 +3,8 @@
   "use strict";
   const geometryApi = global.LivingPhysiqueGeometry ||
     (typeof module === "object" && module.exports && require("./preview-geometry.js"));
+  const PairedCamera = global.LivingPhysiqueCamera ||
+    (typeof module === "object" && module.exports && require("./preview-camera.js"));
   const clone = value => JSON.parse(JSON.stringify(value));
   const morphIdentity = name => name.replace(/[A-Z]/g, value => value.toLowerCase());
   function morphNameIndex(names){
@@ -99,9 +101,11 @@
       this.batch=capabilities.includes("previews.morphs.batch");
       this.canSnapshot=capabilities.includes("previews.snapshot");
       this.inputRevision=0;
-      this.sdk=sdk;this.handles=[];this.names=[];this.epoch=0;this.queue=Promise.resolve();this.applied=null;this.resource=null;}
+      this.sdk=sdk;this.handles=[];this.names=[];this.epoch=0;this.queue=Promise.resolve();this.applied=null;this.resource=null;
+      this.camera=new PairedCamera(this);}
     serialize(operation){const next=this.queue.then(operation);this.queue=next.catch(()=>{});return next;}
     async closeOwned(){
+      this.camera.reset();
       const failed=[];
       for(const preview of this.handles){try{await this.sdk.request("previews.close",{preview});}catch(error){failed.push(preview);}}
       this.handles=failed;this.names=[];this.applied=null;this.resource=null;
@@ -203,6 +207,7 @@
             }
           }
         }catch(error){this.applied=null;try{await this.closeOwned();}catch(cleanup){throw new Error(error.message+" "+cleanup.message);}throw error;}
+        this.camera.reset();
         this.applied=detached;
         return true;
       });
@@ -225,18 +230,22 @@
         const referenceView=snapshot?.previews[0].view??(await this.sdk.request("previews.view.get",{preview:this.handles[0]})).state;
         const yaw=options.yaw??referenceView.yaw,pitch=options.pitch??referenceView.pitch,zoom=options.zoom??referenceView.zoom,pan=options.pan??referenceView.pan;
         if(referenceView.focus||referenceView.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
-        const frames=[];
+        const frames=[],surfaces=[];
         for(const [index,preview] of this.handles.entries()){
           const row=snapshot?.previews[index];
           const view=row?.view??(index?(await this.sdk.request("previews.view.get",{preview})).state:referenceView);
           if(view.focus||view.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
           const shapes=row?.shapes??await geometryApi.readShapes(this.sdk,preview);
+          surfaces.push(shapes);
           frames.push(global.LivingPhysiqueFraming.geometryFrame(shapes,yaw,pitch));
         }
+        this.camera.reset();
         for(let i=0;i<this.handles.length;i++){
           if(epoch!==this.epoch)throw new Error("Модель закрыта во время выравнивания.");
           await this.sdk.request("previews.view.set",{preview:this.handles[i],yaw,pitch,...global.LivingPhysiqueFraming.normalizedCamera(frames[i],frames[0],zoom,pan)});
         }
+        if(epoch!==this.epoch)throw new Error("Модель закрыта во время выравнивания.");
+        this.camera.bind(surfaces,frames,yaw,pitch);
         return {reference:frames[0],yaw,pitch,zoom,pan:pan.slice()};
       });
     }

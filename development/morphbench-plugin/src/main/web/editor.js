@@ -83,7 +83,7 @@
       for(const rule of descriptor.activityMatrix.rows)rule.perUnit.forEach((value,index)=>{const out=outputs.get(rule.activity+'.'+descriptor.regionOrder[index]);if(out)out.textContent=Number(value.toPrecision(6))+" / ед.";});
       document.getElementById("rulesSummary").textContent="Дневной лимит: "+descriptor.rules.dailyLimit+" нагрузки на область. Сохранение формы: "+descriptor.rules.graceDays+" игровых суток.";
     }
-    message(text,error=false){const node=document.getElementById("editorStatus");node.textContent=text;node.classList.toggle("error",error);node.dataset.valid=String(!error);}
+    message(text,error=false){const node=document.getElementById("editorStatus");node.textContent=text;node.dataset.pending=String(this.revision!==this.settledRevision);node.classList.toggle("error",error);node.dataset.valid=String(!error);}
     draft(){const config=copy(this.options.simulation().config);for(const binding of this.bindings){const raw=binding.input.value,value=binding.text?raw:Number(raw);if(!binding.text&&(!raw.trim()||!Number.isFinite(value)))throw new Error("Введите конечное число: "+binding.input.getAttribute("aria-label"));binding.set(config,value);}for(const profile of config.profiles)sparse(profile);config.settings.nutrition.mode=document.getElementById("nutritionMode").value;return config;}
     schedule(){++this.revision;clearTimeout(this.timer);this.message("Проверка и пересчёт сценария…");this.timer=setTimeout(()=>this.enqueue(),180);}
     enqueue(){

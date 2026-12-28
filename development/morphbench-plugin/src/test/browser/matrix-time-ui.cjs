@@ -46,7 +46,7 @@ async function run(){
   report.browser=context.browser()?.version();const page=context.pages()[0]||await context.newPage();
   page.on("console",m=>report.console.push({type:m.type(),text:m.text()}));page.on("pageerror",e=>report.pageErrors.push(e.stack||String(e)));
   page.on("requestfailed",r=>report.failedRequests.push({url:r.url(),error:r.failure()?.errorText}));page.on("response",r=>{if(r.status()>=400)report.failedResponses.push({url:r.url(),status:r.status()});});
-  await page.goto(host+"/",{waitUntil:"networkidle"});await page.locator("#addon-tab-living-physique").click();
+  await page.goto(host+"/",{waitUntil:"domcontentloaded"});await page.locator("#addon-tab-living-physique").click();
   const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});const frame=await(await iframe.elementHandle()).contentFrame();
   await frame.waitForFunction(()=>document.getElementById("status")?.textContent.includes("WebAssembly готово"),null,{timeout:30000});report.actualBrowserExecuted=true;
   sdk=(method,params={})=>frame.evaluate(({method,params})=>MorphbenchAddon.request(method,params),{method,params});
@@ -68,6 +68,8 @@ async function run(){
    assert.equal(projected.length,2);near(projected[0].scale,projected[1].scale);projected[0].projectedOrigin.forEach((value,i)=>near(value,projected[1].projectedOrigin[i],1e-9));near(projected[0].yaw,projected[1].yaw);near(projected[0].pitch,projected[1].pitch);return projected;
   }
 
+  await click("manualTab");
+  await require("./paths.cjs").expand(frame,"files","activitySettings","prediction","progression","detailsResults");
   await click("reset");const neutral=await snapshot("neutral");assert.equal(neutral.result.day,0);assert.ok(Object.values(neutral.result.regions).every(r=>r.condition===0));
   const order=["arms","shoulders","chest","core","back","legs"],matrix=await frame.locator("#activityMatrix tr").evaluateAll(nodes=>nodes.map(row=>({activity:row.dataset.activity,scale:Number(row.children[1].querySelector("input").value),cells:[...row.children].slice(3).map(c=>Number(c.querySelector("input").value))})));
   assert.equal(matrix.length,Object.keys(neutral.config.settings.activities).length);
@@ -78,8 +80,8 @@ async function run(){
   const prediction=await dryRun(neutral,"swim",10000);compareForecast(await forecastRows(),prediction);
   const afterInspection=await snapshot("after-dry-run");assert.deepEqual(afterInspection.state,neutral.state);assert.deepEqual(afterInspection.trace,neutral.trace);assert.equal(afterInspection.result.day,0);
   check("Selected action dry-run shows C++ requested, accepted and capped load without adopting state or time");
-  await screenshot("activity-matrix",frame.locator("section").filter({has:frame.locator("#activityMatrix")}));
-  await screenshot("forecast-before-training",frame.locator("section").filter({has:frame.locator("#forecast")}));
+  await screenshot("activity-matrix",frame.locator("#activitySettings"));
+  await screenshot("forecast-before-training",frame.locator("#prediction"));
   await click("train");const trained=await snapshot("single-action");assert.deepEqual(trained.state,prediction.state);assert.equal(trained.result.day,0);
   assert.ok(Object.values(trained.result.regions).every(r=>r.condition>0&&r.dailyLoad===1));
   const event=trained.trace.at(-1);assert.deepEqual({op:event.op,activity:event.activity,units:event.units,fromDay:event.fromDay,toDay:event.toDay,day:event.day},{op:"activity",activity:"swim",units:10000,fromDay:0,toDay:0,day:0});
@@ -99,9 +101,9 @@ async function run(){
   assert.equal(await frame.locator("#effects tr").count(),6);assert.match(await frame.locator("#effectSummary").textContent(),/Бездействие/);assert.ok(await frame.locator("#timeline li").count()>1);
   check("Grace lasts exactly its configured day; later inactivity drops all trained regions below initial form");
   await frame.locator("#clock").scrollIntoViewIfNeeded();await screenshot("clock-and-time-controls",iframe);
-  await screenshot("last-time-effect",frame.locator("section").filter({has:frame.locator("#effects")}));
+  await screenshot("last-time-effect",frame.locator("#detailsResults"));
 
-  await select("profile","cbbe");await select("model","CBBE-2.0.3/femalebody_1.nif");await click("reset");
+  await select("profile","cbbe");await select("model",require("./paths.cjs").models(args).cbbe);await click("reset");
   const cbbe=await snapshot("cbbe-neutral"),cbbeProfile=cbbe.config.profiles.find(p=>p.id==="cbbe");
   const armsRule=cbbeProfile.schema===2?cbbeProfile.matrices.athletic.rows.find(row=>row.output==="Arms"):cbbeProfile.morphs.find(row=>row.name==="Arms");assert.ok(armsRule.above.arms<0&&armsRule.below.arms>0);
   const armCells=await frame.locator("#morphMatrix tr").evaluateAll(nodes=>{const row=nodes.find(n=>n.firstChild.textContent==="Arms");return [...row.children].map(c=>[...c.querySelectorAll("input")].map(input=>Number(input.value)));});
@@ -112,7 +114,7 @@ async function run(){
   const cbbeTrained=await snapshot("cbbe-trained");assert.equal(cbbeTrained.result.day,30);assert.ok(cbbeTrained.result.morphs.Arms<0);assert.equal(cbbeTrained.trace.length,31);
   for(let i=1;i<cbbeTrained.trace.length;i++){assert.equal(cbbeTrained.trace[i].fromDay,i-1);assert.equal(cbbeTrained.trace[i].toDay,i);assert.equal(cbbeTrained.trace[i].units,600);assert.equal(cbbeTrained.trace[i].activity,"swim");}
   const cameraChecks=[{control:"automatic-after-training",projection:await readPairProjection()}];
-  for(const [control,yaw,zoom,pan] of [["front",0,1.25,[0,0]],["side",90,1.25,[0,0]],["back",180,1.25,[0,0]],["front",0,1.25,[0,0]],["torso",0,2,[0,-24]]]){
+  for(const [control,yaw,zoom,pan] of [["front",0,1.55,[0,0]],["side",90,1.55,[0,0]],["back",180,1.55,[0,0]],["front",0,1.55,[0,0]],["torso",0,2,[0,-24]]]){
    await click(control);const projection=await readPairProjection();near(projection[0].yaw,yaw);near(projection[0].zoom,zoom);projection[0].pan.forEach((n,i)=>near(n,pan[i]));cameraChecks.push({control,projection});
   }
   await sdk("previews.view.set",{preview:owned[1],zoom:.9,pan:[3,4]});await click("align");cameraChecks.push({control:"align-after-independent-camera-perturbation",projection:await readPairProjection()});
@@ -120,7 +122,7 @@ async function run(){
   check("Training and front/side/back/torso/align controls preserve equal world scale and projected origin",{cameraChecks});
   await screenshot("cbbe-trained-torso-pair",page.locator(".addon-preview-grid"));
   await frame.locator("#morphMatrix").evaluate(n=>n.closest("details").open=true);
-  await screenshot("signed-cbbe-morph-matrix",frame.locator("section").filter({has:frame.locator("#morphMatrix")}));
+  await screenshot("signed-cbbe-morph-matrix",frame.locator("#shapeSettings"));
   await page.screenshot({path:path.join(output,"desktop-full-page.png"),fullPage:true});
   await page.setViewportSize({width:1280,height:1080});await frame.locator("#clock").scrollIntoViewIfNeeded();
   const layout=await frame.evaluate(()=>({width:innerWidth,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,tableScrolls:[...document.querySelectorAll(".table-scroll")].map(n=>({width:n.clientWidth,scrollWidth:n.scrollWidth}))}));

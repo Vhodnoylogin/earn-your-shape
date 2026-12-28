@@ -24,7 +24,7 @@ async function run(){
  try{
   const page=context.pages()[0]||await context.newPage();report.browser=context.browser()?.version();
   page.on("console",m=>report.console.push({type:m.type(),text:m.text()}));page.on("pageerror",e=>report.pageErrors.push(e.stack||String(e)));page.on("requestfailed",r=>report.failedRequests.push({url:r.url(),error:r.failure()?.errorText}));page.on("response",r=>{if(r.status()>=400)report.failedResponses.push({url:r.url(),status:r.status()});});
-  await page.goto(host+"/",{waitUntil:"networkidle"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});const frame=await(await iframe.elementHandle()).contentFrame();
+  await page.goto(host+"/",{waitUntil:"domcontentloaded"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});const frame=await(await iframe.elementHandle()).contentFrame();
   await frame.waitForFunction(()=>document.getElementById("status")?.textContent.includes("WebAssembly готово"),null,{timeout:30000});report.actualBrowserExecuted=true;
   sdk=(method,params={})=>frame.evaluate(({method,params})=>MorphbenchAddon.request(method,params),{method,params});
   assert.deepEqual(await frame.evaluate(()=>LivingPhysiqueCatalog.source),build.source);assert.equal(await iframe.getAttribute("sandbox"),"allow-scripts");assert.deepEqual((await sdk("previews.list")).previews,[]);
@@ -48,12 +48,12 @@ async function run(){
   async function assertPair(data){const left=(await sdk("previews.morphs.get",{preview:owned[0]})).values,right=(await sdk("previews.morphs.get",{preview:owned[1]})).values;assert.deepEqual(left,{});const active=values=>Object.fromEntries(Object.entries(values).filter(([,value])=>value!==0));assert.deepEqual(active(right),active(data.previewResult.morphs));}
   async function nativeDownload(id,filename,savedAs=filename){await click(id);const pending=page.locator(".addon-export-controls");await pending.waitFor();const downloading=page.waitForEvent("download");await pending.locator("button").first().click();const download=await downloading;assert.equal(download.suggestedFilename(),filename);const destination=path.join(output,"exports",savedAs);fs.mkdirSync(path.dirname(destination),{recursive:true});await download.saveAs(destination);const bytes=fs.readFileSync(destination);report.downloads.push({filename,savedAs,bytes:bytes.length,sha256:sha(bytes)});return JSON.parse(bytes.toString("utf8"));}
 
+  await require("./paths.cjs").expand(frame,"files","progression","mealSettings","activitySettings","shapeSettings");
   if(args["capture-only"]==="true"){
    report.captureOnly=true;
    await screenshot("activity-inputs",frame.locator("#activityMatrix input").first());
    await screenshot("growth-and-decay-inputs",setting("rules.gain.arms"));
    await screenshot("signed-morph-inputs",frame.locator("#morphMatrix input").first());
-   await frame.locator("#nutritionMode").evaluate(n=>n.closest("details").open=true);
    await screenshot("nutrition-inputs",frame.locator("#nutritionMode"));
    await screenshot("scenario-inputs",frame.locator("#scenarioDays"));
    assert.deepEqual((await sdk("previews.list")).previews,[]);assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.failedRequests,[]);assert.deepEqual(report.failedResponses,[]);
@@ -62,7 +62,7 @@ async function run(){
 
   const initial=await snapshot("initial-calibration");assert.equal(initial.result.day,0);assert.equal(initial.previewMode,"calibration");assert.equal(initial.previewResult.day,30);assert.ok(initial.previewResult.regions.arms.condition>0);assert.deepEqual(initial.previewResult,await replayPreview(initial));
   assert.equal(await frame.locator("#activityMatrix input").count(),Object.keys(initial.config.settings.activities).length*8);assert.equal(await frame.locator("#rules input").count(),12);
-  await frame.locator("#model").selectOption("HIMBO-5.8/malebody_1.nif");await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
+  await frame.locator("#model").selectOption(require("./paths.cjs").models(args).himbo);await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
   check("Visible default calibration uses the exact C++ scenario while real day and history stay initial");
 
   await edit("activity.swim.arms",.25);const weighted=await snapshot("edited-activity-weight");assert.equal(weighted.config.settings.activities.swim.regions.arms,.25);assert.notEqual(weighted.previewResult.regions.arms.condition,initial.previewResult.regions.arms.condition);assert.equal(weighted.result.day,0);assert.deepEqual(weighted.scenario,initial.scenario);assert.deepEqual(weighted.previewResult,await replayPreview(weighted));await assertPair(weighted);
@@ -93,15 +93,15 @@ async function run(){
   await edit("rules.graceDays",2);await edit("rules.dailyLimit",.7);const ruled=await snapshot("edited-grace-cap");assert.equal(ruled.config.settings.rules.graceDays,2);assert.equal(ruled.config.settings.rules.dailyLimit,.7);assert.equal(ruled.result.day,0);assert.deepEqual(ruled.previewResult,await replayPreview(ruled));
   check("Decay, grace, daily cap and below-baseline signed coefficients replay the same finite scenario without advancing the real clock");
 
-  await scenario("scenarioRest",0);await scenario("scenarioDays",5);await scenario("scenarioFood",0);await frame.locator("#nutritionMode").evaluate(n=>n.closest("details").open=true);await frame.locator("#nutritionMode").selectOption("standalone");await editorIdle();const unfed=await snapshot("standalone-unfed");assert.ok(unfed.previewResult.nutrition.reserve<0);assert.equal(unfed.previewResult.nutrition.source,"standalone");
+  await scenario("scenarioRest",0);await scenario("scenarioDays",5);await frame.locator("#nutritionMode").selectOption("standalone");await editorIdle();await scenario("scenarioFood",0);const unfed=await snapshot("standalone-unfed");assert.ok(unfed.previewResult.nutrition.reserve<0);assert.equal(unfed.previewResult.nutrition.source,"standalone");
   await scenario("scenarioFood",6);const fed=await snapshot("standalone-fed");assert.ok(fed.previewResult.nutrition.reserve>unfed.previewResult.nutrition.reserve);assert.deepEqual(fed.previewResult,await replayPreview(fed));
   await edit("activity.swim.energyPerUnit",.01);const burned=await snapshot("activity-energy-burn");assert.ok(burned.previewResult.nutrition.reserve<fed.previewResult.nutrition.reserve);assert.equal(burned.config.settings.activities.swim.energyPerUnit,.01);assert.deepEqual(burned.previewResult,await replayPreview(burned));await assertPair(burned);
   await edit("morph.Lean.nutritionBelow",.25);const nutritionEdited=await snapshot("edited-nutrition-matrix");assert.ok(burned.previewResult.morphs.Lean>nutritionEdited.previewResult.morphs.Lean);assert.equal(nutritionEdited.previewResult.nutrition.reserve,burned.previewResult.nutrition.reserve);assert.deepEqual(nutritionEdited.previewResult,await replayPreview(nutritionEdited));await assertPair(nutritionEdited);
   await frame.locator("#nutritionMode").selectOption("survival");await editorIdle();const missing=await snapshot("survival-unavailable");assert.equal(missing.previewResult.nutrition.source,"unavailable");assert.equal(missing.previewResult.nutrition.reserve,0);
-  await frame.locator("#survivalSample").evaluate(n=>n.closest("details").open=true);await frame.locator("#survivalSample").selectOption("manual");await editorIdle();await scenario("survivalHunger",.8);const hunger=await snapshot("survival-manual-hunger");assert.equal(hunger.previewResult.nutrition.source,"survival");assert.ok(hunger.previewResult.nutrition.reserve<0);assert.deepEqual(hunger.previewResult,await replayPreview(hunger));
+  await frame.locator("#survivalSample").selectOption("manual");await editorIdle();await scenario("survivalHunger",.8);const hunger=await snapshot("survival-manual-hunger");assert.equal(hunger.previewResult.nutrition.source,"survival");assert.ok(hunger.previewResult.nutrition.reserve<0);assert.deepEqual(hunger.previewResult,await replayPreview(hunger));
   check("Nutrition off/standalone/Survival provenance, daily food and activity energy are evaluated by C++; unavailable Survival data stays explicit");
 
-  await frame.locator("#nutritionMode").selectOption("off");await editorIdle();await click("reset");await frame.locator("#activity").selectOption("swim");await frame.locator("#units").fill("600");await click("train");const actualBefore=await snapshot("actual-before-rate-edit");assert.equal(actualBefore.previewMode,"actual");assert.equal(actualBefore.scenario.steps.length,1);
+  await frame.locator("#nutritionMode").selectOption("off");await editorIdle();await click("manualTab");await click("reset");await frame.locator("#activity").selectOption("swim");await frame.locator("#units").fill("600");await click("train");const actualBefore=await snapshot("actual-before-rate-edit");assert.equal(actualBefore.previewMode,"actual");assert.equal(actualBefore.scenario.steps.length,1);
   await edit("rules.gain.arms",.06);const actualAfter=await snapshot("actual-retained-replay");assert.equal(actualAfter.result.day,actualBefore.result.day);assert.equal(actualAfter.scenario.steps.length,1);assert.ok(actualAfter.result.regions.arms.condition>actualBefore.result.regions.arms.condition);assert.deepEqual(actualAfter.previewResult,actualAfter.result);await assertPair(actualAfter);
   const replayed=await frame.evaluate(async data=>{const k=await LivingPhysiqueWorkbench.Kernel.create(LivingPhysiqueModule),s=new LivingPhysiqueWorkbench.Simulation(k,data.config,data.profile);s.import(data);return s.reconfigured(data.config).result;},actualAfter);assert.deepEqual(replayed.state,actualAfter.state);
   check("Editing rates replays retained real operations from their original anchor without duplicating a training action");
@@ -110,7 +110,7 @@ async function run(){
   const nativeAccepted=await frame.evaluate(async({settings,profile,config})=>{const candidate=JSON.parse(JSON.stringify(config));candidate.settings=settings;candidate.profiles[candidate.profiles.findIndex(p=>p.id===profile.id)]=profile;const k=await LivingPhysiqueWorkbench.Kernel.create(LivingPhysiqueModule);return k.request({schema:1,op:"initial",day:0,profile:profile.id,config:candidate});},{settings,profile,config:actualAfter.config});assert.equal(nativeAccepted.ok,true);
   check("Native settings.json and profile.json are downloaded as raw installable parser-compatible files with the edited values",{downloads:report.downloads});
 
-  const configuration=await nativeDownload("exportConfig","living-physique-configuration.json");assert.deepEqual(configuration,actualAfter.config);
+  const configuration=await nativeDownload("exportConfig","EarnYourShape-configuration.json");assert.deepEqual(configuration,actualAfter.config);
   await edit("activity.swim.arms",.5);await edit("rules.gain.arms",.12);await edit("rules.decay.arms",.03);await edit("morph.ArmsBiceps.above.arms",.08);
   await load("settings.json");const settingsReloaded=await snapshot("native-settings-reimport");assert.deepEqual(settingsReloaded.config.settings,settings);assert.deepEqual(settingsReloaded.scenario,actualAfter.scenario);assert.notDeepEqual(settingsReloaded.config.profiles,actualAfter.config.profiles);await assertPair(settingsReloaded);
   await load("himbo.json");const profileReloaded=await snapshot("native-profile-reimport");assert.deepEqual(profileReloaded.config,actualAfter.config);assert.deepEqual(profileReloaded.result,actualAfter.result);assert.deepEqual(profileReloaded.scenario,actualAfter.scenario);await assertPair(profileReloaded);
@@ -118,7 +118,7 @@ async function run(){
   check("Raw settings and body profile round-trip both matrices and regional growth and decline rates through the existing live comparison");
 
   await load("workbench.json",nutritionEdited);const reportReloaded=await snapshot("workbench-report-reimport");assert.deepEqual(reportReloaded.config,nutritionEdited.config);assert.deepEqual(reportReloaded.state,nutritionEdited.state);assert.deepEqual(reportReloaded.scenario,nutritionEdited.scenario);assert.deepEqual(reportReloaded.previewScenario,nutritionEdited.previewScenario);assert.equal(reportReloaded.previewMode,"calibration");assert.deepEqual(reportReloaded.previewResult,nutritionEdited.previewResult);await assertPair(reportReloaded);
-  await load("living-physique-configuration.json");const configReloaded=await snapshot("configuration-reimport");assert.deepEqual(configReloaded.config,configuration);assert.equal(configReloaded.result.day,0);assert.equal(configReloaded.scenario.steps.length,0);assert.equal(configReloaded.previewMode,"calibration");assert.deepEqual(configReloaded.previewResult,await replayPreview(configReloaded));await assertPair(configReloaded);
+  await load("EarnYourShape-configuration.json");const configReloaded=await snapshot("configuration-reimport");assert.deepEqual(configReloaded.config,configuration);assert.equal(configReloaded.result.day,0);assert.equal(configReloaded.scenario.steps.length,0);assert.equal(configReloaded.previewMode,"calibration");assert.deepEqual(configReloaded.previewResult,await replayPreview(configReloaded));await assertPair(configReloaded);
 
   assert.notEqual(configReloaded.previewResult.morphs.ArmsBicepsBack,0);const fewerOutputs=copy(profile);
   fewerOutputs.outputs=fewerOutputs.outputs.filter(row=>row.name!=="ArmsBicepsBack");for(const layer of Object.values(fewerOutputs.matrices))layer.rows=layer.rows.filter(row=>row.output!=="ArmsBicepsBack");
@@ -133,7 +133,7 @@ async function run(){
   const responseConfig=copy(configuration),responseProfile=responseConfig.profiles.find(p=>p.id==="himbo");responseConfig.settings.nutrition.mode="standalone";
   const responseRows=[{layer:"athletic",output:"ArmsFore",key:"morph.ArmsFore.above.arms",input:"arms",value:.5},{layer:"nutrition",output:"TorsoBellyChub",key:"morph.TorsoBellyChub.nutritionAbove",input:"reserve",value:.4}];
   for(const row of responseRows){assert.equal(responseProfile.matrices[row.layer].response,"signedSmoothstep");responseProfile.matrices[row.layer].rows=responseProfile.matrices[row.layer].rows.filter(item=>item.output!==row.output);responseProfile.matrices[row.layer].rows.push({output:row.output,response:"linear",above:{[row.input]:row.value}});}
-  await load("row-response-configuration.json",responseConfig);await scenario("scenarioDays",2);await scenario("scenarioRest",0);await scenario("scenarioUnits",120);await scenario("scenarioFood",6);
+  await load("row-response-configuration.json",responseConfig);await click("trainingTab");await scenario("scenarioDays",2);await scenario("scenarioRest",0);await scenario("scenarioUnits",120);await scenario("scenarioFood",6);
   const responseBefore=await snapshot("row-response-before");assert.ok(responseBefore.previewResult.regions.arms.condition>0);assert.ok(responseBefore.previewResult.nutrition.reserve>0);assert.deepEqual(responseBefore.previewResult,await replayPreview(responseBefore));await assertPair(responseBefore);
   for(const row of responseRows){
    const find=profile=>profile.matrices[row.layer].rows.find(item=>item.output===row.output);
@@ -146,7 +146,7 @@ async function run(){
 
   const nearCapacity=await frame.evaluate(async data=>{const k=await LivingPhysiqueWorkbench.Kernel.create(LivingPhysiqueModule),s=new LivingPhysiqueWorkbench.Simulation(k,data.config,data.profile);for(let i=0;i<2000;i++)s.act("advance",{day:0});return s.snapshot(data.source);},actualAfter);
   await load("near-capacity.json",nearCapacity);assert.deepEqual((await sdk("previews.list")).previews.map(p=>p.preview),owned);const capacityBefore=await snapshot("repeat-capacity-before"),capacityMorphs=(await sdk("previews.morphs.get",{preview:owned[1]})).values;
-  await frame.locator("#trainingDays").fill("365");await frame.locator("#repeat").click();await frame.waitForFunction(()=>!document.getElementById("open").disabled&&document.getElementById("status").classList.contains("error"));assert.match(await frame.locator("#status").textContent(),/2048/);
+  await click("manualTab");await frame.locator("#trainingDays").fill("365");await frame.locator("#repeat").click();await frame.waitForFunction(()=>!document.getElementById("open").disabled&&document.getElementById("status").classList.contains("error"));assert.match(await frame.locator("#status").textContent(),/2048/);
   const capacityAfter=await snapshot("repeat-capacity-rejected");assert.deepEqual(capacityAfter.state,capacityBefore.state);assert.deepEqual(capacityAfter.scenario,capacityBefore.scenario);assert.deepEqual(capacityAfter.previewResult,capacityBefore.previewResult);assert.deepEqual((await sdk("previews.morphs.get",{preview:owned[1]})).values,capacityMorphs);
   check("A repeat batch exceeding the retained 2048-operation limit is rejected atomically, leaving state and the applied mesh unchanged");
 
@@ -157,7 +157,7 @@ async function run(){
   const retained=await snapshot("missing-morph-import-rejected");assert.deepEqual(retained.config,actualAfter.config);await assertPair(retained);
   check("A same-profile import with an unknown TRI name is rejected before replacing configuration or touching the existing pair");
 
-  await screenshot("activity-editor",frame.locator("#activityMatrix input").first());await screenshot("morph-editor",frame.locator("#morphMatrix input").first());await screenshot("scenario-controls",frame.locator("#scenarioDays"));
+  await screenshot("activity-editor",frame.locator("#activityMatrix input").first());await screenshot("morph-editor",frame.locator("#morphMatrix input").first());await click("trainingTab");await screenshot("scenario-controls",frame.locator("#scenarioDays"));
   await page.setViewportSize({width:1280,height:1080});const layout=await frame.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(layout.scroll<=layout.client+1);await screenshot("narrow-editor",iframe);check("Editable matrices scroll inside their containers on a narrow panel",{layout});
   await page.setViewportSize({width:2560,height:1440});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await load("game-profile-test-case.json",actualAfter);
