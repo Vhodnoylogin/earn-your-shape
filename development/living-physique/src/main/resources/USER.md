@@ -132,15 +132,19 @@ selected profile clear Earn Your Shape's contributions.
 
 ## Optional Morphbench editor
 
-Import the separate add-on ZIP into Morphbench. Open a compatible mesh with
-matching morph data. The editor uses manual virtual days. Activity adds
-workload at the current day, and the day, rest and repeat controls advance
-time. Both matrices, regional speeds and nutrition rules are editable. Export
-`settings.json` and each edited profile to their respective locations under
-`SKSE/Plugins/LivingPhysique/` and `profiles/`. Keep a backup. The editor report
-is a workbench snapshot. Only settings and profile JSON are game inputs.
-Restart Skyrim or call `ReloadConfiguration()`. The source guide at
-`development/living-physique/docs/activity-matrix.md` includes worked examples.
+Load the editor ZIP into MorphBench and select a compatible mesh with TRI
+morphs. In **Симуляция**, add actions with **+**, set the quantities and use
+pauses to advance game time. Select **Запуск симуляции** to compare the original
+body on the left with the simulated body on the right.
+
+Use **Матрица** to edit the activity and morph matrices, regional rates and
+nutrition rules. Check the nutrition mode and the in-game body profiles, then use
+**Экспорт матрицы для мода · ZIP** and download the prepared file in MorphBench.
+Install `EarnYourShape-Matrix.zip` as a separate higher-priority mod. It supplies
+`SKSE/Plugins/LivingPhysique/settings.json` and the supported JSON profiles in
+`profiles/`. Keep your BodySlide output enabled. Disable the override to revert.
+Restart Skyrim or call `ReloadConfiguration()`. The separate simulation report
+can be reloaded into the editor. Keep it out of the game data folder.
 
 ## Integration API
 

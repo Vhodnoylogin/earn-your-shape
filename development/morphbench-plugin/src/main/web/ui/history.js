@@ -1,5 +1,4 @@
-/* Reports are rendered from the simulation selected in the tabs. Dry runs
- * have no effect on either the manual timeline or the displayed previews. */
+/* Inspect the actual last operation and the last twenty state changes. */
 ;(function (global) {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -61,33 +60,5 @@
     }
   }
 
-  function forecast(simulation, labels, activityText, row, order, getInput) {
-    const activity = $("activity").value;
-    const time = row?.unit === "realSeconds";
-    const api = row?.unit === "integrationEvents";
-    $("unitsLabel").textContent = time ? "Реальных секунд" : api ? "Событий API" : "Событий";
-    $("activityNote").textContent = time ? "Длительность задаёт нагрузку. Игровые часы остаются на месте."
-      : api ? "Учитывается только через API. Сама работа за станком не добавляет нагрузку."
-      : "Укажите количество засчитанных боевых событий.";
-    $("forecast").replaceChildren();
-    try {
-      const {units, survival} = getInput();
-      const day = simulation.result.day;
-      const {effects} = simulation.call("activity", {day, activity, units, survival});
-      if (!effects) throw new Error("Ядро не вернуло подробности нагрузки.");
-      $("forecastSummary").textContent = activityText(activity, units) + " · день " + day.toFixed(3);
-      $("forecastNutrition").textContent = nutrition(effects.nutrition);
-      for (const key of order) {
-        const r = effects.regions[key];
-        const values = [r.requestedLoad, r.acceptedLoad, r.cappedLoad, r.remainingDailyLoad];
-        const line = appendRow("forecast", labels[key] || key, [...values.map(value => value.toFixed(4)), signed(r.trainingDelta)]);
-        if (r.acceptedLoad > 0) line.className = "contributes";
-      }
-    } catch (error) {
-      $("forecastSummary").textContent = error.message;
-      $("forecastNutrition").textContent = "";
-    }
-  }
-
-  global.LivingPhysiqueHistory = {render, forecast};
+  global.LivingPhysiqueHistory = {render};
 })(globalThis);

@@ -72,8 +72,8 @@ boundary. Memory starts at 16 MiB and is capped at 64 MiB.
 
 Native actor selectors and scheduling settings remain in the configuration when
 the matrix editor validates, replays and exports `settings.json`. They configure
-the SKSE adapter; the browser uses its explicit manual clock and does not compile
-the native worker, actor registry or deferred application queue into WebAssembly.
+the SKSE adapter. The browser advances game time through list pauses and omits
+the native worker, actor registry and deferred application queue from WebAssembly.
 
 The package contains runtime HTML/CSS/JS/JSON only. It excludes source bundles,
 compilers, game assets and test inputs. `notices.json` retains exact dependency

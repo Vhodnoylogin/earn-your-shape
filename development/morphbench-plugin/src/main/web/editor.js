@@ -76,16 +76,16 @@
       $("globalRules").replaceChildren();for(const [key,label] of [["graceDays","Сохранение формы, игровых суток"],["dailyLimit","Дневной лимит нагрузки / область"]])this.input($("globalRules"),"rules."+key,label,descriptor.rules[key],(config,value)=>{config.settings.rules[key]=value;},{min:0,caption:label});
       const nutrition=descriptor.nutrition;$("nutritionMode").value=nutrition.mode;
       $("nutritionRules").replaceChildren();for(const [key,label] of [["basalPerDay","Базовый расход / день"],["reserveDays","Дней до предела запаса"],["foodPortion","Питательность одной порции"],["maxMeal","Максимум порций за приём"]])this.input($("nutritionRules"),"nutrition."+key,label,nutrition[key],(config,value)=>{config.settings.nutrition??=copy(nutrition);config.settings.nutrition[key]=value;},{min:0,caption:label});
-      this.updateDerived(descriptor);this.message("Настройки проверены C++-ядром.");
+      this.updateDerived(descriptor);this.message("Настройки проверены.");
     }
     updateDerived(descriptor){
       const outputs=new Map([...document.querySelectorAll("[data-per-unit]")].map(out=>[out.dataset.perUnit,out]));
       for(const rule of descriptor.activityMatrix.rows)rule.perUnit.forEach((value,index)=>{const out=outputs.get(rule.activity+'.'+descriptor.regionOrder[index]);if(out)out.textContent=Number(value.toPrecision(6))+" / ед.";});
-      document.getElementById("rulesSummary").textContent="Дневной лимит: "+descriptor.rules.dailyLimit+" нагрузки на область. Сохранение формы: "+descriptor.rules.graceDays+" игровых суток.";
+      document.getElementById("rulesSummary").textContent="Лимит на область за день · "+descriptor.rules.dailyLimit+"   /   Дней без спада · "+descriptor.rules.graceDays;
     }
     message(text,error=false){const node=document.getElementById("editorStatus");node.textContent=text;node.dataset.pending=String(this.revision!==this.settledRevision);node.classList.toggle("error",error);node.dataset.valid=String(!error);}
     draft(){const config=copy(this.options.simulation().config);for(const binding of this.bindings){const raw=binding.input.value,value=binding.text?raw:Number(raw);if(!binding.text&&(!raw.trim()||!Number.isFinite(value)))throw new Error("Введите конечное число: "+binding.input.getAttribute("aria-label"));binding.set(config,value);}for(const profile of config.profiles)sparse(profile);config.settings.nutrition.mode=document.getElementById("nutritionMode").value;return config;}
-    schedule(){++this.revision;clearTimeout(this.timer);this.message("Проверка и пересчёт сценария…");this.timer=setTimeout(()=>this.enqueue(),180);}
+    schedule(){++this.revision;clearTimeout(this.timer);this.options.pending?.();this.message("Проверка настроек…");this.timer=setTimeout(()=>this.enqueue(),180);}
     enqueue(){
       clearTimeout(this.timer);if(this.running||this.revision===this.settledRevision)return this.queue;
       this.running=true;
@@ -96,13 +96,13 @@
             try{
               const config=this.draft();await this.options.validate(config,()=>revision===this.revision);
               if(revision!==this.revision)continue;
-              this.valid=true;this.settledRevision=revision;this.updateDerived(this.options.simulation().describe());this.message("Изменения проверены C++ и применены. Сценарий пересчитан с начала; часы не идут.");
+              this.valid=true;this.settledRevision=revision;this.updateDerived(this.options.simulation().describe());this.message("Настройки применены.");
             }catch(error){
               if(revision!==this.revision)continue;
-              this.valid=!!error.configurationAccepted;this.settledRevision=revision;this.message(error.configurationAccepted?"Настройки проверены и сохранены, но предпросмотр недоступен: "+error.message:error.message+" Сохранены последние проверенные настройки и форма.",true);
+              this.valid=!!error.configurationAccepted;this.settledRevision=revision;this.message(error.configurationAccepted?"Настройки применены. Ошибка предпросмотра — "+error.message:error.message,true);
             }
           }
-        }finally{this.running=false;}
+        }finally{this.running=false;this.options.settled?.(this.valid);}
       })();
       return this.queue;
     }

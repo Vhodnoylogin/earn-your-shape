@@ -104,6 +104,34 @@ class MockSdk {
 function deferred(){let resolve;const promise=new Promise(value=>{resolve=value;});return {promise,resolve};}
 
 async function previewTests(PreviewPair) {
+  await test("animation patches only the right model and rejects incomplete replies and stale writers", async () => {
+    const sdk = new MockSdk(), pair = new PreviewPair(sdk);
+    const [left, right] = await pair.open("body", ["A"]);
+    sdk.models.get(left).values.B = .25;
+    sdk.models.get(right).values.B = .5;
+    await pair.apply({A: 0});
+    const draw = await pair.beginMotion();
+    const count = sdk.calls.length;
+    await draw({A: 0});
+    equal(sdk.calls.length, count, "Plateaus do not queue redundant host writes");
+    await draw({A: .25});
+    await draw({A: -.5});
+    equal(sdk.models.get(right).values, {A: -.5, B: .5}, "Only animated outputs are patched");
+    equal(sdk.models.get(left).values, {B: .25}, "Reference retains the user's other slider");
+    await pair.apply({A: 1});
+    await rejected(() => draw({A: .9}), /изменилась/);
+    equal(sdk.models.get(right).values.A, 1, "A late frame cannot overwrite the final result");
+    const broken = await pair.beginMotion();
+    const original = sdk.request.bind(sdk);
+    sdk.request = async (method, params) => {
+      const answer = await original(method,params);
+      if (method === "previews.morphs.set") delete answer.values.B;
+      return answer;
+    };
+    await rejected(() => broken({A: .5}), /не подтвердил/);
+    equal(pair.handles, [], "An unconfirmed partial write closes just this pair");
+    equal([...sdk.models.keys()], ["foreign"], "Foreign model survives failed playback");
+  });
   await test("batch preserves unrelated sliders and rolls back both windows at a newer revision",async()=>{
     for(const fault of ["none","revision","order","missing","value","rollback"]){
       const sdk=new MockSdk(),pair=new PreviewPair(sdk,["previews.morphs.batch"]);
@@ -636,7 +664,11 @@ async function main() {
       cfg.settings.nutrition.mode="standalone";
       cfg.settings.nutrition.foodPortion=1.25;
       const survival={available:false,enabled:false,hunger:0,wellFedThreshold:.2};
-      const definition={steps:sequence.example,survival};
+      const definition={steps:[
+        {kind:"activity",activity:"swim",quantity:5,unit:"minutes"},
+        {kind:"activity",activity:"melee",quantity:10,unit:"minutes",hitsPerMinute:12},
+        {kind:"food",quantity:4},{kind:"wait",quantity:30}
+      ],survival};
       const events=[
         {op:"activity",day:0,activity:"swim",units:300},
         {op:"activity",day:0,activity:"melee",units:120},
@@ -665,6 +697,30 @@ async function main() {
         ++report.assertions;assert.throws(()=>sequence.replay(kernel,cfg,"himbo",{steps:[explicit.steps[0],bad],survival}),/Шаг 2/);
       }
       ++report.assertions;assert.throws(()=>sequence.replay(kernel,cfg,"himbo",{steps:[{kind:"food",quantity:2048},explicit.steps[0]],survival}),/Шаг 2.*2048/);
+    });
+    await test("all grouped step results match individual requests on both runtimes", async () => {
+      const survival = {enabled:true, available:true, hunger:.3, wellFedThreshold:.2};
+      const cfg = copy(config);
+      cfg.settings.nutrition.mode = "survival";
+      for (const {id: profile} of cfg.profiles.filter(profile => profile.supported)) {
+        const input = {schema: 1, config: cfg, profile};
+        const state = (await both({...input, op: "initial", day: 0})).w.state;
+        const steps = Array.from({length: 16}, (_, i) => ({...[
+          {op:"advance"}, {op:"activity", activity:"swim", units:600}, {op:"feed", portions:2},
+          {op:"activity", activity:"powerAttack", units:27}
+        ][i % 4], day: i / 3, survival}));
+        const group = (await both({...input, op:"sequence", steps, state})).w;
+        let last = state;
+        for (const [i, step] of steps.entries()) {
+          const single = (await both({...input, ...step, state: last})).w;
+          equal(group.results[i], single, "Each prefix has its exact state, morphs, loads and effects");
+          last = single.state;
+        }
+        for (const rejected of [[], [...steps, steps.at(-1)], [{op:"initial", day:0}],
+            [steps[0], {...steps[1], state}], [steps[2], {...steps[0], day:0}]]) {
+          await invalid({...input, op:"sequence", state, steps:rejected});
+        }
+      }
     });
     await test("movement and combat classifiers are the native C++ functions",async()=>{
       const sample={seconds:1,distance:100,sameSpace:true,paused:false,mounted:false,swimming:false,sprinting:false,sneaking:false,running:true,locomoting:true};

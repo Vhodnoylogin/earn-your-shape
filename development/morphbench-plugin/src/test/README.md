@@ -19,6 +19,7 @@ Build both targets before running these commands from the editor directory:
 
 ```powershell
 node src/test/node/offline.cjs target/plugin '../../target/native/Release/living-physique-workbench-cli.exe'
+node src/test/node/playback.cjs target/plugin
 node src/test/browser/run.cjs --url http://127.0.0.1:55572 --output 'target/evidence/results-final'
 node src/test/browser/matrix-time-ui.cjs --url http://127.0.0.1:55572 --output 'target/evidence/ui'
 ```
@@ -30,6 +31,13 @@ instantiated WASM byte hash and native/source/asset identities in
 `target/test-results/offline.json`. Numerical tolerance allows different platform
 `std::exp` implementations; exact equality in measured cases is not a universal
 bit-identity claim.
+
+The Node playback suite checks timeline endpoints, slow writes, cancellation,
+all 16 body/mode combinations, long wait samples, a 2048-step run, report
+download size and import, legacy calibration and safe matrix ZIP entry names.
+It compares the full animation result to single-step C++ calls.
+The offline suite also compares the native and WASM sequence operation against
+individual calls, including failed groups.
 
 The browser runner installs/updates only `living-physique` in the explicitly
 selected loopback host, using the public plugin HTTP routes. **Use a private
@@ -56,7 +64,7 @@ checks actual sandbox/CSP and browser failures, retains report snapshots and
 screenshots, and verifies that the host main model remains unchanged.
 
 The matrix/time runner uses the already-installed plugin, without replacing it.
-It verifies matrix cells and rules against C++ `describe`, dry-run ownership,
+It verifies matrix cells and rules against C++ `describe`, single-action predictions,
 daily-cap and fractional-clock behavior, exact grace boundary, below-baseline
 decline, action/time trace metadata, signed CBBE coefficients, equal-world camera
 framing and narrow inspector layout. Camera math in `src/main/web/preview-framing.js`
@@ -75,14 +83,34 @@ and scoped cleanup. It retains the actual UI and numeric result. The offline
 suite independently compares the sequence's expanded C++ requests with the
 native CLI on all four supported body profiles.
 
-The same browser test covers the daily templates, no exercise, zero days,
-unit changes, automatic and manual preview updates, keyboard navigation,
-repeated queues, overflow rejection and restoring a saved plan. The narrow
-layout check waits for the iframe's actual width after each resize.
+The same browser test drives both tabs, the action/quantity list, meals,
+no exercise, unit changes, cancellation, skip, keyboard navigation, cycle
+limits and report import. It measures full playback of one, sixty and
+2048 operations with a real clock and samples both live morph vectors.
+It downloads and reimports the longest run. The narrow layout check waits
+for the iframe's actual width after each resize.
 On a host with snapshots, both previews take turns driving orientation,
 scale and pan. The test reconstructs their projected origins from geometry
 independently of the plugin. Pass `--screenshots on` on a covered body to
-capture the three illustrated examples. Direct game testing is separate.
+capture the illustrated simulation and matrix panels. Direct game testing is separate.
+
+### Development check on 2026-12-28
+
+MorphBench 0.11.0 and the 0.3.1 development ZIP
+(`a3183674583f53948f86d27d606a386180934d07113e3ba0d038adbcf347d593`)
+were checked on Windows with Chromium and installed NeverNude BodySlide outputs.
+Two complete timing runs measured 8.02–8.14 seconds for playback at 1, 60 and
+2048 operations. The longest list took a further 0.69–0.71 seconds to prepare
+with the pair already open. The downloaded report reimported with all 2048
+commands and the same LPST bytes. An earlier preview load returned
+`Failed to fetch` once. Both subsequent runs passed with request monitoring.
+
+The four-model check measured right-side displacement after 30 days of
+swimming and 60 further days of rest. Left geometry remained unchanged.
+The matrix download contained exactly five native JSON files. The native CLI
+accepted it both by itself and over the stock catalogue. All 1503 paired
+native/WASM queries passed with zero observed numeric difference. These
+checks did not start Skyrim or change game profiles.
 
 ## Visual calibration
 
@@ -138,7 +166,10 @@ normal checks nor screenshots prove an absence of self-intersections.
 Run src/test/browser/editor-ui.cjs against the already installed reviewed package
 before using the editor as a calibration tool. It verifies actual input edits,
 latest revision handling, invalid-draft preservation, scenario replay, native JSON
-downloads, nutrition controls and owned-preview cleanup. It includes a near-budget
+downloads, nutrition controls and owned-preview cleanup. The test also
+downloads the matrix ZIP through the host, reads it with Python's zipfile
+module (set --python to override the executable), verifies CRCs and checks
+all paths and JSON values against the edited configuration. It includes a near-budget
 repeat regression to prevent partially committed batches. It reimports the native
 settings, profile, complete configuration and report with an open comparison. It
 checks both matrices and rates, independent nutrition projection, retained handles,

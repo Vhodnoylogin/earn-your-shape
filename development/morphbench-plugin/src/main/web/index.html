@@ -17,223 +17,164 @@
   <script src="ui/history.js" defer></script>
   <script src="ui/models.js" defer></script>
   <script src="ui/program.js" defer></script>
+  <script src="ui/action-list.js" defer></script>
+  <script src="ui/playback.js" defer></script>
+  <script src="ui/files.js" defer></script>
   <script src="ui/studio.js" defer></script>
+  <script src="ui/player.js" defer></script>
   <script src="main.js" defer></script>
 </head>
 <body class="loading" aria-busy="true">
-  <header>
-    <h1><span class="mark" aria-hidden="true"></span>До и после</h1>
-    <span id="pairState" role="status">Загрузка…</span>
-  </header>
-  <div class="notices">
-    <p id="status" role="status">Загрузка C++ → WebAssembly…</p>
-    <p id="editorStatus" role="status" data-valid="true"></p>
-  </div>
-  <section class="compare" aria-label="Сравнение тел">
-    <div class="model-inputs">
-      <label>Профиль<select id="profile"></select></label>
-      <label>Модель с TRI<select id="model"></select></label>
+  <nav role="tablist" aria-label="Earn Your Shape">
+    <button id="simulationTab" role="tab" aria-controls="simulation" aria-selected="true">Симуляция</button>
+    <button id="matrixTab" role="tab" aria-controls="matrix" aria-selected="false" tabindex="-1">Матрица</button>
+  </nav>
+
+  <section id="common" aria-label="Тело и режим">
+    <div class="models">
+      <select id="profile" aria-label="Профиль тела" title="Профиль тела"></select>
+      <select id="model" aria-label="Модель с TRI"></select>
+      <button id="open">Открыть пару</button>
+      <button id="close" hidden>Закрыть пару</button>
     </div>
-    <button id="open" class="primary wide">Открыть пару · до и после</button>
     <div id="pairTools" hidden>
-      <div class="pair-legend">
-        <span>Слева <b>Исходное</b></span>
-        <span>Справа <b id="pairCaption">Результат</b></span>
-      </div>
+      <span id="pairState">До · После</span>
       <div class="cameras" role="group" aria-label="Камера обеих моделей">
         <button id="front">Спереди</button>
         <button id="side">Сбоку</button>
         <button id="back">Сзади</button>
         <button id="torso">Корпус</button>
-        <button id="align" title="Выровнять масштаб по исходному телу" aria-label="Выровнять масштаб">Выровнять</button>
-      </div>
-      <div class="sync">
-        <label class="check"><input id="live" type="checkbox" checked>Автообновление</label>
-        <button id="apply">Применить</button>
-        <button id="close" class="quiet">Закрыть пару</button>
+        <button id="align" title="Выровнять масштаб по исходному телу" aria-label="Выровнять масштаб">◎</button>
       </div>
     </div>
-    <p id="previewStatus" class="note" aria-live="polite"></p>
-  </section>
-
-  <nav role="tablist" aria-label="Как изменить форму">
-    <button id="trainingTab" role="tab" aria-controls="previewScenario" aria-selected="true">Тренировки</button>
-    <button id="sequenceTab" role="tab" aria-controls="interactionSequence" aria-selected="false" tabindex="-1">Очередь</button>
-    <button id="manualTab" role="tab" aria-controls="manualPanel" aria-selected="false" tabindex="-1">Вручную</button>
-  </nav>
-  <main>
-    <div class="nutrition-controls">
-      <label>Питание<select id="nutritionMode">
+    <div class="mode">
+      <select id="nutritionMode" aria-label="Режим питания" title="Режим в симуляции и settings.json">
         <option value="off">Только мышцы</option>
         <option value="standalone">Мышцы и жир</option>
         <option value="survival">Survival Mode</option>
         <option value="auto">Автовыбор</option>
-      </select></label>
-      <label id="foodField">Порций в сутки<input id="scenarioFood" type="number" min="0" max="10000" step="0.5" value="3"></label>
+      </select>
+      <label id="repeatField">Повторы списка<input id="sequenceCycles" type="number" min="1" max="2048" step="1" value="1"></label>
+      <span id="matrixProfile" hidden></span>
     </div>
-    <div id="survivalFields" hidden>
-      <label>Данные Survival<select id="survivalSample">
-        <option value="none">Режим выключен</option>
-        <option value="missing">Режим включён, нет данных</option>
-        <option value="manual">Задать голод вручную</option>
-      </select></label>
-      <div id="survivalValues" class="row">
-        <label>Голод (0…1)<input id="survivalHunger" type="number" min="0" max="1" step="0.05" value="0"></label>
-        <label>Порог сытости<input id="survivalThreshold" type="number" min="0" max="0.999999" step="0.05" value="0.2"></label>
-      </div>
-      <p class="note" id="survivalHelp"></p>
-    </div>
-    <section id="previewScenario" role="tabpanel" aria-labelledby="trainingTab">
-      <div class="row" id="workload">
-        <label>Ежедневное действие<select id="scenarioActivity"></select></label>
-        <label id="dailyAmount"><span id="scenarioUnitLabel">Секунд в день</span><input type="number" min="0" max="10000" step="1" value="600" id="scenarioUnits" aria-describedby="doseNote"></label>
-      </div>
-      <p class="note" id="doseNote"></p>
-      <div class="duration">
-        <label for="scenarioDays">Дней</label>
-        <input id="daySlider" type="range" min="0" max="365" value="30" aria-label="Длительность в игровых днях">
-        <input id="scenarioDays" type="number" min="0" max="365" step="1" value="30">
-      </div>
-      <label class="pause">Пауза после курса, дней без еды и нагрузки<input id="scenarioRest" type="number" min="0" max="3650" step="1" value="0"></label>
-      <div class="programs" role="group" aria-label="Готовые примеры на 30 дней">
-        <span>Примеры на 30 дней</span>
-        <button id="swimPlan" title="30 дней плавания по 10 минут без учёта еды">Плавание</button>
-        <button id="feastPlan" title="Та же нагрузка и 5 порций в сутки">Плавание + еда</button>
-        <button id="idlePlan" title="30 дней без тренировок и 5 порций в сутки">Только еда</button>
-      </div>
-      <p id="dailyCosts" class="note"></p>
-    </section>
-    <section id="interactionSequence" role="tabpanel" aria-labelledby="sequenceTab" hidden>
-      <div class="heading">
-        <h2 id="stepCount">Шагов · 0</h2>
-        <button class="quiet" id="sequenceExample">Загрузить пример</button>
-      </div>
-      <p class="note">Паузы двигают игровые часы. Движение и бой дают нагрузку в текущий день.</p>
-      <p id="emptyQueue">Добавьте действия в том порядке, в котором их выполняет персонаж.</p>
-      <ol id="sequenceRows" class="sequence-rows" aria-label="Шаги расчёта"></ol>
-      <div class="sequence-tools">
-        <button id="sequenceAdd">+ Действие</button>
-        <button id="sequenceWait">+ Пауза</button>
-        <button id="sequenceFood">+ Еда</button>
-      </div>
-      <p class="note" id="sequenceFoodNote" hidden></p>
-      <div class="queue-run">
-        <label><span>Повторений</span><input id="sequenceCycles" type="number" min="1" max="2048" step="1" value="1"></label>
-        <button class="primary" id="sequenceRun">Показать итог</button>
-        <button class="quiet" id="sequenceClear">Очистить</button>
-      </div>
-      <p id="sequenceStatus" class="note" aria-live="polite"></p>
-      <p id="sequenceResult" class="note" aria-live="polite"></p>
-    </section>
-    <section id="manualPanel" role="tabpanel" aria-labelledby="manualTab" hidden>
-      <div class="heading">
-        <h2 id="clock" aria-live="polite">Игровой день 0</h2>
-        <button id="reset" class="quiet">Сначала</button>
-      </div>
-      <div class="row">
-        <label>Действие<select id="activity"></select></label>
-        <label><span id="unitsLabel">Количество</span><input id="units" type="number" min="0" max="10000" step="1" value="600" aria-describedby="activityNote"></label>
-      </div>
-      <p id="activityNote" class="note"></p>
-      <div class="row">
-        <button class="primary" id="train">Выполнить</button>
-        <button id="nextDay">+ 1 день</button>
-      </div>
-      <div class="row">
-        <label>Дней тренировок<input id="trainingDays" type="number" min="1" max="365" step="1" value="30"></label>
-        <button id="repeat">Повторять ежедневно</button>
-      </div>
-      <div class="row" id="manualMeal">
-        <label>Порций<input id="foodUnits" type="number" min="0" max="10000" step="0.5" value="1"></label>
-        <button id="feed">Поесть</button>
-      </div>
-      <div class="row">
-        <label>Игровых часов<input id="hours" type="number" min="0" max="87600" step="0.5" value="6"></label>
-        <button id="advanceHours">Пропустить часы</button>
-      </div>
-      <div class="row">
-        <label>Дней бездействия<input id="restDays" type="number" min="0" max="3650" step="1" value="30"></label>
-        <button id="rest">Отдохнуть</button>
-      </div>
-      <p class="note">Одно действие оставляет часы на месте. При повторении каждый день начинается с пропуска суток.</p>
-      <details id="prediction"><summary>Вклад следующего действия</summary>
-        <p id="forecastSummary" class="note"></p>
-        <p id="forecastNutrition" class="note"></p>
-        <div class="table-scroll"><table><thead><tr><th>Область</th><th>Запрошено</th><th>Принято</th><th>Сверх лимита</th><th>Остаток лимита</th><th>Изменение формы</th></tr></thead><tbody id="forecast"></tbody></table></div>
-        <p class="note">Лимит действует отдельно для каждой области. Даже нагрузка сверх лимита обновляет время последней активности.</p>
-      </details>
-    </section>
-  </main>
-  <section class="results" aria-label="Итог расчёта">
-    <div class="heading"><h2>Форма тела</h2><p id="previewSource" aria-live="polite"></p></div>
-    <div id="regions"></div>
-    <div id="nutritionState"></div>
-    <p class="note scale">−1 спад &nbsp;·&nbsp; 0 исходная форма &nbsp;·&nbsp; +1 предел роста</p>
+    <p id="status" role="status">Загрузка C++ → WebAssembly…</p>
+    <p id="previewStatus" role="alert"></p>
   </section>
-  <div class="advanced">
-    <details id="detailsResults">
-      <summary>Морфы и история расчёта</summary>
-      <p class="note">Шкала формы условная. Изменение объёма зависит от модели и её TRI.</p>
-      <div class="table-scroll"><table><thead><tr><th>Морф</th><th>Значение</th></tr></thead><tbody id="morphs"></tbody></table></div>
-      <h3>Последний шаг</h3>
-      <p id="effectSummary" class="note"></p>
-      <div class="table-scroll"><table><thead><tr><th>Область</th><th>До → после</th><th>От времени</th><th>От нагрузки</th></tr></thead><tbody id="effects"></tbody></table></div>
-      <h3>Последние 20 шагов</h3><ol id="timeline" class="timeline" reversed></ol>
-    </details>
-    <section id="configuration" aria-label="Настройки мода">
-      <details id="progression">
-        <summary>Рост и потеря формы</summary>
-        <p id="rulesSummary" class="note"></p>
-        <div id="globalRules" class="row"></div>
-        <div class="table-scroll"><table><thead><tr><th>Область</th><th>Рост за нагрузку</th><th>Спад за день</th></tr></thead><tbody id="rules"></tbody></table></div>
-        <p class="note">Рост замедляется при приближении к +1. Спад направлен к −1.</p>
-      </details>
-      <details id="mealSettings">
-        <summary>Расход и питательность еды</summary>
-        <div id="nutritionRules" class="row"></div>
-        <p class="note">Порция задаёт питательность одного предмета в очереди. В тренировках задаётся суточное число порций. Крупный суточный объём делится на несколько приёмов.</p>
-      </details>
-      <details id="activitySettings">
-        <summary>Нагрузка по областям</summary>
-        <p class="note">Масштаб действия умножается на вес каждой области от 0 до 1. Под полем показана нагрузка за одну секунду или событие. Дневной лимит ограничивает рост мышц, расход продолжается.</p>
-        <div class="table-scroll"><table class="matrix"><thead id="activityHead"></thead><tbody id="activityMatrix"></tbody></table></div>
-      </details>
-      <details id="shapeSettings">
-        <summary>Влияние областей на морфы</summary>
-        <p class="note">Укажите коэффициенты при +1 и −1 отдельно для каждой области и питания. Минимум и максимум ограничивают итог. Знак зависит от устройства морфа.</p>
-        <div class="table-scroll"><table class="matrix morph-matrix"><thead id="morphHead"></thead><tbody id="morphMatrix"></tbody></table></div>
-      </details>
-    </section>
-    <details id="files">
-      <summary>Проверка и файлы</summary>
-      <div class="buttons">
-        <button id="roundtrip">Проверить сохранение</button>
-        <button id="geometry">Измерить вершины</button>
-        <button id="export">Экспорт отчёта</button>
+
+  <section id="simulation" role="tabpanel" aria-labelledby="simulationTab">
+    <div class="scroll" id="program">
+      <div id="survivalFields" hidden>
+        <label>Данные Survival<select id="survivalSample">
+          <option value="none">Режим выключен</option>
+          <option value="missing">Нет данных</option>
+          <option value="manual">Задать вручную</option>
+        </select></label>
+        <div id="survivalValues" hidden>
+          <label>Голод<input id="survivalHunger" type="number" min="0" max="1" step="0.01" value="0.1"></label>
+          <label>Порог<input id="survivalThreshold" type="number" min="0" max="0.999999" step="0.01" value="0.2"></label>
+        </div>
+        <p class="note" id="survivalHelp"></p>
       </div>
-      <p id="measurement" class="note">Геометрия ещё не измерена.</p>
+      <div class="columns">
+        <span>Действие</span><span>Количество</span>
+        <button class="text" id="sequenceClear" title="Убрать все действия и повторы">Очистить</button>
+      </div>
+      <ol id="sequenceRows" aria-label="Действия по порядку"></ol>
+      <p id="emptyQueue" hidden>Добавьте первое действие</p>
+      <button id="sequenceAdd" aria-label="Добавить действие" title="Добавить действие">+</button>
+      <p id="sequenceHint" class="note"></p>
+      <p id="sequenceFoodNote" class="warning"></p>
+      <details id="results" hidden>
+        <summary><span id="resultTitle">Результат</span></summary>
+        <div class="metrics" id="regions"></div>
+        <p class="note" id="nutritionState"></p>
+        <details id="history">
+          <summary>Последнее действие и история</summary>
+          <p class="note" id="effectSummary"></p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Область</th><th>До → после</th><th>Спад</th><th>Нагрузка</th></tr></thead>
+              <tbody id="effects"></tbody>
+            </table>
+          </div>
+          <ol id="timeline" reversed></ol>
+        </details>
+        <details id="details">
+          <summary>Морфы и геометрия</summary>
+          <button id="geometry">Измерить форму</button>
+          <p class="note" id="measurement"></p>
+          <table><thead><tr><th>Морф</th><th>Вклад мода</th></tr></thead><tbody id="morphs"></tbody></table>
+        </details>
+        <button class="secondary" id="export">Сохранить отчёт JSON</button>
+      </details>
+    </div>
+    <div class="actions">
+      <p id="sequenceStatus" role="status"></p>
+      <div id="transport" hidden>
+        <div class="playhead"><span id="currentStep"></span><span id="clock"></span></div>
+        <progress id="progress" value="0" max="1" aria-label="Ход симуляции"></progress>
+      </div>
+      <button class="primary run" id="sequenceRun" aria-label="Запуск симуляции" title="Проиграть список за 8 секунд после расчёта и загрузки моделей">Запуск симуляции</button>
+      <div id="running" hidden>
+        <button id="stop">Остановить</button>
+        <button id="finish" class="primary">Показать итог</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="matrix" role="tabpanel" aria-labelledby="matrixTab" hidden>
+    <div id="configuration" class="scroll">
+      <details id="activityPanel" open>
+        <summary>Действия → группы мышц</summary>
+        <p class="note">Нагрузка за единицу равна весу области, умноженному на масштаб. Расход указан в порциях.</p>
+        <div class="table-scroll" tabindex="0" aria-label="Коэффициенты действий">
+          <table class="matrix"><thead id="activityHead"></thead><tbody id="activityMatrix"></tbody></table>
+        </div>
+      </details>
+      <details id="morphPanel">
+        <summary>Мышцы и питание → морфы <span id="profileTitle"></span></summary>
+        <p class="note">Для каждого морфа задайте вклад при развитии (+1) и потере формы (−1). Справа — питание и пределы.</p>
+        <div class="table-scroll" tabindex="0" aria-label="Коэффициенты морфов">
+          <table class="matrix"><thead id="morphHead"></thead><tbody id="morphMatrix"></tbody></table>
+        </div>
+      </details>
+      <details id="rulePanel">
+        <summary>Рост, спад и питание</summary>
+        <p class="note" id="rulesSummary"></p>
+        <div class="fields" id="globalRules"></div>
+        <table><thead><tr><th>Область</th><th>Рост за нагрузку</th><th>Спад за день</th></tr></thead><tbody id="rules"></tbody></table>
+        <div id="nutritionRules" class="fields"></div>
+      </details>
+      <details id="profilesPanel">
+        <summary>Профили тел в игре</summary>
+        <div class="fields">
+          <label>Мужской профиль<select id="maleProfile"></select></label>
+          <label>Женский профиль<select id="femaleProfile"></select></label>
+        </div>
+        <p class="note">Профиль вверху выбирает модель для просмотра. Эти два поля задают профили мода в игре.</p>
+      </details>
+      <details id="files">
+        <summary>Импорт и отдельные файлы</summary>
+        <label>Настройки, профиль, конфигурация или отчёт JSON<input type="file" id="importFile" accept=".json,application/json"></label>
+        <div class="fields">
+          <button id="exportSettings">settings.json</button>
+          <button id="exportConfig">Конфигурация редактора</button>
+          <select id="exportProfile" aria-label="Профиль для экспорта"></select>
+          <button id="exportBodyProfile">Профиль JSON</button>
+        </div>
+        <p id="source" class="note"></p>
+        <details id="textExport">
+          <summary>Текст последнего JSON</summary>
+          <textarea id="report" readonly rows="7" aria-label="Последний JSON"></textarea>
+        </details>
+      </details>
+      <p class="note" id="installHint">Установите ZIP поверх мода как отдельный мод настроек. Свою сборку BodySlide оставьте включённой.</p>
+    </div>
+    <div class="actions">
+      <p id="editorStatus" role="status" data-valid="true"></p>
       <p id="fileStatus" role="status"></p>
-      <h3>Настройки для Skyrim</h3>
-      <div class="row">
-        <label>Мужской профиль<select id="maleProfile" class="config-input"></select></label>
-        <label>Женский профиль<select id="femaleProfile" class="config-input"></select></label>
-      </div>
-      <p class="note">Оба профиля записываются в settings.json. Сравнение использует профиль вверху панели.</p>
-      <div class="buttons">
-        <button id="exportSettings">Сохранить settings.json</button>
-        <button id="exportConfig">Конфигурация стенда</button>
-      </div>
-      <div class="row">
-        <label>Файл профиля<select id="exportProfile"></select></label>
-        <button id="exportBodyProfile">Сохранить профиль</button>
-      </div>
-      <p class="note">В моде файлы лежат в <code>SKSE/Plugins/LivingPhysique/</code>. Сохраните <code>settings.json</code> и каждый изменённый <code>profiles/&lt;id&gt;.json</code> отдельно. MorphBench показывает кнопку загрузки над панелью.</p>
-      <label>Импорт JSON<input id="importFile" type="file" accept=".json,application/json"></label>
-      <p class="note">Отчёт восстанавливает сценарий, полная конфигурация начинает новый. Настройки или отдельный профиль повторяют текущий расчёт. Импорт проходит проверку C++.</p>
-      <details><summary>Текст для сохранения</summary><textarea id="report" readonly rows="8" aria-label="Отчёт JSON"></textarea></details>
-      <p id="source" class="note"></p>
-    </details>
-  </div>
-  <footer>Предпросмотр показывает вклад Earn Your Shape в выбранную модель. Одежду, игровую анимацию и физику проверяйте в Skyrim.</footer>
+      <button class="primary" id="exportMatrix">Экспорт матрицы для мода · ZIP</button>
+    </div>
+  </section>
 </body>
 </html>

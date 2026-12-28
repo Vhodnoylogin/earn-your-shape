@@ -10,26 +10,24 @@ preview operations, with no second simulation formula.
 
 ## Compare two bodies
 
-Select a profile, check the suggested NIF and click **Открыть пару**.
-The left body stays at its original shape. The right body follows the selected tab.
-Moving either camera aligns the other view at the same scale.
+Select a profile, check the suggested NIF and choose **Запуск симуляции**.
+The left body stays at its original shape. The right plays the ordered list
+in about eight seconds after calculation and loading. Select **Открыть пару**
+to inspect the two models first.
 
 | Tab | Try it |
 | --- | --- |
-| [Тренировки](src/main/docs/images/training.png) | Compare 30 days of swimming with [the same exercise plus food](src/main/docs/images/nutrition.png). Choose **Только еда** to stop training and keep the daily meals. |
-| [Очередь](src/main/docs/images/queue.png) | Add a day of rest, a swim and a meal. Repeat the three steps 30 times and select **Показать итог**. |
-| Вручную | Inspect the load, apply a single action and advance game time explicitly. |
+| [Симуляция](src/main/docs/images/simulation.png) | Play the default 30 days of swimming. Switch to **Мышцы и жир**, add **Еда** with **+** and enter 5 to compare daily meals with the same workout. |
+| [Матрица](src/main/docs/images/matrix.png) | Change growth rates, activity weights or morph coefficients. Download **EarnYourShape-Matrix.zip** through MorphBench for use as a settings override in Skyrim. |
 
-![Earn Your Shape showing a mixed queue and the initial and resulting HIMBO shapes](src/main/docs/images/queue.png)
+![Initial and trained HIMBO shapes alongside the action list](src/main/docs/images/simulation.png)
 
 In the development build, [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
 with SDK v1 was tested against HIMBO, CBBE, 3BA and BHUNP. The illustrations
 show the installed HIMBO NeverNude body. No NIF or TRI files are included.
 The earlier Living Physique 0.3.0 editor was also tested on RC2 and RC3.
 
-The lower panels contain load and morph matrices, growth and decline rates,
-nutrition, history, geometry measurements and exports. See the
-[workbench guide](src/main/docs/workbench.md), [build instructions](src/main/docs/build.md)
+See the [workbench guide](src/main/docs/workbench.md), [build instructions](src/main/docs/build.md)
 and [test procedures](src/test/README.md).
 
 Independent model previews use
@@ -45,8 +43,8 @@ Use the sibling CLAW checkout described in the build guide or supply
 its `development/common part` directory with `--projection-dir`.
 The host needs neither the game DLL nor the CLAW mod.
 
-On hosts advertising `previews.morphs.batch`, paired previews share a monotonic
-input revision. The editor checks the revision and both returned morph maps.
+At each endpoint, hosts advertising `previews.morphs.batch` receive a shared
+input revision. During playback only the right side receives slider updates. The editor checks the revision and both returned morph maps.
 On hosts with `previews.snapshot`, geometry measurements for the two models
 belong to one host revision. A stale response invalidates the measurement.
 Older SDK v1 hosts keep the per-shape geometry route.
