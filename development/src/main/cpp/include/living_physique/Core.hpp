@@ -18,6 +18,18 @@ using Regions = std::array<double, regionCount>;
 inline constexpr std::array<std::string_view, regionCount> regionNames{
     "arms", "shoulders", "chest", "core", "back", "legs"};
 
+// Stable six-region API. Optional muscle groups use the gain and decay
+// of their parent, but have individual loads and recovery clocks.
+inline constexpr std::array<std::string_view, 6> muscleNames{
+    "biceps", "triceps", "forearms", "lats", "calves", "glutes"};
+inline constexpr std::size_t muscleCount = muscleNames.size();
+inline constexpr std::array<Region, muscleCount> muscleParents{
+    Region::arms, Region::arms, Region::arms, Region::back, Region::legs, Region::legs};
+constexpr std::size_t parentIndex(std::size_t i) noexcept {
+    return static_cast<std::size_t>(muscleParents[i]);
+}
+using MuscleWeights = std::array<double, muscleCount>;
+
 struct Rules {
     Regions gain{0.12, 0.12, 0.12, 0.12, 0.12, 0.12};
     Regions decay{0.035, 0.035, 0.035, 0.035, 0.035, 0.035};
@@ -71,7 +83,14 @@ struct State {
     std::int64_t quotaDay{};
     std::array<RegionState, regionCount> regions{};
     NutritionState nutrition{};
+    // Missing in old checkpoints. Until the first regional exercise the
+    // implicit condition, clock and amount already spent equal the parent's.
+    std::optional<std::array<RegionState, muscleCount>> muscles;
 };
+inline const RegionState& muscleState(const State& state, std::size_t i) noexcept {
+    return state.muscles ? (*state.muscles)[i] : state.regions[parentIndex(i)];
+}
+void enableMuscles(State& state) noexcept;
 
 // Pure functions: reject invalid inputs without partially mutating state.
 bool valid(const Rules& rules) noexcept;
@@ -96,6 +115,7 @@ struct MorphRule {
     double nutritionAbove{};
     std::optional<Response> athleticResponse;
     std::optional<Response> nutritionResponse;
+    MuscleWeights muscleBelow{}, muscleAbove{};
     bool operator==(const MorphRule&) const = default;
 };
 struct CompiledProjection;
@@ -119,6 +139,9 @@ MorphValues evaluate(const State& state, const Profile& profile, bool includeNut
 MorphValues evaluate(const State& state, const CompiledProjection& projection, bool includeNutrition = false);
 
 // Stable little-endian format; bounded, finite, atomic decode. No game pointers.
+inline constexpr std::size_t legacyStateBytes = 32 + regionCount * 24;
+inline constexpr std::size_t baseStateBytes = legacyStateBytes + 16;
+inline constexpr std::size_t regionalStateBytes = baseStateBytes + muscleCount * 24;
 std::vector<std::uint8_t> encode(const State& state);
 bool decode(std::span<const std::uint8_t> bytes, State& result) noexcept;
 } // namespace lp

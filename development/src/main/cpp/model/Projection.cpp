@@ -7,6 +7,13 @@
 static_assert(morph_matrix::interfaceVersion == 1);
 namespace lp {
 using detail::require;
+namespace {
+// Keep the six old inputs and the reserve in their original order. This
+// keeps the accumulation order of existing rows independent of opt-in data.
+constexpr std::size_t reserveInput = regionCount;
+constexpr std::size_t firstMuscle = reserveInput + 1;
+constexpr std::size_t inputCount = firstMuscle + muscleCount;
+} // namespace
 bool sameMorphIdentity(std::string_view left, std::string_view right) noexcept
 {
     if (left.size() != right.size()) return false;
@@ -59,6 +66,11 @@ bool valid(const Profile& profile) noexcept
                 return false;
             }
         }
+        for (std::size_t i = 0; i < muscleCount; ++i) {
+            if (!std::isfinite(morph.muscleAbove[i]) || !std::isfinite(morph.muscleBelow[i]) ||
+                (profile.schemaVersion == 1 && (morph.muscleAbove[i] != 0.0 || morph.muscleBelow[i] != 0.0)))
+                return false;
+        }
         for (std::size_t i = 0; i < regionCount; ++i) {
             if (!std::isfinite(morph.below[i]) || !std::isfinite(morph.above[i])) {
                 return false;
@@ -77,7 +89,6 @@ void compileProfile(Profile& profile)
     plan->schemaVersion = profile.schemaVersion;
     plan->athleticResponse = profile.athleticResponse;
     plan->nutritionResponse = profile.nutritionResponse;
-    constexpr std::size_t inputCount = regionCount + 1;
     require(profile.morphs.size() <= std::numeric_limits<std::size_t>::max() / inputCount,
         "morph profile exceeds numerical index range");
     plan->edges.reserve(profile.morphs.size() * inputCount);
@@ -85,12 +96,15 @@ void compileProfile(Profile& profile)
     for (std::size_t target = 0; target < profile.morphs.size(); ++target) {
         const auto& morph = profile.morphs[target];
         plan->targets.push_back({morph.minimum, morph.maximum, 1.0});
-        for (std::size_t input = 0; input < inputCount; ++input) {
-            const bool nutrition = input == regionCount;
+        const auto count = profile.schemaVersion == 1 ? firstMuscle : inputCount;
+        for (std::size_t input = 0; input < count; ++input) {
+            const bool nutrition = input == reserveInput;
             const auto response = nutrition ? morph.nutritionResponse.value_or(profile.nutritionResponse)
                                             : morph.athleticResponse.value_or(profile.athleticResponse);
-            const double gain = nutrition ? morph.nutritionAbove : morph.above[input];
-            const double negativeGain = nutrition ? morph.nutritionBelow : morph.below[input];
+            const double gain = nutrition ? morph.nutritionAbove :
+                input < regionCount ? morph.above[input] : morph.muscleAbove[input - firstMuscle];
+            const double negativeGain = nutrition ? morph.nutritionBelow :
+                input < regionCount ? morph.below[input] : morph.muscleBelow[input - firstMuscle];
             if (profile.schemaVersion == 2 && gain == 0.0 && negativeGain == 0.0) continue;
             plan->edges.push_back({.input = input, .target = target,
                 .function = response == Response::linear ? 6U : morph_matrix::signedEndpointSmoothstep,
@@ -126,11 +140,12 @@ MorphValues evaluate(const State& state, const CompiledProjection& projection, b
     if (!projection.supported) return values;
     // The shared evaluator owns every endpoint product, both layers' single
     // reduction, the one output bound and final binary32 rounding.
-    constexpr std::size_t inputCount = regionCount + 1;
     std::array<double, inputCount> inputs{};
     for (std::size_t index = 0; index < regionCount; ++index)
         inputs[index] = state.regions[index].condition;
-    if (includeNutrition) inputs[regionCount] = state.nutrition.reserve;
+    if (includeNutrition) inputs[reserveInput] = state.nutrition.reserve;
+    for (std::size_t i = 0; i < muscleCount; ++i)
+        inputs[firstMuscle + i] = muscleState(state, i).condition;
     std::vector<morph_matrix::Workspace> work(projection.targets.size());
     std::vector<double> outputs(projection.targets.size());
     const morph_matrix::NumericPolicy policy{
@@ -141,7 +156,7 @@ MorphValues evaluate(const State& state, const CompiledProjection& projection, b
         [&](std::size_t index) noexcept { return inputs[index]; },
         [&](std::size_t index) noexcept {
             auto edge = projection.edges[index];
-            if (!includeNutrition && edge.input == regionCount) edge.gain = edge.negativeGain = 0.0;
+            if (!includeNutrition && edge.input == reserveInput) edge.gain = edge.negativeGain = 0.0;
             return edge;
         },
         [&](std::size_t index) noexcept {

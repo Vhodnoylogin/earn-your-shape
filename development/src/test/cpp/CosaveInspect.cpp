@@ -110,7 +110,7 @@ Json inspect(Bytes data, bool playerReplay) {
         require(saved.version == 1 && lp::decodeDeferred(saved.bytes, checkpoint), "Invalid LPAS deferred checkpoint");
         auto header = saved.bytes.subspan(4);
         codec = u32(header);
-        require(codec != 2 || records->contains(inboxId), "LPDF v2 requires the paired inbox record");
+        require(codec < 2 || records->contains(inboxId), "LPDF v2+ requires the paired inbox record");
     } else {
         require((saved.version == 1 && saved.bytes.size() == 176) || (saved.version == 2 && saved.bytes.size() == 192),
             "Invalid legacy LPST version or size");

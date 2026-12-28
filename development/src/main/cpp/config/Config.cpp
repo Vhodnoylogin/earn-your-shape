@@ -1,4 +1,6 @@
 #include "living_physique/Config.hpp"
+#include "Regional.hpp"
+#include "../model/Metabolism.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <bitset>
@@ -25,9 +27,16 @@ double number(const Json& value) {
     require(std::isfinite(result), "Non-finite setting");
     return result;
 }
-Regions regions(const Json& object, Regions fallback = {}) {
+Regions regions(const Json& object, Regions fallback = {}, MuscleWeights* muscles = nullptr) {
     require(object.is_object(), "Region settings must be an object");
     for (const auto& [key, value] : object.items()) {
+        if (muscles) {
+            const auto muscle = std::find(muscleNames.begin(), muscleNames.end(), key);
+            if (muscle != muscleNames.end()) {
+                (*muscles)[static_cast<std::size_t>(muscle - muscleNames.begin())] = number(value);
+                continue;
+            }
+        }
         const auto region = std::find(regionNames.begin(), regionNames.end(), key);
         require(region != regionNames.end(), "Unknown region: " + key);
         fallback[static_cast<std::size_t>(region - regionNames.begin())] = number(value);
@@ -116,7 +125,8 @@ Profile profile(const Json& data) {
                         auto& value = above ? target->nutritionAbove : target->nutritionBelow;
                         if (coefficients.contains("reserve")) value = number(coefficients.at("reserve"));
                     } else {
-                        (above ? target->above : target->below) = regions(coefficients);
+                        auto& muscles = above ? target->muscleAbove : target->muscleBelow;
+                        (above ? target->above : target->below) = regions(coefficients, {}, &muscles);
                     }
                 }
             }
@@ -126,7 +136,7 @@ Profile profile(const Json& data) {
     compileProfile(p);  // Validates the complete profile before constructing the projection.
     return p;
 }
-Settings settings(const Json& data) {
+Settings settings(const Json& data, bool regional) {
     schema(data);
     Settings s;
     s.enabled = data.at("enabled").get<bool>();
@@ -208,6 +218,8 @@ Settings settings(const Json& data) {
     require(valid(s.nutrition), "Invalid nutrition rules");
     const auto& activities = data.at("activities");
     require(activities.is_object() && activities.size() <= 128, "Invalid activity catalogue");
+    s.regional = regional || std::any_of(activities.begin(), activities.end(),
+        [](const auto& entry) { return entry.contains("muscles"); });
     for (const auto& [name, entry] : activities.items()) {
         require(!name.empty() && name.size() <= 128 && name.find('\0') == std::string::npos,
                 "Invalid activity name");
@@ -220,19 +232,41 @@ Settings settings(const Json& data) {
         for (double w : a.weights) require(w >= 0 && w <= 1, "Activity weights must be 0..1");
         require(std::any_of(a.weights.begin(), a.weights.end(), [](double w) { return w > 0; }),
                 "Activity requires a positive region weight");
+        if (s.regional) {
+            a.muscles = detail::exerciseWeights(name, a.weights);
+            if (entry.contains("muscles")) {
+                const auto& overrides = entry.at("muscles");
+                require(overrides.is_object(), "Muscle weights must be an object");
+                for (const auto& [key, value] : overrides.items()) {
+                    const auto muscle = std::find(muscleNames.begin(), muscleNames.end(), key);
+                    require(muscle != muscleNames.end(), "Unknown muscle: " + key);
+                    const auto w = number(value);
+                    require(w >= 0 && w <= 1, "Muscle weights must be 0..1");
+                    (*a.muscles)[static_cast<std::size_t>(muscle - muscleNames.begin())] = w;
+                }
+            }
+        }
         s.activities.emplace(name, a);
     }
     return s;
 }
-Configuration configuration(const Json& settingsData, const Json& profiles) {
+Configuration configuration(const Json& settingsData, const Json& profiles, std::string_view preview = {}) {
     Configuration result;
-    result.settings = settings(settingsData);
+    const auto& male = settingsData.at("maleProfile").get_ref<const std::string&>();
+    const auto& female = settingsData.at("femaleProfile").get_ref<const std::string&>();
+    bool regional = false;
     require(profiles.is_array() && profiles.size() <= 128, "Invalid body profile catalogue");
     for (const auto& data : profiles) {
         auto p = profile(data);
+        // Keeping an unused regional profile on disk must not upgrade saves.
+        if (p.id == preview || p.id == male || p.id == female) {
+            for (const auto& morph : p.morphs)
+                if (morph.muscleAbove != MuscleWeights{} || morph.muscleBelow != MuscleWeights{}) regional = true;
+        }
         const auto id = p.id;
         require(result.profiles.emplace(id, std::move(p)).second, "Duplicate profile: " + id);
     }
+    result.settings = settings(settingsData, regional);
     for (const auto& id : {result.settings.maleProfile, result.settings.femaleProfile}) {
         const auto it = result.profiles.find(id);
         require(it != result.profiles.end(), "Selected profile is missing: " + id);
@@ -244,7 +278,9 @@ Configuration configuration(const Json& settingsData, const Json& profiles) {
 
 State trainActivity(const State& state, double day, double units,
                     const Activity& activity, const Rules& rules) {
-    return train(state, day, units * activity.scale, activity.weights, rules);
+    auto next = advance(state, day, rules);
+    detail::applyLoad(next, units * activity.scale, activity.weights, rules, 1.0, activity.muscles);
+    return next;
 }
 
 Regions activityCoefficients(const Activity& activity) noexcept {
@@ -254,11 +290,11 @@ Regions activityCoefficients(const Activity& activity) noexcept {
     return result;
 }
 
-Configuration parseConfiguration(std::string_view json) {
+Configuration parseConfiguration(std::string_view json, std::string_view preview) {
     require(json.size() <= 1024 * 1024, "Configuration exceeds 1 MiB");
     const auto data = Json::parse(json);
     require(data.is_object(), "Configuration envelope must be an object");
-    return configuration(data.at("settings"), data.at("profiles"));
+    return configuration(data.at("settings"), data.at("profiles"), preview);
 }
 
 Configuration loadConfiguration(const std::filesystem::path& directory) {

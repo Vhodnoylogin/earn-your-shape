@@ -24,6 +24,8 @@ void apply(Physiology& actor, const DeferredCommand& c) {
         state.quotaDay = static_cast<std::int64_t>(std::floor(c.day));
         state.nutrition.day = std::min(c.day, state.nutrition.day + gap);
         for (auto& region : state.regions) region.lastActiveDay = std::min(c.day, region.lastActiveDay + gap);
+        if (state.muscles)
+            for (auto& muscle : *state.muscles) muscle.lastActiveDay = std::min(c.day, muscle.lastActiveDay + gap);
         actor.active = true;
         actor.observation = c.sample;
         return;

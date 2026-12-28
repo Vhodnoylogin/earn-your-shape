@@ -49,7 +49,7 @@ State simulate(const State& state, double day, const Rules& rules,
     if (const auto* exercise = std::get_if<Exercise>(&action)) {
         const auto& activity = exercise->activity;
         const auto gainScale = 1.0 - detail::demand(source, current) * severity(next.nutrition.reserve);
-        detail::applyLoad(next, exercise->units * activity.scale, activity.weights, rules, gainScale);
+        detail::applyLoad(next, exercise->units * activity.scale, activity.weights, rules, gainScale, activity.muscles);
         const auto energy = exercise->units * activity.energyPerUnit;
         next.nutrition = expendNutrition(next.nutrition, day, energy, nutrition, current);
         if (effects && nutritionActive(source)) effects->energyPortions = energy;
