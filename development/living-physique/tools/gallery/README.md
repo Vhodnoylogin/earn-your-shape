@@ -7,7 +7,7 @@ camera angle. It never interpolates shapes.
 
 ## Repeating the captures
 
-Use an isolated Morphbench 0.11.0 RC2 with the matching Living Physique editor
+Use an isolated Morphbench 0.11.0 RC2 with the matching Earn Your Shape editor
 enabled. The [editor tests](../../../morphbench-plugin/src/test/README.md) explain
 the browser setup. Use the covered HIMBO 5.8, CBBE 2.0.3, 3BA 2.48 and BHUNP
 3.34 NeverNude models, both weight endpoints and their matching TRI files.

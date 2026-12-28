@@ -89,7 +89,7 @@ identity separately.
 
 The default CMake path builds CommonLib from source with every Skyrim runtime
 enabled. CommonLib's tests, Xbyak, instruction patch safety fetch and automatic
-prebuilt downloads are disabled. Living Physique does not patch instructions.
+prebuilt downloads are disabled. Earn Your Shape does not patch instructions.
 An optional precompiled `CommonLibSSE.lib` can avoid rebuilding the SDK. The
 qualified local artifact has SHA256
 `7c66d088b907afaed5786ac11922dd5d721d452d1a66dac657a7bfa568368d5a`,
@@ -195,7 +195,7 @@ in `target/native`, run the following.
 ```powershell
 python -B development/living-physique/tools/build.py mcm --build-dir target/native
 python -B development/living-physique/tools/package.py --build-dir target/native
-$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/LivingPhysique-0.3.0-SE.zip').Path
+$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.3.1-SE.zip').Path
 python -B development/living-physique/src/test/python/run_suite.py --native target/native --component target/native/mcm
 ```
 
@@ -228,7 +228,7 @@ product files under `development`, records the Git revision and file digests
 in `SOURCE.json` and rejects nested archives and game binaries.
 
 ```powershell
-python -B development/living-physique/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/LivingPhysique-0.3.0-source.zip
+python -B development/living-physique/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.3.1-source.zip
 ```
 
 ## Comparing repeated Papyrus builds

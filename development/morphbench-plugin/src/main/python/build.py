@@ -1,4 +1,4 @@
-"""Compile the current checkout's Living Physique C++ source and package its workbench.
+"""Compile the current checkout's Earn Your Shape C++ source and package its workbench.
 
 No native mod, Morphbench, game or MO2 installation is changed. The native-owned
 resolver locates the shared projection in an external CLAW checkout.
@@ -122,7 +122,7 @@ def verify_source(source: Path, json_include: Path, projection_dir: Path, pin: b
     if expected.get("schema") != 3 or expected.get("repository") != "living-physique":
         raise ValueError("Invalid shared-source lock")
     if any(expected.get(key) != actual[key] for key in ("files", "projection")):
-        raise ValueError("Shared Living Physique inputs differ from native-source.json; review before --pin-source")
+        raise ValueError("Shared Earn Your Shape inputs differ from native-source.json; review before --pin-source")
     if expected.get("jsonHeaders") != actual["jsonHeaders"]:
         raise ValueError("nlohmann/json headers differ from native-source.json; review before --pin-source")
     # The content hashes remain authoritative when unrelated native files advance.
@@ -131,8 +131,8 @@ def verify_source(source: Path, json_include: Path, projection_dir: Path, pin: b
 
 def runtime_notices(local: dict, source: Path) -> dict:
     result = {
-        "notice": "Living Physique workbench. Original code and documentation: MIT. Third-party notices below apply to their respective components.",
-        "components": [{"name": "Living Physique", "license": "MIT",
+        "notice": "Earn Your Shape workbench. Original code and documentation: MIT. Third-party notices below apply to their respective components.",
+        "components": [{"name": "Earn Your Shape", "license": "MIT",
                         "text": (REPOSITORY / "LICENSE").read_text(encoding="utf-8")},
                        {"name": "CLAW Projection v1", "license": "MIT",
                         "text": (source / "src/main/resources/licenses/CLAW-LICENSE.txt").read_text(encoding="utf-8")},
@@ -154,7 +154,7 @@ def runtime_notices(local: dict, source: Path) -> dict:
 def native_root(*values: str | None) -> Path:
     # Legacy configurations may name this checkout, never a second source tree.
     if any(value is not None and resolve(value) not in (PRODUCT, PRODUCT.parent, REPOSITORY) for value in values):
-        raise ValueError("Use the Living Physique checkout containing this editor")
+        raise ValueError("Use the Earn Your Shape checkout containing this editor")
     return PRODUCT
 
 
@@ -239,7 +239,7 @@ def build(args: argparse.Namespace) -> dict:
                '-sEXPORTED_FUNCTIONS=["_lp_request","_lp_response_size","_malloc","_free"]',
                '-sEXPORTED_RUNTIME_METHODS=["UTF8ToString","HEAPU8"]', "--no-entry", "-o", str(kernel)]
     compiler_version = subprocess.check_output([*compiler, "--version"], text=True).splitlines()[0]
-    print("Compiling shared Living Physique C++ into embedded WebAssembly...", flush=True)
+    print("Compiling shared Earn Your Shape C++ into embedded WebAssembly...", flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
     after_source = source_identity(source, json_include, projection_dir)
     if any(after_source[key] != locked[key] for key in ("files", "jsonHeaders", "projection")):
@@ -262,7 +262,7 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("Plugin exceeds default Morphbench package limits")
     if any(path.stat().st_size > 4 * 1024 * 1024 for path in actual_paths):
         raise ValueError("Plugin asset exceeds Morphbench's default 4 MiB per-file limit")
-    archive = output.parent / f"LivingPhysique-Morphbench-{manifest['version']}.zip"
+    archive = output.parent / f"EarnYourShape-Morphbench-{manifest['version']}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zipped:
         for path in actual_paths:
             relative = path.relative_to(output).as_posix()

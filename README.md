@@ -1,19 +1,27 @@
-# Living Physique — Activity-Driven Body Morphs
+# Earn Your Shape
 
-[![The same HIMBO character before and after thirty simulated daily swims](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/Living-Physique.png)](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0)
+[![Earn Your Shape · the same character before and after training](development/living-physique/src/main/resources/publication/nexus/draft/Header.png)](development/living-physique/src/main/resources/publication/nexus/draft/Earn-Your-Shape.png)
 
-Living Physique is free of charge and open source. The original code and
+Your character builds muscle through movement and combat. Rest long enough
+and the gains fade. With nutrition enabled, meals and activity also change
+body fat.
+
+Previously released as [Living Physique 0.3.0](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0), the build used for the screenshots.
+The new name appears in the installer, SkyUI and MorphBench. Install one
+version at a time. The DLL, scripts, optional ESP, configuration directory,
+save records and RaceMenu key retain their existing identities.
+
+Earn Your Shape is free of charge and open source. The original code and
 documentation are available under the [MIT License](LICENSE). Third-party
 components retain their own licenses.
 
-## 0.3.0 for Skyrim Special Edition
+## Skyrim Special Edition
 
 Running trains your legs, melee works your upper body and swimming uses all
 six regions. Each region develops separately. Long breaks cost muscle.
 Your skills, stats and base weight stay the same.
 
-Download the [single game installer](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-SE.zip)
-and open it in MO2 or Vortex. Choose one starting mode.
+Open the game installer in MO2 or Vortex and choose one starting mode.
 
 | Mode | What changes |
 | --- | --- |
@@ -46,7 +54,7 @@ no invented offscreen exercise or meals. See
 save semantics and reproducible offline load tests.
 
 The release photographs show a single covered HIMBO setup in Skyrim SE.
-Download the [interactive comparisons](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-Gallery.zip),
+Download the [interactive comparisons from 0.3.0](https://github.com/Vhodnoylogin/living-physique/releases/download/v0.3.0/LivingPhysique-0.3.0-Gallery.zip),
 extract them and open `index.html` locally. Drag the divider to compare
 training, rest and surplus food. The [test notes](development/living-physique/src/test/release/0.3.0.md)
 explain the accelerated calendar and scripted activity.
@@ -79,7 +87,7 @@ Build it from this checkout with [the editor instructions](development/morphbenc
 Install the editor ZIP into Morphbench. The game archive stays independent.
 
 The source-grounded [matrix and actor-scheduling design](development/living-physique/docs/matrix-runtime-design.md)
-compares CLAW and Living Physique and specifies numeric result storage. The
+compares CLAW and Earn Your Shape and specifies numeric result storage. The
 background actor runtime binds its named state and morph outputs to the same
 pinned numerical matrix evaluator used by CLAW. Activity, nutrition and engine
 interpretation remain outside that evaluator. Native and Morphbench builds
@@ -110,3 +118,10 @@ before their first safe sample.
 The repository’s `architecture/graph/graph-snapshot.json` retains historical paths from 9df8c13f4820943379b9c68558a67d14aa39cd22. Resolve old src/ under development/living-physique/, main and test docs under development/living-physique/docs/ and development/living-physique/docs/testing/, and native build and package scripts under development/living-physique/tools/. The editor lock uses paths relative to development/living-physique/.
 
 See [runtime boundaries](development/living-physique/docs/runtime-constraints.md) and [editor constraints](development/living-physique/docs/editor-constraints.md).
+
+## Inspiration
+
+[Krou705’s question on the CLAW discussion page](https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588)
+about [Pumping Iron](https://www.nexusmods.com/skyrimspecialedition/mods/13434)
+and [Stay In Shape](https://www.nexusmods.com/skyrimspecialedition/mods/50371)
+inspired this project. Earn Your Shape works independently of all three.

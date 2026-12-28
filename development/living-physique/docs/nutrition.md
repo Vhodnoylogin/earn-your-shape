@@ -125,7 +125,7 @@ Survival's observed hunger replaces standalone basal demand. Deprivation is
 `max(0,hunger - boundary)/(1 - boundary)`; over an elapsed interval it consumes
 `deprivation * elapsedDays / reserveDays`. Food adds reserve only when its sampled
 hunger is strictly below the stage-1 boundary. Bethesda independently performs
-the meal's hunger relief; Living Physique does not credit that relief a second
+the meal's hunger relief; Earn Your Shape does not credit that relief a second
 time. Exercise expenditure is a separate authored body-reserve cost in both
 modes and does not write or increment Bethesda hunger.
 

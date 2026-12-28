@@ -34,7 +34,7 @@ def scenario(*, new_game=False):
         q.await_value("Still tracked", "Tracked", True)
         q.call("Still ready", "LivingPhysique", "IsReady", [], True)
         return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game",
-                    name="Living Physique SE in the initial new game world", steps=q.steps)
+                    name="Earn Your Shape SE in the initial new game world", steps=q.steps)
     q.wait("baseline movement sample", 1.5)
     for i in range(4):
         request = dict(domain="se-gameplay", action="move", direction="forward", durationSeconds=.8)
@@ -52,7 +52,7 @@ def scenario(*, new_game=False):
     q.await_value("Restored legs", "LegCondition", observed)
     q.await_value("Restored arms", "ArmCondition", 0.)
     return dict(schemaVersion=1, requireSaveCustody=True, cell="QASmoke",
-                name="Living Physique SE movement without exercise calls", steps=q.steps)
+                name="Earn Your Shape SE movement without exercise calls", steps=q.steps)
 
 
 if __name__ == "__main__":

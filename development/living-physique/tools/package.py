@@ -78,14 +78,14 @@ def main() -> int:
     parser.add_argument("--config", default="Release")
     parser.add_argument("--dll", help="Explicit built LivingPhysique.dll path")
     parser.add_argument("--mcm-dir", help="Component built by build.py mcm, defaults to <build-dir>/mcm")
-    parser.add_argument("--output", help="Output ZIP, defaults to target/package/LivingPhysique-<version>-SE.zip")
+    parser.add_argument("--output", help="Output ZIP, defaults to target/package/EarnYourShape-<version>-SE.zip")
     args = parser.parse_args()
     build_dir = output_path(args.build_dir)
-    version = re.search(r"^project\(LivingPhysique VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
+    version = re.search(r"^project\(EarnYourShape VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
                         (ROOT / "CMakeLists.txt").read_text(encoding="utf-8"), re.MULTILINE)
     if not version:
         raise ValueError("Missing CMake product version")
-    output = output_path(args.output or f"target/package/LivingPhysique-{version.group(1)}-SE.zip")
+    output = output_path(args.output or f"target/package/EarnYourShape-{version.group(1)}-SE.zip")
     if output.suffix.casefold() != ".zip":
         raise ValueError("--output must name a ZIP file")
     if args.dll:
@@ -131,7 +131,7 @@ def main() -> int:
             if notice.suffix.casefold() not in {".txt", ".md"}:
                 raise ValueError(f"Only notice text belongs in NOTICES: {notice}")
             payload[f"NOTICES/{notice.relative_to(notices).as_posix()}"] = read_required(notice)
-    payload["NOTICES/LivingPhysique-MIT.txt"] = read_required(ROOT / "LICENSE")
+    payload["NOTICES/EarnYourShape-MIT.txt"] = read_required(ROOT / "LICENSE")
     receipt = read_required(build_dir / "projection-inputs.json")
     reviewed = read_required(MODULE / "src/main/dependencies/projection-source.json")
     if json.loads(receipt) != json.loads(reviewed):
@@ -158,7 +158,7 @@ def main() -> int:
     payload.update(mcm_payload(local_path(args.mcm_dir) if args.mcm_dir else build_dir / "mcm"))
     payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml")
     manifest = {
-        "product": "Living Physique",
+        "product": "Earn Your Shape",
         "version": version.group(1),
         "createdUtc": datetime.now(timezone.utc).isoformat(),
         "qualification": "development build; game qualification pending; offline evidence is recorded separately",

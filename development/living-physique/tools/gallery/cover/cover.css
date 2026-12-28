@@ -45,8 +45,8 @@ article:after {
 .crest span,.rule span {width:7.1vw; height:1px; background:linear-gradient(90deg,transparent,#deb981)}
 .crest span:last-child,.rule span:last-child {transform:rotate(180deg)}
 .edition {margin:1.25vw 0 2.1vw; padding-left:.3vw}
-h1 {font:400 6.31vw/.99 "Times New Roman",serif; text-transform:uppercase; letter-spacing:.035vw; margin:0}
-h1 span {display:block; font-size:7.95vw; letter-spacing:.54vw; padding-left:.54vw; background:var(--foil); color:transparent; background-clip:text}
+h1 {font:400 8.6vw/.96 "Times New Roman",serif; text-transform:uppercase; letter-spacing:.035vw; margin:0}
+h1 span {display:block; font-size:5.2vw; letter-spacing:.36vw; padding-left:.36vw; line-height:1.22; background:var(--foil); color:transparent; background-clip:text}
 .rule {margin:1.72vw 0; font:1.08vw/1 "Times New Roman",serif; gap:.55vw}
 .rule span {width:13.8vw}
 p {margin:0; display:flex; align-items:center; gap:.86vw; font-size:1.18vw; letter-spacing:.132vw; color:#e5e4d4}
@@ -58,8 +58,8 @@ p i {display:inline-block; width:.31vw; height:.31vw; background:var(--gilt); tr
   .crest svg {width:8vw; height:8vw}
   .crest span,.edition,.rule,.seam i,.caption {display:none}
   .copy {padding:0 0 0 1.4vw; flex-flow:row wrap; align-content:center; justify-content:center}
-  h1 {font-size:5.55vw}
-  h1 span {font-size:6.7vw}
+  h1 {font-size:7.66vw}
+  h1 span {font-size:4.65vw; letter-spacing:.25vw; padding-left:.25vw}
   p {margin:1.65vw 0 0; font-size:1.27vw; letter-spacing:.18vw}
   .portrait img {height:150%; top:-5%}
   .portrait:after {display:none}

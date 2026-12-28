@@ -97,8 +97,8 @@ class Batch:
         self.tool('mcm-open-journal','menu',{'action':'open','name':'Journal Menu'},True);self.journal=True
         self.poll(self.journal_open,lambda v:v is True,5,'Journal open')
         mods=self.poll(lambda:self.gfx('get',MODLIST+'.entryList',depth=3,limit=128),
-            lambda rows:isinstance(rows,list) and len([r for r in rows if r.get('modName')=='Living Physique'])==1,8,'MCM actual registration')
-        index,entry=next((i,r) for i,r in enumerate(mods) if r.get('modName')=='Living Physique')
+            lambda rows:isinstance(rows,list) and len([r for r in rows if r.get('modName')=='Earn Your Shape'])==1,8,'MCM actual registration')
+        index,entry=next((i,r) for i,r in enumerate(mods) if r.get('modName')=='Earn Your Shape')
         gfx_integer(entry.get('modIndex'),0,127,'MCM modIndex')
         self.gfx('call',ROOT+'.startPage',args=[])
         self.gfx('batch',ops=[{'op':'set','path':MODLIST+'.selectedIndex','value':index},

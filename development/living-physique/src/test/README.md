@@ -23,7 +23,7 @@ All three require owned save/load support in a disposable test profile.
 Mode 0 also opens the actual [SkyUI panel](release/skyui.py), checks the
 registered mod and English labels, changes modes and verifies the native
 value and rendered text again after save/load. Use a clean profile where
-Living Physique registers first. Unexpected entries fail the scenario.
+Earn Your Shape registers first. Unexpected entries fail the scenario.
 
 For the optional outdoor portion of mode 2, also compile and stage
 [LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in that test profile.
@@ -108,7 +108,7 @@ their TRI, texture sets, plugin and scripts through VFS pins. Compile the
 read and clock helpers separately and stage them only for this test.
 Validate the scenario with the installed Autotest `config-check` first.
 Run `python -B development/living-physique/src/test/release/capture.py <trial> <Autotest.cmd> <CaptureClient.exe>`.
-The script submits one managed run with the requester Living Physique.
+The script submits one managed run with the requester Earn Your Shape.
 It never acquires a second reservation. Review the before/after fields of
 each camera marker, the actual frames and the restoration receipt. A window
 capture does not guarantee synchronization with a particular render frame.
@@ -212,7 +212,7 @@ delivery, timing, outfit fit and rendering still need independent evidence.
 ## Inspect owned SKSE co-saves
 
 `living-physique-cosave-inspect <co-save.skse>` reads the SKSE format-1 envelope
-and isolates the Living Physique block by serialization UID. The same production
+and isolates the Earn Your Shape block by serialization UID. The same production
 C++ decoders validate LPDF, LPST and LPIN. The tool reports each actor's saved
 conditions, reserve, clock and queue counts. Read-only input is bounded at
 256 MiB. It refuses malformed, incomplete or invalid-marked LP data and omits
@@ -250,7 +250,7 @@ and the native passive model.
 
 The [four-body photo matrix](../../docs/testing/four-body-photo-checkpoints.md) binds front
 and side captures for each of three shapes to the original calendar, player,
-wardrobe and Living Physique observations.
+wardrobe and Earn Your Shape observations.
 
 No test order, profile installation or launch is performed by these sources.
 For a new Skyrim Autotest scenario record exact DLL/PEX/config hashes,
@@ -259,7 +259,7 @@ Treat SE, AE and VR runtime acceptance independently.
 
 1. Load a controlled humanoid player with a known preset and a separate test
    morph key. Record all six condition values and per-key morph values. Baseline
-   Living Physique contributions must be zero; the separate key must survive.
+   Earn Your Shape contributions must be zero; the separate key must survive.
 2. Perform measured running, swimming, melee hits, bow hits, bow bashes and
    incoming blocks. Verify affected regions and daily caps. Repeat idle/menu,
    mounted, falling and cell-transition controls. Inspect native log/event

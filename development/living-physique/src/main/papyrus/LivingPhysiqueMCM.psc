@@ -9,11 +9,15 @@ Bool _restorePending = False
 Bool _menuOpen = False
 
 Int Function GetVersion()
-    Return 2
+    Return 3
+EndFunction
+
+Function RefreshTitle()
+    ModName = "Earn Your Shape"
 EndFunction
 
 Event OnConfigInit()
-    ModName = "Living Physique"
+    RefreshTitle()
     Pages = New String[1]
     Pages[0] = "General"
     InitializeChoices()
@@ -31,6 +35,8 @@ Event OnGameReload()
     _requestSerial += 1
     _restorePending = False
     _menuOpen = False
+    ; ModName can be restored from a save created before the rename.
+    RefreshTitle()
     Parent.OnGameReload()
     If _selectedMode >= 0 && _selectedMode <= 2
         ; Only a legacy save without native mode state can use this request.
@@ -80,10 +86,10 @@ Function RequestMode(Int wanted)
         If actual == wanted
             _selectedMode = wanted
         Else
-            Debug.Notification("Living Physique: mode change unconfirmed. Current mode: " + ModeLabel(actual))
+            Debug.Notification(ModName + ": mode change unconfirmed. Current mode: " + ModeLabel(actual))
         EndIf
     Else
-        Debug.Notification("Living Physique: mode request could not be queued.")
+        Debug.Notification(ModName + ": mode request could not be queued.")
     EndIf
     If _menuOpen
         ForcePageReset()

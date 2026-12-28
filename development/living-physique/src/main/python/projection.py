@@ -42,7 +42,7 @@ def resolve(source: Path | None = None, *, release: bool = False,
     for name, digest in expected["files"].items():
         path = root / name
         if not path.is_file():
-            raise ValueError(f"Missing {path}. Check out CLAW alongside Living Physique or set CLAW_COMMON.")
+            raise ValueError(f"Missing {path}. Check out CLAW alongside Earn Your Shape or set CLAW_COMMON.")
         files[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         # Always check the interface and the build script before running any CMake
         # from the checkout. Local experiments may change only the implementation.

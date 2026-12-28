@@ -48,7 +48,7 @@ std::map<std::uint32_t, Record> lpRecords(Bytes data, std::uint32_t count) {
     std::map<std::uint32_t, Record> records;
     for (std::uint32_t i = 0; i < count; ++i) {
         const auto id = u32(data), version = u32(data), size = u32(data);
-        require(id != invalidId, "Living Physique marked the saved state invalid");
+        require(id != invalidId, "Earn Your Shape marked the saved state invalid");
         require(id == actorsId || id == inboxId || id == clockId || id == legacyId || id == lp::nutritionModeRecordId,
             "Unsupported LP co-save record");
         require(records.emplace(id, Record{version, take(data, size)}).second, "Duplicate LP co-save record");
@@ -95,11 +95,11 @@ Json inspect(Bytes data, bool playerReplay) {
         const auto id = u32(data), count = u32(data), size = u32(data);
         const auto body = take(data, size);
         if (id != pluginId) continue;
-        require(!records, "Duplicate Living Physique plugin block");
+        require(!records, "Duplicate Earn Your Shape plugin block");
         records = lpRecords(body, count);
     }
     require(data.empty(), "Trailing bytes after declared SKSE plugin blocks");
-    require(records.has_value(), "No Living Physique plugin block");
+    require(records.has_value(), "No Earn Your Shape plugin block");
 
     const bool deferred = records->contains(actorsId);
     require(deferred != records->contains(legacyId), "Expected exactly one LP actor state record");

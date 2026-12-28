@@ -1,4 +1,4 @@
-# Living Physique editor component
+# Earn Your Shape editor component
 
 Keep the editor, its tests and its graph under the same owner. The editor is installed into Morphbench and builds from the enclosing product's locked C++ inputs. Keep it out of the game's distribution archive. Never duplicate the numerical implementation in JavaScript.
 

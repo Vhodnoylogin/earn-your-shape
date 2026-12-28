@@ -1,4 +1,4 @@
-# Use the Living Physique workbench
+# Use the Earn Your Shape workbench
 
 Install the generated plugin ZIP or folder using Morphbench's Plugins menu, enable
 `living-physique` and open its workspace. WebAssembly policy and independent

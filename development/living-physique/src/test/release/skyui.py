@@ -34,13 +34,13 @@ def page(q, initial, choices):
     q.step("Open journal", "menu", dict(action="open", name=JOURNAL))
     q.step("Journal active", "menu", dict(action="list"), {"openMenus": {"contains": JOURNAL}}, poll=True)
     q.wait("journal animation", .6)
-    get(q, "Living Physique registered", LIST + "modListFader.list.entryList",
-        {"value.0.modIndex": 0, "value.0.modName": "Living Physique", "value.0.enabled": True})
+    get(q, "Earn Your Shape registered", LIST + "modListFader.list.entryList",
+        {"value.0.modIndex": 0, "value.0.modName": "Earn Your Shape", "value.0.enabled": True})
     q.step("Open MCM", "gfx", dict(menu=JOURNAL, **call("startPage")))
     q.wait("MCM", .45)
     batch(q, "Choose registered mod", select(LIST + "modListFader.list."),
           call("selectMod", dict(align="right", clipIndex=0, enabled=True, itemIndex=0,
-                                 modIndex=0, modName="Living Physique", text="Living Physique")))
+                                 modIndex=0, modName="Earn Your Shape", text="Earn Your Shape")))
     q.wait("page registration", .75)
     get(q, "General available", LIST + "subListFader.list.entryList",
         {"value.0.pageName": "General", "value.0.pageIndex": 0})

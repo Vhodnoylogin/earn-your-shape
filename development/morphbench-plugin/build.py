@@ -1,4 +1,4 @@
-"""Build the Living Physique Morphbench development plugin."""
+"""Build the Earn Your Shape Morphbench development plugin."""
 from pathlib import Path
 import runpy
 

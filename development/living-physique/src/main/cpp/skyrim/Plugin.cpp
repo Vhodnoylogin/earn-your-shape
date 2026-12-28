@@ -4,7 +4,7 @@
 #include <atomic>
 
 #if !defined(HAS_SKYRIM_MULTI_TARGETING) || !defined(ENABLE_SKYRIM_VR) || !defined(ENABLE_SKYRIM_AE) || !defined(ENABLE_SKYRIM_SE)
-#error Build Living Physique with all three CommonLib runtime families.
+#error Build Earn Your Shape with all three CommonLib runtime families.
 #endif
 
 namespace {
@@ -84,7 +84,7 @@ extern "C" __declspec(dllexport) constinit SKSE::PluginVersionData SKSEPlugin_Ve
     SKSE::PluginVersionData version;
     version.PluginVersion({LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0});
     version.PluginName("LivingPhysique");
-    version.AuthorName("Living Physique contributors");
+    version.AuthorName("Vhodnoylogin");
     version.versionIndependenceEx = SKSE::PluginVersionData::kVersionIndependentEx_AddressLibraryV5 |
         SKSE::PluginVersionData::kVersionIndependentEx_NoStructUse;
     version.compatibleVersions[0] = SKSE::RUNTIME_SSE_1_5_97.pack();
@@ -129,7 +129,7 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface*
         serial->SetSaveCallback(+[](SKSE::SerializationInterface* s) { Runtime::get().save(s); });
         serial->SetLoadCallback(+[](SKSE::SerializationInterface* s) { Runtime::get().load(s); });
         serial->SetRevertCallback(+[](SKSE::SerializationInterface*) { Runtime::get().revert(); });
-        SKSE::log::info("Living Physique {} loaded for runtime {}", LP_VERSION_TEXT, skse->RuntimeVersion().string());
+        SKSE::log::info("Earn Your Shape {} loaded for runtime {}", LP_VERSION_TEXT, skse->RuntimeVersion().string());
         const bool registered = SKSE::GetPapyrusInterface()->Register(registerPapyrus) &&
             SKSE::GetMessagingInterface()->RegisterListener(message);
         if (registered) readbackRuntime.store(&Runtime::get());

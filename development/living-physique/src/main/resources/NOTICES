@@ -1,4 +1,4 @@
-Living Physique — Activity-Driven Body Morphs
+Earn Your Shape
 
 The authored morph profiles contain identifiers and original calibrated
 coefficients. No body meshes, TRI files, textures, RaceMenu binaries or other
@@ -15,7 +15,7 @@ fmt, spdlog, DirectXTK, OpenVR and nlohmann/json are external build dependencies
 Their notices accompany this package. The public SKEE
 API header is used externally. RaceMenu remains a separate installation.
 
-Living Physique original code and documentation: MIT (NOTICES/LivingPhysique-MIT.txt).
+Earn Your Shape original code and documentation: MIT (NOTICES/EarnYourShape-MIT.txt).
 The compiled plugin includes CommonLibSSE-NG under its accompanying GPL v3
 terms and exceptions. See the matching source kit for rebuild instructions.
 

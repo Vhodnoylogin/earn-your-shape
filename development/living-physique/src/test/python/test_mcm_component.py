@@ -33,6 +33,9 @@ class ComponentTests(unittest.TestCase):
         self.assertIn(b"GetNutritionMode", files["Scripts/LivingPhysique.pex"])
         self.assertIn(b"SetNutritionMode", files["Scripts/LivingPhysique.pex"])
         self.assertIn(b"SKI_ConfigBase", files["Scripts/LivingPhysiqueMCM.pex"])
+        self.assertIn(b"Earn Your Shape", files["Scripts/LivingPhysiqueMCM.pex"])
+        self.assertIn(b"Earn Your Shape Configuration", files["LivingPhysiqueMCM.esp"])
+        self.assertIn(b"LivingPhysiqueMCMQuest", files["LivingPhysiqueMCM.esp"])
 
     def test_regular_plugin_and_matching_component_required(self):
         with tempfile.TemporaryDirectory(prefix="lp-mcm-package-test-", dir=SCRATCH) as value:

@@ -122,7 +122,7 @@ def scenario(name, fixture, views, kind="series"):
         series.wait("camera stabilization", 2.1)
         series.plates("created", views)
         return dict(schemaVersion=1, requireSaveCustody=True, startMode="new-game", cell="QASmoke",
-                    name="Living Physique SE " + name, steps=series.steps)
+                    name="Earn Your Shape SE " + name, steps=series.steps)
     if kind != "food":
         series.plates("neutral", views)
     if kind != "calibrate":
@@ -136,7 +136,7 @@ def scenario(name, fixture, views, kind="series"):
     series.call("Final weight", "ActorBase", "GetWeight", [], 75, subject=BASE)
     series.call("Final skin tone", "Game", "GetTintMaskColor", [6, 0])
     return dict(schemaVersion=1, requireSaveCustody=True, fixture=fixture, cell="QASmoke",
-                name="Living Physique SE " + name, steps=series.steps)
+                name="Earn Your Shape SE " + name, steps=series.steps)
 
 
 if __name__ == "__main__":

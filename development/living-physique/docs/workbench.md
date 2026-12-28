@@ -1,7 +1,7 @@
 # Shared native and WebAssembly workbench boundary
 
 The [shared model sources](../src/main/cpp/model-sources.txt) and the activity classifiers are authoritative for
-both targets. The [Living Physique editor](../../morphbench-plugin/README.md) compiles them
+both targets. The [Earn Your Shape editor](../../morphbench-plugin/README.md) compiles them
 with Emscripten, using its `native-source.json` SHA256 dependency lock. It does
 not load a Windows DLL into a browser or emulate SKSE/RaceMenu. Engine capture,
 lifecycle, provider scheduling and morph composition remain native-only.

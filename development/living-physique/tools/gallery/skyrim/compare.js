@@ -74,7 +74,7 @@ function render(){
    "Потяните за линию или нажимайте стрелки. Home и End покажут кадры целиком."));
  const morph=food?"TorsoBellyChub":"ArmsFore";
  text("variable","RaceMenu · "+morph);
- text("explain",t("These are Living Physique’s morph values. Zero is the starting shape. Body weight and camera stayed fixed. Idle animations continued.",
+ text("explain",t("These are Earn Your Shape’s morph values. Zero is the starting shape. Body weight and camera stayed fixed. Idle animations continued.",
    "Здесь показан вклад мода в морф. Ноль соответствует исходной форме. Вес и камера не менялись. Анимация покоя продолжала работать."));
  text("runtime","SE 1.7.104  ·  "+t("Weight ","Вес ")+data.weight);
  $("divider").setAttribute("aria-label",t("Reveal the earlier image","Доля раннего кадра"));

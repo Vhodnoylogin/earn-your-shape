@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-  <moduleName>Living Physique</moduleName>
+  <moduleName>Earn Your Shape</moduleName>
   <requiredInstallFiles>
     <folder source="00 Runtime" destination="" />
   </requiredInstallFiles>
@@ -18,7 +18,7 @@
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
             <plugin name="Muscle and body fat">
-              <description>Keep training and eat to maintain muscle. Meals add reserves. Time and exercise spend them. A sustained deficit costs muscle and excess food adds body fat. Living Physique handles nutrition.</description>
+              <description>Keep training and eat to maintain muscle. Meals add reserves. Time and exercise spend them. A sustained deficit costs muscle and excess food adds body fat. Earn Your Shape handles nutrition.</description>
               <files>
                 <folder source="10 Modes\standalone" destination="" />
               </files>

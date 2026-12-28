@@ -134,7 +134,7 @@ def scenario(mode, prompt=None):
     if prompt is not None:
         activate(q, prompt)
     return dict(schemaVersion=1, requireSaveCustody=True, cell="QASmoke",
-                name="Living Physique SE mode " + str(mode), steps=q.steps)
+                name="Earn Your Shape SE mode " + str(mode), steps=q.steps)
 
 
 if __name__ == "__main__":

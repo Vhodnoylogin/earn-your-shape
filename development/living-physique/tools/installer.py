@@ -21,7 +21,7 @@ def mode_settings(template: bytes, mode: str) -> bytes:
 def info(version: str) -> bytes:
     document = ET.Element("fomod")
     for key, value in (
-        ("Name", "Living Physique"),
+        ("Name", "Earn Your Shape"),
         ("Author", "Vhodnoylogin"),
         ("Version", version),
         ("Website", "https://www.nexusmods.com/skyrimspecialedition/mods/198750"),

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Living Physique</title><link rel="stylesheet" href="style.css">
+<title>Earn Your Shape</title><link rel="stylesheet" href="style.css">
 <script src="/web/addon-sdk.js" defer></script><script src="kernel.js" defer></script>
 <script src="catalog.js" defer></script><script src="preview-framing.js" defer></script><script src="preview-geometry.js" defer></script><script src="workbench.js" defer></script><script src="sequence.js" defer></script><script src="editor.js" defer></script><script src="main.js" defer></script>
 </head><body>
-<header><span class="eyebrow">LIVING PHYSIQUE</span><h1>Activity-Driven Body Morphs</h1><p>Активность формирует тело. Бездействие постепенно меняет его в обратную сторону.</p></header>
+<header><h1>Earn Your Shape</h1><p>Слева исходная форма, справа результат. Меняйте нагрузку и питание, чтобы сравнить их влияние.</p></header>
 <p id="status" role="status">Загрузка C++ → WebAssembly…</p>
 <section><h2>Тело и сравнение</h2>
 <label>Профиль тела<select id="profile"></select></label>
@@ -14,7 +14,7 @@
 <div class="buttons"><button id="apply">Применить форму</button><label class="check"><input id="live" type="checkbox" checked>Применять после действий</label></div>
 <div class="buttons"><button id="front" class="secondary">Спереди</button><button id="side" class="secondary">Сбоку</button><button id="back" class="secondary">Сзади</button><button id="torso" class="secondary">Крупно: корпус</button><button id="align" class="secondary">Выровнять масштаб</button></div>
 <p class="note">После применения формы масштаб обеих моделей выравнивается по исходному телу. После вращения или увеличения мышью нажмите «Выровнять масштаб» для точного сравнения.</p>
-<p class="note">Фиксированная геометрия выбранного NIF. Значения относятся к вкладу Living Physique поверх исходного тела. UNP без TRI не поддерживается.</p>
+<p class="note">Фиксированная геометрия выбранного NIF. Значения относятся к вкладу Earn Your Shape поверх исходного тела. UNP без TRI не поддерживается.</p>
 </section>
 <section id="interactionSequence"><h2>Последовательность действий</h2>
 <p class="note">Шаги выполняются сверху вниз от исходной формы. Длительность движения задаёт нагрузку. Для боя можно задать число событий или длительность и частоту засчитываемых попаданий. Игровые часы идут только на шагах бездействия.</p>

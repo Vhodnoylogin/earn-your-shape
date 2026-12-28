@@ -56,7 +56,7 @@ function captions(story){
  return [[t("0 portions / day","0 порций в день"),t("3 portions / day","3 порции в день"),t("6 portions / day","6 порций в день")],
   [t("Depleted","Дефицит"),t("Balanced","Баланс"),t("Surplus","Избыток")],
   t("14 game days at rest. Only food intake varies. Standalone nutrition is enabled.",
-    "14 игровых дней без тренировок. Меняется только количество еды. Включено питание Living Physique.")];
+    "14 игровых дней без тренировок. Меняется только количество еды. Включён автономный режим питания.")];
 }
 function render(){
  const story=val("story"), id=val("profile"), angle=val("view"), split=val("mode")==="split";

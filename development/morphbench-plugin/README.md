@@ -1,14 +1,14 @@
-# Living Physique editor for Morphbench
+# Earn Your Shape editor for Morphbench
 
-This optional editor belongs to [Living Physique](../../README.md). Install
+This optional editor belongs to [Earn Your Shape](../../README.md). Install
 its ZIP into Morphbench. Skyrim uses the single game FOMOD independently.
 
-An offline activity and body-morph workbench for Living Physique. The native mod's
+An offline activity and body-morph workbench for Earn Your Shape. The native mod's
 actual C++ simulation, configuration parser, activity classifiers and state codec
 are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphbench
 preview operations, with no second simulation formula.
 
-The 0.3.0 editor was tested with HIMBO, CBBE, 3BA and BHUNP in
+The 0.3.0 editor, released as Living Physique, was tested with HIMBO, CBBE, 3BA and BHUNP in
 [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
 using SDK v1. RC2 and RC3 also passed. See [tests](src/test/README.md).
 The workbench edits both matrices, regional growth/decline rates, grace and
@@ -30,7 +30,7 @@ fixed NIF geometry and Morphbench's browser TRI deltas. RaceMenu, SKSE lifecycle
 game activity capture, animation and physics require separate game testing.
 
 Production source belongs in `src/main/`, tests in `src/test/`, generated packages,
-compiler output and reports in ignored `target/`. Native inputs come from this same Living Physique checkout and are hash-pinned. No body meshes or TRI assets are bundled.
+compiler output and reports in ignored `target/`. Native inputs come from this same Earn Your Shape checkout and are hash-pinned. No body meshes or TRI assets are bundled.
 The editor lock pins the native source baseline and the three shared CLAW
 projection inputs. Native and WASM compile the same v1 numerical evaluator,
 including signed endpoints, compensated reduction, clamps and float32 results.
@@ -49,3 +49,7 @@ See `src/main/docs/workbench.md` for use and `src/main/docs/build.md` for rebuil
 The editor preserves schema-2 athletic and nutrition layers,
 common output bounds and inherited/per-row S responses while editing. Zero links
 are omitted on export. Legacy schema-1 configurations remain editable; the compiled evaluator supplies all simulation results.
+
+The editor is now called **Earn Your Shape**. Its MorphBench ID remains
+`living-physique` so an update replaces the existing editor. Load
+`EarnYourShape-Morphbench-0.3.1.zip` through the plugin menu.

@@ -51,7 +51,7 @@ class ProtocolTests(unittest.TestCase):
         batch.journal=False;events=[];states=iter((0.,0.,8.,0.,0.,0.));selected=0;option_flags=0.
         choices=['Muscle only','Muscle and body fat','Muscle and body fat (Survival)']
         actual_mod={'align':'right','clipIndex':0.,'enabled':True,'itemIndex':0.,
-            'modIndex':1.,'modName':'Living Physique','text':'Living Physique'}
+            'modIndex':1.,'modName':'Earn Your Shape','text':'Earn Your Shape'}
         def tool(label,name,args,write=False):
             nonlocal selected
             if name=='gfx' and args['op']=='get':
@@ -85,11 +85,11 @@ class ProtocolTests(unittest.TestCase):
             self.assertFalse(any(op['path'].endswith('.selectOption')
                 for kind,args in events if kind=='write' and args.get('op')=='batch' for op in args['ops']))
 
-    def test_actual_retained_gfx_mod_row_reaches_next_controller_step(self):
-        # Exact observed LP row from12J20261113-002110-1638e1; this is a
-        # controller boundary fixture, not simulated UI/game acceptance.
+    def test_gfx_mod_row_with_updated_title_reaches_next_controller_step(self):
+        # Controller fixture derived from 12J20261113-002110-1638e1.
+        # Only the display name differs from that historical observation.
         actual={'align':'right','clipIndex':0.0,'enabled':True,'itemIndex':0.0,
-            'modIndex':1.0,'modName':'Living Physique','text':'Living Physique'}
+            'modIndex':1.0,'modName':'Earn Your Shape','text':'Earn Your Shape'}
         class NextUIRead(Exception):pass
         Batch=batch_type()
         def make(row):

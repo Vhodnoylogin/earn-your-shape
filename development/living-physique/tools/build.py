@@ -1,4 +1,4 @@
-"""Configure, build and check Living Physique without installing or running Skyrim."""
+"""Configure, build and check Earn Your Shape without installing or running Skyrim."""
 from __future__ import annotations
 
 import argparse

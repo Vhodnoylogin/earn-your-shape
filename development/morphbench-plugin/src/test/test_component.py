@@ -14,6 +14,12 @@ SPEC.loader.exec_module(build)
 
 
 class IntegratedEditor(unittest.TestCase):
+    def test_rename_preserves_installed_addon_identity(self):
+        metadata = json.loads((EDITOR / "src/main/web/addon.json").read_bytes())
+        self.assertEqual(metadata["name"], "Earn Your Shape")
+        self.assertEqual(metadata["id"], "living-physique")
+        self.assertEqual(metadata["apiVersion"], 1)
+
     def test_native_files_belong_to_this_tree(self):
         source = build.native_root(None)
         self.assertEqual(source, EDITOR.parent / "living-physique")

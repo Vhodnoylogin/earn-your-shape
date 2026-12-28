@@ -23,7 +23,7 @@ const href=name=>pathToFileURL(path.resolve(gallery,"frames",name+"-"+view+".png
         await im.decode();
       }));
     },[href("neutral"),href("trained")]);
-    for(const [name,width,height] of [["Living-Physique",1920,1080],["Header",1300,372]]){
+    for(const [name,width,height] of [["Earn-Your-Shape",1920,1080],["Header",1300,372]]){
       const file=path.join(output,name+".png");
       assert.ok(!fs.existsSync(file),"Choose an empty destination");
       await page.setViewportSize({width,height});

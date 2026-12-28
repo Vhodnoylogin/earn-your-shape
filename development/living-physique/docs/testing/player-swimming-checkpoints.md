@@ -1,6 +1,6 @@
 # Ordinary player swimming across all six regions
 
-This is a proposed Skyrim SE subject for an exact Living Physique package.
+This is a proposed Skyrim SE subject for an exact Earn Your Shape package.
 Run it through Polygon after the fixture, independent readback and owned
 save route are qualified. An offline replay checks the captured state.
 Photos and the runtime qualification have separate evidence.

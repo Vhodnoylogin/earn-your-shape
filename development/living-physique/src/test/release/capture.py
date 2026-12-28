@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-OWNER = "Living Physique"
+OWNER = "Earn Your Shape"
 
 
 def read(path):

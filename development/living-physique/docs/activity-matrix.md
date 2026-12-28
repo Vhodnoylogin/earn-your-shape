@@ -1,6 +1,6 @@
 # Activity, regional condition and body-morph matrices
 
-Living Physique has two data-driven matrices separated by a stateful simulation:
+Earn Your Shape has two data-driven matrices separated by a stateful simulation:
 
 `observed activity -> regional load matrix -> condition over game time -> body-specific morph matrix`.
 
@@ -200,8 +200,8 @@ JavaScript simulation or alternate browser balance.
 
 The [source lock](../src/main/dependencies/projection-source.json) selects CLAW's
 `Projection.h`, `Projection.inl` and their CMake interface. Each DLL and each WebAssembly plugin
-compiles its own copy. Living Physique uses double coefficients, compensated
+compiles its own copy. Earn Your Shape uses double coefficients, compensated
 reduction and one signed bound after combining athletic and nutrition terms.
 CLAW's `MatrixKernel` adapter uses ordered reduction, a gain cutoff and a
 nonnegative range with an output cap. Each product owns its bindings.
-Living Physique also owns time, grace periods and regional quotas.
+Earn Your Shape also owns time, grace periods and regional quotas.

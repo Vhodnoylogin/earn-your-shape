@@ -213,7 +213,7 @@ step receipt, and the exact ESS and SKSE bytes used for native replay.
 For `c56b28a`, `b551465` and `07dc1c9`, the Standalone collector also requires `--runtime-config`
 and `--source-profile`. Keep the original inspection journal records. The
 collectors check the DevBench port, the admitting world, and the loaded
-DevBench, Living Physique and LP readback DLLs before and after each direct
+DevBench, Earn Your Shape and LP readback DLLs before and after each direct
 LP response. The selected post-load responses must also pass `verify-load`
 with their declared readback step indices.
 

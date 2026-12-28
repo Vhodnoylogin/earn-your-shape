@@ -1,8 +1,25 @@
-# Living Physique architecture
+# Earn Your Shape architecture
+
+## One character, one timeline
+
+The installer selects a starting mode. All three modes use the same SKSE
+plugin, save format and RaceMenu contribution. SkyUI can change that choice
+for a save. Installing two copies would process the same events twice.
+
+| Responsibility | Implementation |
+| --- | --- |
+| Time, state and projection | [Simulation](../src/main/cpp/model/Simulation.cpp) advances a character once and [projection](../src/main/cpp/model/Projection.cpp) combines the resulting contributions. |
+| Muscle condition | [Training](../src/main/cpp/model/Training.cpp) applies exercise, regional limits, inactivity and loss from a deficit. |
+| Body fat and energy | [Nutrition](../src/main/cpp/model/Nutrition.cpp) manages meals, expenditure and reserves. Simulation integrates the effect of a deficit on condition. |
+| Bethesda Survival Mode | [Engine](../src/main/cpp/skyrim/Engine.cpp) reads the player's hunger globals. The portable model consumes a sample and can be exercised without the game. |
+
+The backend still uses the existing LivingPhysique identifiers for saves,
+scripts, config paths, SKSE consumers and SKEE. Earn Your Shape is the
+user-facing name from 0.3.1.
 
 ## Scope and boundaries
 
-Living Physique — Activity-Driven Body Morphs is an independent multi-actor
+Earn Your Shape is an independent multi-actor
 SKSE plugin with separate switches for the player, companions and other NPCs.
 It combines activity-dependent growth and inactivity-dependent loss through
 regional morphs. Loss of condition can take a character below its starting form.
@@ -10,7 +27,7 @@ regional morphs. Loss of condition can take a character below its starting form.
 RaceMenu/SKEE remains an external provider. This product does not patch, rebuild
 or bundle RaceMenu. The background runtime and multi-actor persistence are
 implemented; [deferred-runtime.md](deferred-runtime.md) documents their actual
-contracts. CLAW and Living Physique compile the same pinned portable projection
+contracts. CLAW and Earn Your Shape compile the same pinned portable projection
 source through the `morph-matrix-projection` CMake INTERFACE target; this adds no
 shared runtime DLL. Product-specific input parsing, simulation and engine
 adapters retain separate owners. Chronological age,
@@ -186,8 +203,8 @@ numerical compatibility checks; no shared runtime DLL or direct product calls
 are introduced. Input collection, physiology/time, configuration and save records
 remain owned by each product.
 
-There is no product-specific gameplay integration between Living Physique and
-CLAW. Living Physique writes ordinary human morph contributions to SKEE. CLAW
+There is no product-specific gameplay integration between Earn Your Shape and
+CLAW. Earn Your Shape writes ordinary human morph contributions to SKEE. CLAW
 reads human morph values from that provider regardless of which mod supplied
 them. This is ordinary third-party compatibility, not an LP-to-CLAW interface.
 RaceMenu's aggregation policy remains authoritative. CLAW rejects feedback from

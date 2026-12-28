@@ -31,8 +31,12 @@ class InstallerTests(unittest.TestCase):
 
     def test_exclusive_mode_and_independent_menu(self):
         package = installer.assemble(self.files, "2.3.4", MODULE)
-        self.assertEqual(ET.fromstring(package["fomod/info.xml"]).findtext("Version"), "2.3.4")
+        info = ET.fromstring(package["fomod/info.xml"])
+        self.assertEqual(info.findtext("Version"), "2.3.4")
+        self.assertEqual(info.findtext("Name"), "Earn Your Shape")
+        self.assertEqual(info.findtext("Id"), "198750")
         xml = ET.fromstring(package["fomod/ModuleConfig.xml"])
+        self.assertEqual(xml.findtext("moduleName"), info.findtext("Name"))
         self.assertEqual(xml.find("requiredInstallFiles/folder").attrib,
                          {"source": "00 Runtime", "destination": ""})
         groups = xml.findall(".//group")

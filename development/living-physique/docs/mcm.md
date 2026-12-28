@@ -1,5 +1,9 @@
 # Optional three-choice SkyUI menu
 
+SkyUI lists the mod as **Earn Your Shape**. The script sets ModName on
+initialization and again before SkyUI handles a reload. The quest, plugin
+filename, form ID and script name are stable across the change of title.
+
 LivingPhysiqueMCM is an optional regular ESP and authored PEX component. It has
 one start-game-enabled quest, one vanilla player alias using SkyUI's existing
 SKI_PlayerLoadGameAlias, one page, and one three-choice menu:

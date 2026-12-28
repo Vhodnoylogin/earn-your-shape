@@ -5,7 +5,7 @@ const {chromium}=require(process.env.LP_PLAYWRIGHT||"playwright");
 const [root,dest]=process.argv.slice(2).map(p=>path.resolve(p));
 assert.ok(root&&dest,"Use node render.cjs <gallery> <output>");
 const shots=[
- ["01-Living-Physique","training","himbo","threequarter",100],
+ ["01-Earn-Your-Shape","training","himbo","threequarter",100],
  ["02-HIMBO","training","himbo","front",100],
  ["03-3BA","training","3ba","threequarter",100],
  ["04-CBBE","training","cbbe","front",100],

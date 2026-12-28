@@ -4,7 +4,7 @@ Status: source-grounded design reviewed 2026-11-03; the bounded background
 multi-actor runtime is now implemented. See [deferred-runtime.md](deferred-runtime.md)
 for exact switches, capture limits, persistence, actual numeric-map implementation
 and verified offline workloads. `compileProfile` builds an immutable indexed
-projection for each accepted profile. CLAW and Living Physique invoke one shared numerical matrix
+projection for each accepted profile. CLAW and Earn Your Shape invoke one shared numerical matrix
 evaluator, described in [shared-matrix-proposal.md](shared-matrix-proposal.md).
 
 ## Matrix-vector work, not matrix-matrix work
@@ -37,7 +37,7 @@ Even a hypothetical dense all-to-all mapping is matrix-vector work for one actor
 
 ## What the two products actually calculate
 
-| Property | Living Physique | CLAW |
+| Property | Earn Your Shape | CLAW |
 |---|---|---|
 | Inputs to morph projection | Six regional conditions and optional nutrition reserve | Declared human morphs and explicit weight/face/height scalars |
 | Outputs | Morph values on the human body | Declared target wolf morph values |
@@ -53,7 +53,7 @@ recursive morph-to-morph iteration. Outputs are computed from one input snapshot
 and applied as one owned contribution batch. They are not fed back as inputs in
 the same evaluation. Existing source-ownership safeguards remain product logic.
 
-Living Physique can be written as a linear projection of a transformed vector:
+Earn Your Shape can be written as a linear projection of a transformed vector:
 
 `phi = [positive(c0), negative(c0), ..., positive(c5), negative(c5), positive(n), negative(n)]`,
 
@@ -79,7 +79,7 @@ without moving physiology into that mechanism.
 Counts below were obtained from LP `d571d7a` and CLAW `d335926`, not inferred
 from slider names. CLAW's checkout had unrelated development changes; inspected
 numeric source and XML were unchanged. Its development UNP profile is not a new
-Living Physique plain-UNP support claim.
+Earn Your Shape plain-UNP support claim.
 
 | LP profile | Targets | Nonzero regional above/below cells | Nonzero nutrition cells |
 |---|---:|---:|---:|

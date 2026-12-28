@@ -13,7 +13,7 @@ VirtualMachineAdapter:
     - Name: SKI_PlayerLoadGameAlias
 Name:
   TargetLanguage: English
-  Value: Living Physique Configuration
+  Value: Earn Your Shape Configuration
 Flags:
 - StartGameEnabled
 - 0x10

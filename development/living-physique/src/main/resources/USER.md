@@ -1,9 +1,17 @@
-# Living Physique 0.3.0
+# Earn Your Shape 0.3.1
 
-Living Physique changes your character's shape through exercise, rest and
+Earn Your Shape changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
 body. Swimming works all six regions. Changes are visual. Your stats and the
 actor's base weight stay the same.
+
+## Updating from Living Physique
+
+Earn Your Shape is the same mod under a new name. Keep the matching
+save and SKSE co-save together. Back up your custom settings and profiles.
+Install only one copy. The plugin, Papyrus API, optional ESP, settings folder
+and RaceMenu key keep their original technical names. Reuse your menu choice
+when continuing a save that already has the menu.
 
 ## Install with MO2 or Vortex
 
@@ -14,15 +22,14 @@ actor's base weight stay the same.
    Original 32-bit Skyrim is unsupported.
 2. Install the body you use and its requirements. In BodySlide enable **Build
    Morphs** and build the body and outfits for your preset. Keep the generated
-   NIF and matching TRI together in the winning mod. Living Physique supplies
+   NIF and matching TRI together in the winning mod. Earn Your Shape supplies
    profiles for HIMBO, CBBE, CBBE 3BA and BHUNP. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Open **LivingPhysique-0.3.0-SE.zip** in the mod manager. Select one starting
+3. Open **EarnYourShape-0.3.1-SE.zip** in the mod manager. Select one starting
    mode and choose whether to install the SkyUI configuration menu. With SkyUI,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save
-   already uses it. Replace the old 0.2.0 installation in full. Do not stack
-   two copies. CLAW and Morphbench are optional and run independently.
+   already uses it. Replace any older installation in full. CLAW and Morphbench are optional and run independently.
 4. Edit `SKSE/Plugins/LivingPhysique/settings.json` in your mod. Use `himbo`
    for `maleProfile`. Set `femaleProfile` to `3ba` (default), `cbbe` or `bhunp`
    to match your installed body. These are global selections by sex. For custom
@@ -53,7 +60,7 @@ over time. No unseen exercise or meals are invented.
 ## Nutrition and SkyUI
 
 The installer sets `nutrition.mode`. With the optional menu, open **Mod
-Configuration → Living Physique → General → Mode** after SkyUI registers it.
+Configuration → Earn Your Shape → General → Mode** after SkyUI registers it.
 
 | Choice | JSON mode | Effect |
 | --- | --- | --- |
@@ -79,7 +86,7 @@ of food type. Disabled or unavailable nutrition hides its visual contribution
 and retains the reserve.
 
 Turn on Bethesda Survival Mode separately before selecting its hunger option.
-Living Physique reads official hunger without writing to it. This replaces
+Earn Your Shape reads official hunger without writing to it. This replaces
 standalone maintenance. Only food eaten below the first hunger stage adds
 reserves. With Survival switched off or unreadable, nutrition pauses. The
 JSON-only `auto` mode prefers active Survival and otherwise uses standalone.
@@ -121,7 +128,7 @@ A tracked humanoid temporarily in a nonhumanoid form pauses training and keeps
 human morph contributions available to consumers such as CLAW. Returning to
 a supported form resumes the saved condition and excludes the transformed
 interval, including across save/load. Disabled scopes, death and an unsupported
-selected profile clear Living Physique's contributions.
+selected profile clear Earn Your Shape's contributions.
 
 ## Optional Morphbench editor
 

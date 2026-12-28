@@ -34,7 +34,7 @@ def collect(upstream: Path, common: Path | None) -> dict[str, bytes]:
         raise ValueError("Commit the intended release files before packaging source")
     with ZipFile(io.BytesIO(git("archive", "--format=zip", revision, "--", *paths))) as source:
         files = {item.filename: source.read(item) for item in source.infolist() if not item.is_dir()}
-    version = re.search(rb"project\(LivingPhysique VERSION ([0-9.]+) LANGUAGES CXX\)", files["CMakeLists.txt"])
+    version = re.search(rb"project\(EarnYourShape VERSION ([0-9.]+) LANGUAGES CXX\)", files["CMakeLists.txt"])
     if not version:
         raise ValueError("Missing product version")
     for name, expected in verified_inputs(upstream).items():
@@ -63,7 +63,7 @@ def collect(upstream: Path, common: Path | None) -> dict[str, bytes]:
                 data.startswith((b"PK\x03\x04", b"7z\xbc\xaf\x27\x1c", b"Rar!"))):
             raise ValueError(f"Unexpected source companion member: {name}")
         hashes[name] = digest(data)
-    receipt = dict(product="Living Physique", version=version[1].decode(), origin=revision,
+    receipt = dict(product="Earn Your Shape", version=version[1].decode(), origin=revision,
                    projection=identity, files=hashes)
     files["SOURCE.json"] = (json.dumps(receipt, indent=2) + "\n").encode()
     return files

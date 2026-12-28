@@ -147,7 +147,7 @@ If any earlier receipt still faces numerical backpressure, reload is refused
 before adding time barriers or changing its rules. Call reload again after the
 queue drains; it never silently reinterprets old receipts under a new catalogue.
 
-OFF clears the current and legacy Living Physique morph contributions, stops action admission and preserves form.
+OFF clears the current and legacy Earn Your Shape morph contributions, stops action admission and preserves form.
 After a quick OFF→ON, numerical history still folds in order. Appearance
 updates resume once the worker processes the latest selection command. The game
 task invalidates appearance results it already received before selection changed.
