@@ -20,16 +20,19 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 PRODUCT = ROOT.parent
 LOCK = ROOT / "src/main/resources/native-source.json"
-MODEL_LIST = "src/main/cpp/model-sources.txt"
-MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
+
+
+def shared_units(source_list: str) -> tuple[str, ...]:
+    path = "src/main/cpp/" + source_list
+    entries = (PRODUCT / path).read_text(encoding="utf-8").splitlines()
+    return (path, *("src/main/cpp/" + entry for entry in entries))
+
+
 SHARED_FILES = (
     "src/main/dependencies/projection-source.json",
     "src/main/python/projection.py",
-    MODEL_LIST,
-    *MODEL,
-    "src/main/cpp/editor/Workbench.cpp",
-    "src/main/cpp/include/living_physique/Activity.hpp",
-    "src/main/cpp/include/living_physique/Workbench.hpp",
+    *shared_units("model-sources.txt"),
+    *shared_units("editor/workbench-sources.txt"),
     "src/main/resources/settings.json",
     "src/main/resources/profiles/himbo.json",
     "src/main/resources/profiles/cbbe.json",

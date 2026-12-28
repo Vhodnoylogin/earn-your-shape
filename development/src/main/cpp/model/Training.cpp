@@ -1,4 +1,4 @@
-#include "living_physique/Core.hpp"
+#include "living_physique/Config.hpp"
 #include "Validation.hpp"
 #include "Metabolism.hpp"
 #include <algorithm>
@@ -132,4 +132,17 @@ State train(const State& state, double day, double units,
     detail::applyLoad(next, units, weights, rules, 1.0);
     return next;
 }
+
+State trainActivity(const State& state, double day, double units,
+                    const Activity& activity, const Rules& rules) {
+    return train(state, day, units * activity.scale, activity.weights, rules);
+}
+
+Regions activityCoefficients(const Activity& activity) noexcept {
+    Regions result{};
+    for (std::size_t i = 0; i < regionCount; ++i)
+        result[i] = activity.scale * activity.weights[i];
+    return result;
+}
+
 } // namespace lp

@@ -88,7 +88,12 @@ void lastOutputSlot() {
     }
     auto& rows = source["matrices"]["athletic"]["rows"];
     rows.push_back({{"output", "body511"}, {"above", {{"legs", .5}}}});
-    check(parse(source).morphs.back().above.back() == .5, "Last slot receives its case-folded input");
+    const auto profile = parse(source);
+    check(profile.morphs.back().above.back() == .5, "Last slot receives its case-folded input");
+    auto state = lp::initialState(0);
+    state.regions.back().condition = 1;
+    const auto values = lp::evaluate(state, profile);
+    check(values.size() == 512 && values.at("Body511") == .5f, "Large projection lost its final target");
     rejected([&](auto& candidate) {
         candidate = source;
         candidate["matrices"]["athletic"]["rows"].push_back({{"output", "BODY511"}});
@@ -185,6 +190,38 @@ void defaultsAndFrozenEndpoints() {
         check(lp::evaluate(hungry, p, false) == lp::evaluate(surplus, p, false), "Nutrition masking is independent of reserve");
     }
 }
+void bindingAfterEdits() {
+    const auto profile = parse(definition());
+    check(lp::bindProjection(profile) == profile.projection, "Unchanged binding discarded its plan");
+    auto changed = profile;
+    changed.id = "display-only";
+    check(lp::bindProjection(changed) == profile.projection, "Valid id change must preserve the matrix");
+    const auto rejects = [&](const auto& edit) {
+        auto copy = profile;
+        edit(copy);
+        try { (void)lp::bindProjection(copy); }
+        catch (const std::invalid_argument&) { return; }
+        throw std::runtime_error("Cached plan concealed an invalid profile edit");
+    };
+    rejects([](auto& p) { p.id.clear(); });
+    rejects([](auto& p) { p.id = std::string("ok\0hidden", 9); });
+    rejects([](auto& p) { p.supported = false; });
+    rejects([](auto& p) { p.schemaVersion = 3; });
+    rejects([](auto& p) { p.morphs[0].above[0] = std::numeric_limits<double>::quiet_NaN(); });
+    rejects([](auto& p) { p.morphs[0].name = std::string("name\0alias", 10); });
+    rejects([](auto& p) { p.morphs.push_back(p.morphs.front()); p.morphs.back().name = "mymorph"; });
+    const auto rebuilds = [&](const auto& edit) {
+        auto copy = profile;
+        edit(copy);
+        check(lp::bindProjection(copy) != profile.projection, "Matrix edit kept a stale plan");
+    };
+    rebuilds([](auto& p) { p.schemaVersion = 1; });
+    rebuilds([](auto& p) { p.athleticResponse = lp::Response::linear; });
+    rebuilds([](auto& p) { p.nutritionResponse = lp::Response::linear; });
+    rebuilds([](auto& p) { p.morphs[0].nutritionResponse = lp::Response::linear; });
+    rebuilds([](auto& p) { p.morphs[0].name = "mymorph"; });
+    rebuilds([](auto& p) { p.morphs[0].minimum = -.05; });
+}
 void immutablePlanLifetime() {
     auto profile = parse(definition());
     auto plan = lp::bindProjection(profile);
@@ -203,7 +240,7 @@ void immutablePlanLifetime() {
 }
 }
 int main() {
-    try { bindingAndResponses(); lastOutputSlot(); invalidDefinitions(); defaultsAndFrozenEndpoints(); immutablePlanLifetime(); }
+    try { bindingAndResponses(); lastOutputSlot(); invalidDefinitions(); defaultsAndFrozenEndpoints(); bindingAfterEdits(); immutablePlanLifetime(); }
     catch (const std::exception& e) { std::cerr << "FAIL after " << checks << ": " << e.what() << '\n'; return 1; }
     std::cout << checks << " two-layer binding/default/compatibility checks passed\n";
 }

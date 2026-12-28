@@ -433,6 +433,12 @@ void selectionReversalSuppressesOldProjection() {
 void takeResultsFailure() {
     const auto body = profile();
     lp::Deferred queue;
+    {
+        worker_fault::Scope faults(false, false, true);
+        const auto empty = queue.takeResults(32);
+        faults.release();
+        check(empty.empty() && !worker_fault::failures.load(), "idle polling tried to allocate a result batch");
+    }
     check(queue.addActor(20, lp::initialState(0), true, 7) && queue.enqueue(20, command(1), 0ms) &&
           queue.requestProjection(20, body, true, 50, 0ms) && queue.waitIdle(5s), "readback fault preparation failed");
     const auto before = queue.snapshot();

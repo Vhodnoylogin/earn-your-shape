@@ -39,9 +39,9 @@ State simulate(const State& state, double day, const Rules& rules,
     const SurvivalSample& current, const Action& action, StepEffects* effects)
 {
     auto next = advance(state, day, rules);
-    next.nutrition = advanceNutrition(state.nutrition, day, nutrition, previous);
-    const auto pastDemand = detail::demand(nutritionSource(nutrition, previous), previous);
-    const auto deficit = deficitDays(state, day, pastDemand, nutrition.reserveDays);
+    const auto elapsed = detail::elapsedNutrition(state.nutrition, day, nutrition, previous);
+    next.nutrition = elapsed.state;
+    const auto deficit = deficitDays(state, day, elapsed.demand, nutrition.reserveDays);
     detail::applyDeficit(next, deficit, rules);
     const auto source = nutritionSource(nutrition, current);
     if (effects) *effects = {next, deficit, 0.0};
@@ -51,10 +51,12 @@ State simulate(const State& state, double day, const Rules& rules,
         const auto gainScale = 1.0 - detail::demand(source, current) * severity(next.nutrition.reserve);
         detail::applyLoad(next, exercise->units * activity.scale, activity.weights, rules, gainScale);
         const auto energy = exercise->units * activity.energyPerUnit;
-        next.nutrition = expendNutrition(next.nutrition, day, energy, nutrition, current);
+        detail::checkEnergy(energy);
+        detail::debitEnergy(next.nutrition, energy, nutrition, source);
         if (effects && nutritionActive(source)) effects->energyPortions = energy;
     } else if (const auto* meal = std::get_if<Meal>(&action)) {
-        next.nutrition = feedNutrition(next.nutrition, day, meal->portions, nutrition, current);
+        detail::checkMeal(meal->portions, nutrition);
+        detail::creditMeal(next.nutrition, meal->portions, nutrition, source, current);
     }
     return next;
 }

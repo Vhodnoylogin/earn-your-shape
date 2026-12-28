@@ -1,0 +1,6 @@
+editor/Workbench.cpp
+editor/protocol/Description.cpp
+editor/protocol/Protocol.hpp
+editor/protocol/Requests.cpp
+include/living_physique/Activity.hpp
+include/living_physique/Workbench.hpp

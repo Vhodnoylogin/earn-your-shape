@@ -60,8 +60,10 @@ time between worker ticks or across a save preserves the result. A meal
 changes future exposure without restoring lost muscle. At full standalone
 deficit exercise cannot increase condition until the actor eats.
 
-The shared model calls `advanceNutrition`, `feedNutrition` and
-`expendNutrition` in [Nutrition.cpp](../src/main/cpp/model/Nutrition.cpp).
+The simulation and the public reserve functions share
+[one interval calculation and the same meal and exercise rules](../src/main/cpp/model/Nutrition.cpp).
+The action changes the advanced reserve directly, so it cannot charge elapsed
+time a second time.
 Profile morph rows add scalar
 `nutritionAbove` and `nutritionBelow`. Projection sums them with regional terms
 before the existing finite signed clamp. Nutrition contributions are hidden

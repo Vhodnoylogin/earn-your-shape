@@ -2,7 +2,6 @@
 #include "Validation.hpp"
 #include "Metabolism.hpp"
 #include <algorithm>
-#include <limits>
 namespace lp {
 using detail::require;
 using detail::validDay;
@@ -68,28 +67,35 @@ double detail::demand(NutritionSource source, const SurvivalSample& sample) noex
     return std::max(0.0, sample.hunger - sample.wellFedThreshold) /
         (1.0 - sample.wellFedThreshold);
 }
-NutritionState advanceNutrition(const NutritionState& state, double day,
+detail::NutritionInterval detail::elapsedNutrition(const NutritionState& state, double day,
     const NutritionRules& rules, const SurvivalSample& sample)
 {
     require(valid(state), "invalid nutrition state");
     require(validDay(day) && day >= state.day, "nutrition clock must be finite and monotonic");
     const auto source = nutritionSource(rules, sample);
     NutritionState next{state.reserve, day};
-    const auto elapsed = day - state.day;
+    const auto rate = demand(source, sample);
     if (nutritionActive(source)) {
-        const double loss = detail::demand(source, sample) * (elapsed / rules.reserveDays);
+        const double loss = rate * ((day - state.day) / rules.reserveDays);
         next.reserve = std::clamp(state.reserve - loss, -1.0, 1.0);
     }
-    return next;
+    return {next, source, rate};
 }
-NutritionState feedNutrition(const NutritionState& state, double day, double portions,
-    const NutritionRules& rules, const SurvivalSample& sample)
+
+void detail::checkMeal(double portions, const NutritionRules& rules)
 {
-    require(valid(rules), "invalid nutrition rules");
     require(std::isfinite(portions) && portions > 0 && portions <= rules.maxMeal,
         "food portions must be finite, positive, and at most maxMeal");
-    auto next = advanceNutrition(state, day, rules, sample);
-    const auto source = nutritionSource(rules, sample);
+}
+
+void detail::checkEnergy(double portions)
+{
+    require(nonnegativeFinite(portions), "activity energy must be finite and nonnegative");
+}
+
+void detail::creditMeal(NutritionState& next, double portions, const NutritionRules& rules,
+    NutritionSource source, const SurvivalSample& sample) noexcept
+{
     if (source == NutritionSource::standalone ||
         (source == NutritionSource::survival && sample.hunger < sample.wellFedThreshold)) {
         // In Survival, ordinary hunger relief is entirely owned by Bethesda.
@@ -97,14 +103,11 @@ NutritionState feedNutrition(const NutritionState& state, double day, double por
         // This low-hunger gate does not inspect Bethesda's private hasBonus.
         next.reserve = std::clamp(next.reserve + portions / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
     }
-    return next;
 }
-NutritionState expendNutrition(const NutritionState& state, double day, double portions,
-    const NutritionRules& rules, const SurvivalSample& sample)
+
+void detail::debitEnergy(NutritionState& next, double portions, const NutritionRules& rules,
+    NutritionSource source) noexcept
 {
-    require(std::isfinite(portions) && portions >= 0, "activity energy must be finite and nonnegative");
-    auto next = advanceNutrition(state, day, rules, sample);
-    const auto source = nutritionSource(rules, sample);
     if (nutritionActive(source)) {
         // Divide before multiplying and clamp against remaining reserve first,
         // so even a finite extreme integration demand cannot overflow.
@@ -112,6 +115,30 @@ NutritionState expendNutrition(const NutritionState& state, double day, double p
         next.reserve = portions >= remainingPortions ? -1.0 :
             std::clamp(next.reserve - portions / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
     }
-    return next;
+}
+
+NutritionState advanceNutrition(const NutritionState& state, double day,
+    const NutritionRules& rules, const SurvivalSample& sample)
+{
+    return detail::elapsedNutrition(state, day, rules, sample).state;
+}
+
+NutritionState feedNutrition(const NutritionState& state, double day, double portions,
+    const NutritionRules& rules, const SurvivalSample& sample)
+{
+    require(valid(rules), "invalid nutrition rules");
+    detail::checkMeal(portions, rules);
+    auto next = detail::elapsedNutrition(state, day, rules, sample);
+    detail::creditMeal(next.state, portions, rules, next.source, sample);
+    return next.state;
+}
+
+NutritionState expendNutrition(const NutritionState& state, double day, double portions,
+    const NutritionRules& rules, const SurvivalSample& sample)
+{
+    detail::checkEnergy(portions);
+    auto next = detail::elapsedNutrition(state, day, rules, sample);
+    detail::debitEnergy(next.state, portions, rules, next.source);
+    return next.state;
 }
 } // namespace lp

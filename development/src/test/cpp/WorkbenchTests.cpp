@@ -18,6 +18,26 @@ Json read(const std::filesystem::path& path) {
     file >> data;
     return data;
 }
+void requestLimits(const Json& request) {
+    constexpr std::size_t limit = 1024 * 1024;
+    auto payload = request.dump();
+    payload.resize(limit, ' ');
+    check(Json::parse(lp::workbenchRequest(payload)).at("ok"), "Valid large request was rejected");
+    payload.push_back(' ');
+    check(Json::parse(lp::workbenchRequest(payload)).at("error") == "Request exceeds 1 MiB",
+          "Input limit must precede JSON decoding");
+
+    // Small original number spellings can grow when written back as JSON.
+    // Preserve the separate limit on the compact configuration in that case.
+    payload = request.dump();
+    auto pos = payload.find(R"("config":{)");
+    check(pos != std::string::npos, "Missing configuration");
+    std::string padding{R"("padding":[0)"};
+    for (int index = 0; index < 70000; ++index) padding += ",1e14";
+    payload.insert(pos + std::string_view(R"("config":{)").size(), padding + "],");
+    check(payload.size() < limit && Json::parse(lp::workbenchRequest(payload)).at("error") == "Configuration exceeds 1 MiB",
+          "Configuration that expands past the byte limit was accepted");
+}
 Json call(const Json& request) {
     return Json::parse(lp::workbenchRequest(request.dump()));
 }
@@ -38,6 +58,7 @@ int main() {
                 "Filesystem and memory adapters have identical profile results");
         }
         Json request{{"schema", 1}, {"op", "initial"}, {"day", 2.5}, {"profile", "himbo"}, {"config", catalog}};
+        requestLimits(request);
         auto descriptionRequest = request;
         descriptionRequest["op"] = "describe";
         descriptionRequest.erase("day");

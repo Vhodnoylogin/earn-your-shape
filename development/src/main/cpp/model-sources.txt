@@ -1,8 +1,12 @@
 config/Config.cpp
+config/Parsing.hpp
+config/Profiles.cpp
+config/Settings.cpp
 model/Training.cpp
 model/Nutrition.cpp
 model/Simulation.cpp
 model/Metabolism.hpp
+model/Profile.cpp
 model/Projection.cpp
 model/Validation.hpp
 serialization/Record.hpp
