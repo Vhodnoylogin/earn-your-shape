@@ -133,6 +133,8 @@ def main() -> int:
         for family, content in selected.items():
             payload[f"SKSE/Plugins/LivingPhysique/profiles/{family}.json"] = content
         payload["REGIONAL.md"] = read_required(ROOT / "development/docs/regional-muscles.ru.md")
+        groups = resources / "bodyslide/LivingPhysique-Vanilla.xml"
+        payload[f"CalienteTools/BodySlide/SliderGroups/{groups.name}"] = read_required(groups)
     notices = resources / "NOTICES"
     if notices.is_file():
         payload["NOTICES.txt"] = read_required(notices)

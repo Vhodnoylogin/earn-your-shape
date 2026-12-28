@@ -201,8 +201,9 @@ Use the matching body family, RaceMenu/SKEE body morph support, and meshes with
 the required morph TRI references. Where meshes are generated in BodySlide,
 enable **Build Morphs** for the body and each relevant outfit; a body-family
 label alone does not prove an outfit contains every identifier. Building or
-installing those meshes is a separate user workflow. This project ships profiles
-only and does not rebuild or alter installed body assets.
+installing those meshes is a separate user workflow. The regional installer
+includes LP profiles and optional BodySlide group references. It does not
+rebuild or alter installed body assets.
 
 The first-person TRI files inspected alongside the bodies have narrower
 coverage. HIMBO's `1stpersonmalebody.tri` contains the mapped upper-arm, shoulder,
@@ -223,3 +224,13 @@ Living Physique writes under the `LivingPhysique.Morphs` contribution key. Runti
 code clears its historical key during migration, preserves other mods' keys and refreshes an actor once after a batch
 of changes. RaceMenu's configured morph aggregation can affect the combined
 appearance even when each mod keeps its own values isolated.
+
+[OBody NG 5.2.2](https://github.com/Aietos/OBody-NG/blob/5.2.2/src/Body/Body.cpp#L453-L457)
+and [5.3.3](https://github.com/Aietos/OBody-NG/blob/5.3.3/src/Body/Body.cpp#L703-L708)
+clear their own `OBody` and `OClothe` keys when applying a preset.
+[LP](../src/main/cpp/skyrim/Skee.cpp) uses neither. With RaceMenu
+`iBodyMorphMode=0` the values for a shared slider add up, so the combined
+result can exceed the limits on LP alone. Use the [OBody installation guide](https://www.nexusmods.com/skyrimspecialedition/articles/4580)
+for the zeroed build and RaceMenu settings. No OBody patch is expected from
+this interface check. It does not demonstrate a joint game run or safe fit
+for arbitrary preset combinations.

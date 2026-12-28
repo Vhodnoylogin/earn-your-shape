@@ -9,10 +9,14 @@ components retain their own licenses.
 ## Regional muscle development branch
 
 The [local preview guide](development/docs/regional-muscles.ru.md) covers six extra
-muscle groups, fitting against user-installed HIMBO, CBBE and 3BA outfits, and
+muscle groups, BodySlide batch selection for HIMBO, CBBE and 3BA, and
 the matching MorphBench editor. Use a separate save. The published 0.3.0 DLL
 cannot read the additional state. [Rebuild the preview or check another wardrobe](development/src/test/regional/README.md).
 The reviewed profiles can be recreated from this checkout without any game assets.
+Build your own outfits with **Build Morphs** and a matching body preset. With
+[OBody NG](https://www.nexusmods.com/skyrimspecialedition/articles/4580), build on
+the body's zeroed preset. The optional **LP Vanilla** group filters select six
+sample outfits from installed refits. Playing requires no LP wardrobe utility.
 The links below refer to the stable release.
 
 ## 0.3.0 for Skyrim Special Edition

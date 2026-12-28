@@ -1,4 +1,4 @@
-# Living Physique 0.3.0
+# Living Physique
 
 Living Physique changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
@@ -12,17 +12,25 @@ actor's base weight stay the same.
    C++ x64 runtime for your Skyrim installation. Match every SKSE plugin to
    your game version. The release test target is Skyrim SE 1.7.104 on Windows.
    Original 32-bit Skyrim is unsupported.
-2. Install the body you use and its requirements. In BodySlide enable **Build
-   Morphs** and build the body and outfits for your preset. Keep the generated
+2. Install your body and the matching outfit projects. Enable **Build Morphs**
+   in BodySlide. Build the body and use **Batch Build** for the outfits with
+   the same preset. With [OBody NG](https://www.nexusmods.com/skyrimspecialedition/articles/4580)
+   use the body's zeroed preset and assign shapes in game. Otherwise use your
+   preferred shape. Missing sliders require a compatible refit. Keep the generated
    NIF and matching TRI together in the winning mod. Living Physique supplies
    profiles for HIMBO, CBBE, CBBE 3BA and BHUNP. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Open **LivingPhysique-0.3.0-SE.zip** in the mod manager. Select one starting
+3. Open the Living Physique installer in the mod manager. Select one starting
    mode and choose whether to install the SkyUI configuration menu. With SkyUI,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save
    already uses it. Replace the old 0.2.0 installation in full. Do not stack
    two copies. CLAW and Morphbench are optional and run independently.
+   If the installer includes **REGIONAL.md**, use a separate save. After enabling
+   the preview you can optionally select **LP Vanilla - HIMBO**, **LP Vanilla - CBBE**
+   or **LP Vanilla - 3BA** in BodySlide's **Group Filter** for six example outfits.
+   These shortcuts reference separately installed projects. They leave your shape
+   preset alone. The wardrobe checker is optional.
 4. Edit `SKSE/Plugins/LivingPhysique/settings.json` in your mod. Use `himbo`
    for `maleProfile`. Set `femaleProfile` to `3ba` (default), `cbbe` or `bhunp`
    to match your installed body. These are global selections by sex. For custom

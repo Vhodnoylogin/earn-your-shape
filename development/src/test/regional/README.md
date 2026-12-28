@@ -72,6 +72,33 @@ regions. Keep machine-specific paths, bodies and reports out of Git.
 
 ## Local results, 28 December 2026
 
+### Optional vanilla Batch Build filters
+
+The preview FOMOD includes [one original group file](../../main/resources/bodyslide/LivingPhysique-Vanilla.xml)
+referencing separately installed projects by name. The [player guide](../../../docs/regional-muscles.ru.md#ванильная-одежда)
+lists the exact refit versions. Each of the three groups covers the same six
+torso outfits, their first-person equivalents and selected footwear and gloves.
+The two female groups target overlapping paths. Build only one in a given output.
+
+An isolated offline BodySlide 5.8.2 build used the original outfit projects,
+their reference data and the body authors' presets. Run once per group with
+the [BodySlide batch arguments](https://github.com/ousnius/BodySlide-and-Outfit-Studio/wiki/Command%E2%80%90line-arguments)
+`--groupbuild "<group>" --preset "<preset>" --trimorphs --targetdir "<fresh folder>"`.
+
+| Group | Preset | Projects | NIFs | TRI files |
+| --- | --- | ---: | ---: | ---: |
+| LP Vanilla - HIMBO | HIMBO Zero for OBody | 18 | 36 | 18 |
+| LP Vanilla - CBBE | - Zeroed Sliders - | 17 | 34 | 17 |
+| LP Vanilla - 3BA | - Zeroed Sliders - | 18 | 36 | 18 |
+
+All 53 project names resolved once in the corresponding OSPs, without duplicate
+outputs inside a group. All builds exited successfully. The [reader](../../../tools/regional/meshes.py)
+validated both weights, BODYTRI bindings, topology and TRIP indices for all 53.
+The 3BA blacksmith torso lacked an effective `CalfSize` displacement in this build.
+Build Morphs does not guarantee coverage of every LP control. This test did not
+measure clearance, launch OBody or run the game. It is separate from the 49-pair
+calibration below.
+
 ### Inputs
 
 The native source pin in the paired editor is `2b796fe`. The shared projection

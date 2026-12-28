@@ -21,6 +21,8 @@ MENU = {"Scripts/LivingPhysiqueMCM.pex", "LivingPhysiqueMCM.esp"}
 API = "Scripts/LivingPhysique.pex"
 DLL = "SKSE/Plugins/LivingPhysique.dll"
 SETTINGS = "SKSE/Plugins/LivingPhysique/settings.json"
+GROUPS = "CalienteTools/BodySlide/SliderGroups/LivingPhysique-Vanilla.xml"
+FILTER = RESOURCES / "bodyslide" / Path(GROUPS).name
 
 
 class InstallerTests(unittest.TestCase):
@@ -61,6 +63,27 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             installer.mode_settings(self.files[SETTINGS], "auto")
 
+    def test_vanilla_filters_only_reference_matching_outfit_projects(self):
+        root = ET.parse(FILTER).getroot()
+        self.assertEqual(root.tag, "SliderGroups")
+        expected = {"HIMBO": ("HIMBO", "1st", 18), "CBBE": ("CBBE", "1st Person", 17),
+                    "3BA": ("CBBE 3BA", "1st Person", 18)}
+        self.assertCountEqual([g.get("name") for g in root], ["LP Vanilla - " + f for f in expected])
+        for group in root:
+            prefix, first, count = expected[group.get("name").removeprefix("LP Vanilla - ")]
+            self.assertEqual((group.tag, set(group.attrib)), ("Group", {"name"}))
+            self.assertEqual(len(group), count)
+            parts = {}
+            for member in group:
+                self.assertEqual((member.tag, set(member.attrib), len(member)), ("Member", {"name"}, 0))
+                family, part, item = member.get("name").split(" - ")
+                self.assertEqual(family, prefix + " Vanilla")
+                self.assertIn(part, ("Body", first, "Feet", "Hands"))
+                self.assertNotIn(item.casefold(), parts.setdefault(part, set()))
+                parts[part].add(item.casefold())
+            self.assertEqual(len(parts["Body"]), 6)
+            self.assertEqual(parts["Body"], parts[first])
+
     @unittest.skipUnless(os.getenv("LP_INSTALLER_ZIP") and os.getenv("LP_BRIDGE_SOURCE"),
                          "set LP_INSTALLER_ZIP and LP_BRIDGE_SOURCE to check the built ZIP with MO2 API Bridge")
     def test_real_archive_and_bridge(self):
@@ -78,6 +101,11 @@ class InstallerTests(unittest.TestCase):
             root = fomod.parse(z.read("fomod/ModuleConfig.xml"))
             expected_common = {name.removeprefix("00 Runtime/") for name in z.namelist()
                                if name.startswith("00 Runtime/")}
+            regional = "REGIONAL.md" in expected_common
+            self.assertEqual({p for p in expected_common if p.lower().startswith("calientetools/")},
+                             {GROUPS} if regional else set())
+            if regional:
+                self.assertEqual(z.read("00 Runtime/" + GROUPS), FILTER.read_bytes())
             self.assertTrue({DLL, API}.issubset(expected_common))
             self.assertEqual({p for p in expected_common if p.lower().endswith((".pex", ".dll", ".esp"))},
                              {DLL, API})
