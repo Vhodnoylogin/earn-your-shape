@@ -2,6 +2,10 @@
 
 Use Node.js with Playwright and its Chromium installation, or set LP_PLAYWRIGHT and LP_CHROME. Run from the editor folder. Browser output defaults to target/evidence. For an external destination set LP_EVIDENCE_ROOT to a dedicated folder and use a child of it for each run.
 
+The [Node runner](node/offline.cjs) orchestrates [native and WASM model checks](node/workbench/),
+[detached preview checks](node/preview/) and a [shared test harness](node/support/).
+Both entry modes use the same preview assertions.
+
 Run `python -B src/test/test_component.py` for the checkout, source-lock and output checks.
 Run `node src/test/node/offline.cjs --previews-only` to exercise the SDK
 boundary without WASM or a native build. The cases cover duplicated handles,
