@@ -1,12 +1,13 @@
 # Earn Your Shape
 
-[![Earn Your Shape · the same character before and after training](development/living-physique/src/main/resources/publication/nexus/draft/Header.png)](development/living-physique/src/main/resources/publication/nexus/draft/Earn-Your-Shape.png)
+![Earn Your Shape cover illustration. The same adventurer is slim on the left and muscular on the right.](development/living-physique/src/main/resources/publication/nexus/draft/Earn-Your-Shape-Split.png)
 
 Your character builds muscle through movement and combat. Rest long enough
 and the gains fade. With nutrition enabled, meals and activity also change
 body fat.
 
-Previously released as [Living Physique 0.3.0](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0), the build used for the screenshots.
+The cover is an illustration. See the [in-game comparison](development/living-physique/src/main/resources/publication/nexus/draft/Earn-Your-Shape.png)
+from [Living Physique 0.3.0](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0).
 The new name appears in the installer, SkyUI and MorphBench. Install one
 version at a time. The DLL, scripts, optional ESP, configuration directory,
 save records and RaceMenu key retain their existing identities.

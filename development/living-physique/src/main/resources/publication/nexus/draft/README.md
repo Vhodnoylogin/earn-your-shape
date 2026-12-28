@@ -11,7 +11,12 @@ build. Do not attribute the older game checks to a new binary.
 | Earn Your Shape - MorphBench Editor | Optional preview and configuration editor for MorphBench 0.11.0 |
 | Earn Your Shape - Source | Source and reviewed build dependencies for the same version |
 
-The [cover](Earn-Your-Shape.png) and [banner](Header.png) use the unmodified
-neutral and trained angle frames from 0.3.0. The
+The [cover illustration](Earn-Your-Shape-Split.png) was generated with OpenAI
+ImageGen from the owner's sketch. It shows one adventurer from the waist up,
+slim on the viewer's left and muscular on the right. Keep it separate from
+gameplay evidence and identify it as artwork when used.
+
+The [in-game comparison](Earn-Your-Shape.png) and [banner](Header.png) use
+the unmodified neutral and trained angle frames from 0.3.0. The
 [gallery instructions](../../../../../../tools/gallery/README.md)
 describe the images. Existing posts, image credits and the page ID stay intact.
