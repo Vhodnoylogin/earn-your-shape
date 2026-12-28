@@ -2,7 +2,7 @@
 
 Run the commands here from the editor directory at development/morphbench-plugin.
 The build uses the enclosing Living Physique checkout. The native-source.json lock
-covers 25 native inputs, the projection and the external JSON headers. The revision
+covers the native inputs, the projection and the external JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
 
@@ -80,3 +80,8 @@ compilers, game assets and test inputs. `notices.json` retains exact dependency
 licence texts, including the MIT notices for Living Physique and CLAW. A successful build is not
 native/WASM arithmetic equivalence or a browser/game qualification result; run the
 separate offline verification and actual Morphbench preview checks.
+
+For the regional branch follow the [paired build](../../../../src/test/regional/README.md).
+Pass the same `--regional-overlay` folder to both packagers. The editor records
+the SHA-256 of every selected profile in `source.json`. A separate output directory
+keeps the two editors distinct even though both use the same plugin ID.

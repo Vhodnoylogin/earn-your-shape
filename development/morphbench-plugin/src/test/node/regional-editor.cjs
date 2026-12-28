@@ -35,6 +35,9 @@ globalThis.Option=class extends Element{
 
 async function examine(kernel,config,family){
   let sim=new Simulation(kernel,config,family);
+  const survival={available:false,enabled:false,hunger:0,wellFedThreshold:.2};
+  sim.act("initial",{day:0,survival});
+  assert.deepEqual(sim.reconfigured(config).trace,sim.trace);
   sim.act("activity",{day:1,activity:"archery",units:40});
   const editor=new ConfigEditor({
     simulation:()=>sim,
@@ -83,6 +86,7 @@ async function examine(kernel,config,family){
   assert.deepEqual(sim.result.state,parent);
   await edit(value("arms"),.7);
   assert.deepEqual(sim.result.state,first);
+  assert.deepEqual(sim.trace[0].survival,survival);
   const rows=sim.config.profiles.find(p=>p.id===family).matrices.athletic.rows;
   const row=rows.find(row=>Object.hasOwn(row.above??{},"forearms"));
   const key="morph."+row.output+".above.forearms";

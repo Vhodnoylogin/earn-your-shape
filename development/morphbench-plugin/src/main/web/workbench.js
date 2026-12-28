@@ -77,7 +77,7 @@
     }
     reconfigured(config,profile=this.profile){
       const next=new Simulation(this.kernel,config,profile),origin=clone(this.scenario.origin);
-      next.result=next.call(origin.op,origin);next.trace=[];next.scenario={origin,steps:[]};next.record(origin.op==="decode"?"import":"initial");
+      next.result=next.call(origin.op,origin);next.trace=[];next.scenario={origin,steps:[]};next.record(origin.op==="decode"?"import":"initial",origin);
       for(const step of this.scenario.steps){const {op,...extra}=step;next.act(op,extra);}
       return next;
     }

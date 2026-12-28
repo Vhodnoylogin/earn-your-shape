@@ -23,6 +23,16 @@ node src/test/browser/run.cjs --url http://127.0.0.1:55572 --output 'target/evid
 node src/test/browser/matrix-time-ui.cjs --url http://127.0.0.1:55572 --output 'target/evidence/ui'
 ```
 
+Use the regular catalog for `offline.cjs`. For a paired regional preview run
+`node src/test/node/regional-editor.cjs <built-editor-directory>` in addition.
+Use `--models <file.json> --screenshots off` on both browser runners with an
+installed reference catalog. Add `--regional required` to `run.cjs` for the
+[three calibrated families](../../../src/test/regional/README.md). This
+drives full UI workouts, then compares isolated limb channels on a disposable
+SDK preview. The test records counts and maximum displacement, without
+saving vertex arrays. Use the supplied preview to reproduce the measurements.
+A custom wardrobe may deliberately disable one of the test channels.
+
 The first suite compares the shared C++ on four supported profiles with absolute
 and relative tolerance 2e-12, checks codec roundtrips/corruption, input atomicity,
 classifiers and preview lifecycle in a detached SDK mock. It records the actual
