@@ -22,7 +22,7 @@ has no network requests, game dependencies or model assets of its own.
    back and torso buttons align both cameras. After manual mouse navigation,
    use Align Scale to realign against the left neutral view. Focus/collider
    overlays must be disabled for this body-only framing calculation. The pure
-   `preview-framing.js` adapter is also used by the maintained capture helper;
+   `preview/framing.js` adapter is also used by the maintained capture helper;
    it changes cameras only, never body geometry or rendered pixels.
 3. Inspect the activity-to-region matrix. Every cell is regional load per input
    unit (`scale * weight`) before the daily cap. Locomotion quantities are real

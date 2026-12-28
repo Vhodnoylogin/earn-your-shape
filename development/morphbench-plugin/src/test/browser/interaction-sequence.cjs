@@ -69,7 +69,7 @@ async function test() {
     await frame.locator("#nutritionMode").selectOption("standalone");
     await frame.waitForFunction(() => document.querySelector("#editorStatus").textContent.startsWith("Изменения проверены"), null, waitOptions);
 
-    await frame.locator("#model").selectOption(args.model || "HIMBO-5.8/malebody_1.nif");
+    await frame.locator("#model").selectOption(args.model || require("./paths.cjs").models(args.models).himbo);
     await idle();
     await click("open");
     const [left, right] = (await previews()).map(item => item.preview);

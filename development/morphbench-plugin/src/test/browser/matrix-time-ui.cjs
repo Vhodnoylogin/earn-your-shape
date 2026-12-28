@@ -101,7 +101,7 @@ async function run(){
   await frame.locator("#clock").scrollIntoViewIfNeeded();await screenshot("clock-and-time-controls",iframe);
   await screenshot("last-time-effect",frame.locator("section").filter({has:frame.locator("#effects")}));
 
-  await select("profile","cbbe");await select("model","CBBE-2.0.3/femalebody_1.nif");await click("reset");
+  await select("profile","cbbe");await select("model",require("./paths.cjs").models(args.models).cbbe);await click("reset");
   const cbbe=await snapshot("cbbe-neutral"),cbbeProfile=cbbe.config.profiles.find(p=>p.id==="cbbe");
   const armsRule=cbbeProfile.schema===2?cbbeProfile.matrices.athletic.rows.find(row=>row.output==="Arms"):cbbeProfile.morphs.find(row=>row.name==="Arms");assert.ok(armsRule.above.arms<0&&armsRule.below.arms>0);
   const armCells=await frame.locator("#morphMatrix tr").evaluateAll(nodes=>{const row=nodes.find(n=>n.firstChild.textContent==="Arms");return [...row.children].map(c=>[...c.querySelectorAll("input")].map(input=>Number(input.value)));});

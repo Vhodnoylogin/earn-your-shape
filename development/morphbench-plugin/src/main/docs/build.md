@@ -1,8 +1,9 @@
 # Rebuild the workbench
 
 Run the commands here from the editor directory at development/morphbench-plugin.
-The build uses the enclosing Living Physique checkout. The native-source.json lock
-covers 25 native inputs, the projection and the external JSON headers. The revision
+The build uses the enclosing Living Physique checkout. The [source lock](../resources/native-source.json)
+covers the [shared C++ inputs](../../../../docs/workbench.md), the external
+CLAW projection and the JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
 

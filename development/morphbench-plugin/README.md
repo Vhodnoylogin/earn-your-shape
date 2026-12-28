@@ -44,8 +44,19 @@ On hosts with `previews.snapshot`, geometry measurements for the two models
 belong to one host revision. A stale response invalidates the measurement.
 Older SDK v1 hosts keep the per-shape geometry route.
 
-See `src/main/docs/workbench.md` for use and `src/main/docs/build.md` for rebuilding.
+See the [user guide](src/main/docs/workbench.md) and [build instructions](src/main/docs/build.md).
 
 The editor preserves schema-2 athletic and nutrition layers,
 common output bounds and inherited/per-row S responses while editing. Zero links
 are omitted on export. Legacy schema-1 configurations remain editable; the compiled evaluator supplies all simulation results.
+
+## Source layout
+
+[main.js](src/main/web/main.js) coordinates the active session. The [transport](src/main/web/workbench.js)
+owns LPST imports, trace limits and replay. Appending days to an unchanged
+session stages a private copy. Rule changes replay the original steps, as do
+batches following a profile change or an import with a shortened history.
+
+- [editor/](src/main/web/editor/) builds the fields, writes sparse profile rows and creates calibration scenarios.
+- [preview/](src/main/web/preview/) owns SDK handles, checks morph names and reads geometry.
+- [ui/](src/main/web/ui/) connects the form, comparison controls, reports and exports.

@@ -62,7 +62,7 @@ async function run(){
 
   const initial=await snapshot("initial-calibration");assert.equal(initial.result.day,0);assert.equal(initial.previewMode,"calibration");assert.equal(initial.previewResult.day,30);assert.ok(initial.previewResult.regions.arms.condition>0);assert.deepEqual(initial.previewResult,await replayPreview(initial));
   assert.equal(await frame.locator("#activityMatrix input").count(),Object.keys(initial.config.settings.activities).length*8);assert.equal(await frame.locator("#rules input").count(),12);
-  await frame.locator("#model").selectOption("HIMBO-5.8/malebody_1.nif");await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
+  await frame.locator("#model").selectOption(require("./paths.cjs").models(args.models).himbo);await idle();await click("open");owned=(await sdk("previews.list")).previews.map(p=>p.preview);assert.equal(owned.length,2);await assertPair(await snapshot());
   check("Visible default calibration uses the exact C++ scenario while real day and history stay initial");
 
   await edit("activity.swim.arms",.25);const weighted=await snapshot("edited-activity-weight");assert.equal(weighted.config.settings.activities.swim.regions.arms,.25);assert.notEqual(weighted.previewResult.regions.arms.condition,initial.previewResult.regions.arms.condition);assert.equal(weighted.result.day,0);assert.deepEqual(weighted.scenario,initial.scenario);assert.deepEqual(weighted.previewResult,await replayPreview(weighted));await assertPair(weighted);

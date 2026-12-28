@@ -246,6 +246,22 @@ async function previewTests(PreviewPair) {
     equal(pair.applied,{muscle:0},"Zero desired snapshot remains coherent");
     await pair.close();equal(sdk.models.size,1,"Only the foreign preview remains");
   });
+  await test("cached TRI indexes are isolated by preview and discarded on close",async()=>{
+    const sdk=new MockSdk(["Arm","Back"]),pair=new PreviewPair(sdk);
+    await pair.open("old",["arm"]);
+    pair.validateNames(["arm"]).clear();
+    await pair.apply({ARM:.2});
+    equal(sdk.models.get("owned-2").values,{Arm:.2},"External validation cannot mutate internal aliases");
+    sdk.models.get("owned-2").names=["Back","Arm"];
+    await rejected(()=>pair.apply({ARM:.3}));
+    equal(pair.handles,[],"Host name order drift closes the stale pair");
+    sdk.names=["Leg"];
+    await pair.open("new",["leg"]);
+    await rejected(()=>pair.apply({arm:.8}));
+    await pair.apply({leg:.4});
+    equal(sdk.models.get("owned-4").values,{Leg:.4},"The reopened model has a fresh index");
+    await pair.close();
+  });
   await test("a smaller profile clears only previously applied morphs in the result preview",async()=>{
     const sdk=new MockSdk(["Arm","Back","Unrelated"]),pair=new PreviewPair(sdk);
     await pair.open("body",["arm","back"]);
@@ -360,7 +376,6 @@ async function previewTests(PreviewPair) {
 
 async function main() {
   if(previewsOnly){
-    require(path.join(root,"src/main/web/preview-framing.js"));
     await previewTests(require(path.join(root,"src/main/web/workbench.js")).PreviewPair);
     report.passed=true;
     return;
@@ -369,7 +384,8 @@ async function main() {
   report.inputs={plugin,cli,nativeCliSha256:sha(cli),kernelAssetSha256:sha(kernelPath),sourceLockSha256:sha(sourcePath),source:JSON.parse(fs.readFileSync(sourcePath,"utf8"))};
   require(path.join(plugin,"catalog.js"));
   const catalog=globalThis.LivingPhysiqueCatalog,config={settings:catalog.settings,profiles:catalog.profiles};
-  require(path.join(plugin,"preview-framing.js"));
+  // Older packages load their framing helper separately.
+  if(fs.existsSync(path.join(plugin,"preview-framing.js"))) require(path.join(plugin,"preview-framing.js"));
   const {Kernel,Simulation,PreviewPair}=require(path.join(plugin,"workbench.js"));
   const sequence=require(path.join(plugin,"sequence.js"));
   const factory=require(kernelPath);
@@ -598,6 +614,64 @@ async function main() {
       equal(restored.scenario.steps,[],"Missing history is not reconstructed");
       const anchoredEdit=restored.reconfigured(edited);
       equal(anchoredEdit.result.state,restored.result.state,"Editing a legacy anchor invents no past work");
+    });
+    await test("appending training reuses the current state and keeps failed batches private",async()=>{
+      const calls=[], counting={request(request){calls.push(request.op);return wasm(request);}};
+      const session=new Simulation(counting,config,"himbo");
+      for(let day=1;day<=10;day++)session.act("activity",{day,activity:"swim",units:600});
+      const snapshot=()=>session.snapshot(report.inputs.source), start=copy(snapshot());
+      const canonical=session.reconfigured(config);
+      calls.length=0;
+      const staged=session.forAppend();
+      staged.act("activity",{day:11,activity:"swim",units:600});
+      equal(calls,["activity"],"Adding one day does not rerun the first ten");
+      canonical.act("activity",{day:11,activity:"swim",units:600});
+      equal(staged.snapshot(report.inputs.source),canonical.snapshot(report.inputs.source),"The entire trace matches replay");
+      ++report.assertions;assert.throws(()=>staged.act("activity",{day:12,activity:"swim",units:-1}));
+      staged.config.settings.rules.gain.chest=0.8;
+      staged.scenario.steps[0].units=1;
+      staged.trace[0].conditions.arms=1;
+      equal(snapshot(),start,"An aborted batch owns its configuration, steps, trace and state");
+      for(const origin of [{op:"decode"},{op:"initial",config:{}},{op:"advance",day:2}]){
+        const edited=copy(start);edited.scenario.origin=origin;
+        ++report.assertions;assert.throws(()=>session.import(edited));
+        equal(snapshot(),start,"An invalid origin cannot replace the active session");
+      }
+      session.import(start);
+      equal(session.forAppend().trace,canonical.trace.slice(0,-1),"An imported trace is rebuilt from verified steps");
+      session.setProfile("cbbe");
+      equal(session.forAppend().trace,session.reconfigured(config).trace,"Profile changes preserve the original replay contract");
+      const legacy=copy(start);delete legacy.scenario;
+      calls.length=0;session.import(legacy);
+      equal(calls,["decode"],"An imported state needs only one decode");
+      legacy.state[0]^=1;
+      equal(session.scenario.origin.state,start.state,"Imported bytes are detached from the input object");
+      calls.length=0;session.import({config});
+      equal(calls,["initial"],"A settings envelope does not build a disposable character");
+    });
+    await test("the 2048 step boundary is identical for manual actions and saved reports",async()=>{
+      // This exercises the JS command budget independently of native simulation speed.
+      let calls=0;
+      const transport={request({day,state}){
+        ++calls;
+        const time=day??state[0];
+        return {state:[time],day:time,regions:{}};
+      }};
+      const simulation=new Simulation(transport,{},"test");
+      equal(Simulation.maxSteps,2048,"Existing reports keep their maximum length");
+      for(let day=1;day<=Simulation.maxSteps;day++)simulation.act("advance",{day});
+      const full=simulation.snapshot("limit");
+      equal(full.trace.length,Simulation.maxSteps,"Trace and operation storage are both bounded");
+      const next=Simulation.fromReport(transport,"test",full);
+      equal(next.result.state,[2048],"A full scenario can still be imported");
+      const before=calls;
+      ++report.assertions;assert.throws(()=>next.act("advance",{day:2049}),/2048/);
+      full.scenario.steps.push({op:"advance",day:2049});
+      ++report.assertions;assert.throws(()=>next.import(full));
+      equal(calls,before,"Neither rejection starts a partial replay");
+      equal(next.result.state,[2048],"An overlong import cannot replace the previous state");
+      next.act("initial",{day:0});
+      equal(next.scenario.steps,[],"Reset remains available at the operation limit");
     });
     await test("ordered interaction quantities replay as exact native commands",async()=>{
       const cfg=copy(config);

@@ -1,7 +1,8 @@
 ;(function (global) {
   "use strict";
 
-  const maxOperations = 2048;
+  const {Simulation} = global.LivingPhysiqueWorkbench || require("./workbench.js");
+  const maxOperations = Simulation.maxSteps;
   const minutesPerDay = 24 * 60;
   const example = [
     {kind: "activity", activity: "swim", quantity: 5, unit: "minutes"},
@@ -41,8 +42,7 @@
     if (!Array.isArray(definition?.steps) || definition.steps.length > maxOperations || !definition.survival) {
       throw new Error("Некорректная последовательность в отчёте.");
     }
-    const simulation = new global.LivingPhysiqueWorkbench.Simulation(kernel, config, profile);
-    simulation.act("initial", {day: 0, survival: definition.survival});
+    const simulation = new Simulation(kernel, config, profile, {op: "initial", day: 0, survival: definition.survival});
     const descriptor = simulation.describe();
     const activities = new Map(descriptor.activityMatrix.rows.map(row => [row.activity, row]));
     const plan = [];

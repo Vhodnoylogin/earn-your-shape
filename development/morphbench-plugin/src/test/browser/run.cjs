@@ -16,6 +16,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
 }
 const host = args.url || "http://127.0.0.1:55572";
 assert.match(host, /^http:\/\/127\.0\.0\.1:\d+\/?$/, "Only an explicit private loopback host is allowed");
+const catalog = require("./paths.cjs").models(args.models);
 const archive = path.resolve(args.zip || path.join(root, require("./paths.cjs").archive));
 const output = path.resolve(args.output || "target/evidence/results");
 require("./paths.cjs").checkEvidence(output);
@@ -124,13 +125,6 @@ async function run() {
         return signatures;
       }, preview);
     }
-    // Use catalog references to the installed BodySlide output. The test
-    // never needs its own copies of a body mesh, TRI or skin texture.
-    const catalog = args.models ? JSON.parse(fs.readFileSync(args.models, "utf8")) : {
-      himbo:"HIMBO-5.8/malebody_1.nif", cbbe:"CBBE-2.0.3/femalebody_1.nif",
-      "3ba":"3BA-2.48/femalebody_1.nif", bhunp:"BHUNP-3.34-NeverNude/femalebody_1.nif"
-    };
-    assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
     for (const [profile, model] of Object.entries(catalog)) {
       await select("profile", profile); await select("model", model); await click("reset");
       await click("open");
