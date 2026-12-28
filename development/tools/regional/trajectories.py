@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import subprocess
 
+from profiles import EXTRA
+
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "src"
@@ -97,5 +99,8 @@ def projections(native, plugin, family, regional):
                 alternate = compare(request(regional, evaluation))
                 if alternate["state"] != state or alternate["morphs"] != response["morphs"]:
                     raise ValueError(f"{where}: native and WASM projections disagree")
-            result.append((where, original["morphs"], response["morphs"]))
+            # A disabled optional channel has zero contribution in this
+            # comparison even when the local TRI supplies its geometry.
+            zero = dict.fromkeys(EXTRA[family], 0.0)
+            result.append((where, zero | original["morphs"], zero | response["morphs"]))
     return result

@@ -5,6 +5,7 @@ from copy import deepcopy
 import json
 import math
 from pathlib import Path
+import tempfile
 
 
 # A fraction of a *parent coefficient*, not a multiplier on the finished body.
@@ -33,7 +34,21 @@ RECIPES = {
         "MuscleBack_v2": ("back", {"lats": .4}),
     },
 }
+# Additional *existing* TRI names from the regional research. There is no
+# stock LP contribution on these rows. Require direct evidence on the two
+# body models as well as compatible clothing before using the small gains.
+EXTRA = {
+    # ArmsBrachio introduced extra elbow folds. The female shoulder gain
+    # is below the first failed band in the high-weight flexion probe.
+    "himbo": {"ArmsDeltsUpper": {"shoulders": .35}},
+    "cbbe": {"MuscleMoreArms_v2": {"shoulders": .025}},
+    "3ba": {"MuscleMoreArms_v2": {"shoulders": .025}},
+}
 BASE = {"arms", "shoulders", "chest", "core", "back", "legs"}
+
+
+def controls(family: str) -> tuple[str, ...]:
+    return (*RECIPES[family], *EXTRA[family])
 
 
 def identity(name: str) -> str:
@@ -50,6 +65,8 @@ def validate(profile: dict, family: str) -> dict:
     names = [identity(row["name"]) for row in profile["outputs"]]
     if len(names) != len(set(names)):
         raise ValueError(f"{family}: duplicate morph identity")
+    if set(names) & {identity(name) for name in EXTRA[family]}:
+        raise ValueError(f"{family}: an optional channel now occurs in the base profile")
     matrix = profile["matrices"]["athletic"]
     rows = {identity(row["output"]): row for row in matrix["rows"]}
     if len(rows) != len(matrix["rows"]) or not rows.keys() <= set(names):
@@ -65,13 +82,16 @@ def validate(profile: dict, family: str) -> dict:
     return rows
 
 
-def regional_profile(profile: dict, family: str, approved: set[str]) -> dict:
-    """Subdivide existing gains without changing other columns or output bounds."""
-    if not approved or not approved <= RECIPES[family].keys():
+def regional_profile(profile: dict, family: str, approved: set[str],
+                     reduced: set[str] | frozenset[str] = frozenset()) -> dict:
+    """Subdivide growth, preserving original bounds. Add only observed named channels."""
+    if not approved & RECIPES[family].keys() or not approved <= set(controls(family)):
         raise ValueError(f"{family}: no applicable regional profile")
+    if not reduced <= approved & RECIPES[family].keys():
+        raise ValueError(f"{family}: only verified existing controls may use the lower share")
     result = deepcopy(profile)
     rows = validate(result, family)
-    for name in sorted(approved):
+    for name in sorted(approved & RECIPES[family].keys()):
         row = rows[identity(name)]
         parent, parts = RECIPES[family][name]
         if name in {"Arms", "MuscleArms"} and not {"Arms", "MuscleArms"} <= approved:
@@ -84,9 +104,16 @@ def regional_profile(profile: dict, family: str, approved: set[str]) -> dict:
         original = values[parent]
         if type(original) not in (int, float) or not math.isfinite(original):
             raise ValueError(f"{family}: invalid growth coefficient for {name}")
-        split = {part: original * share for part, share in parts.items()}
+        # Try one smaller, fixed accent before returning a difficult row to stock.
+        strength = .25 if name in reduced else 1.
+        split = {part: original * share * strength for part, share in parts.items()}
         values[parent] = original - math.fsum(split.values())
         values.update(split)
+    for name, terms in EXTRA[family].items():
+        if name not in approved:
+            continue
+        result["outputs"].append({"name": name, "minimum": 0, "maximum": math.fsum(terms.values())})
+        result["matrices"]["athletic"]["rows"].append({"output": name, "above": terms.copy()})
     result["description"] += " Regional training enabled for locally checked controls."
     return result
 
@@ -99,8 +126,14 @@ def reproduce(original: bytes, family: str, candidate: bytes) -> bytes:
     """Build from LP data. Do not package user-supplied metadata, meshes or offsets."""
     try:
         rows = json.loads(candidate)["matrices"]["athletic"]["rows"]
-        approved = {row["output"] for row in rows if row.get("above", {}).keys() - BASE}
-        expected = encode(regional_profile(json.loads(original), family, approved))
+        approved = {row["output"] for row in rows
+                    if row["output"] in EXTRA[family] or row.get("above", {}).keys() - BASE}
+        stock = json.loads(original)
+        full = regional_profile(stock, family, approved)
+        reference = {row["output"]: row for row in full["matrices"]["athletic"]["rows"]}
+        reduced = {r["output"] for r in rows if r["output"] in approved and r != reference[r["output"]]}
+        # Infer only a binary choice. Re-derive every number before comparing bytes.
+        expected = encode(regional_profile(stock, family, approved, reduced))
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise ValueError(f"{family}: invalid profile candidate") from error
     if candidate != expected:
@@ -121,3 +154,21 @@ def checked_overlay(directory: Path, stock: Path) -> dict[str, bytes]:
     if not profiles:
         raise ValueError("No generated LP profiles found in the regional overlay")
     return profiles
+
+
+def export(profiles: dict, directory: Path):
+    """Publish the complete output at once. Never modify an existing mod."""
+    if directory.exists() or directory.is_symlink():
+        raise ValueError("Choose a new, unused output directory")
+    if not directory.parent.is_dir() or any(part.casefold() in {"mods", "overwrite", "data", "meshes"}
+                                            for part in directory.resolve().parts):
+        raise ValueError("Choose a new directory below an existing folder outside the game or mod manager")
+    if not profiles or not profiles.keys() <= RECIPES.keys():
+        raise ValueError("Unknown output profile")
+    with tempfile.TemporaryDirectory(prefix=".lp-stage-", dir=directory.parent) as tmp:
+        stage = Path(tmp) / "output"
+        folder = stage / "SKSE/Plugins/LivingPhysique/profiles"
+        folder.mkdir(parents=True)
+        for family, profile in profiles.items():
+            (folder / (family + ".json")).write_bytes(encode(profile))
+        stage.rename(directory)

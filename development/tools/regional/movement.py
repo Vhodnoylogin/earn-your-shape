@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 import clearance
-from profiles import regional_profile
+from profiles import EXTRA, RECIPES, regional_profile
 from trajectories import projections
 from wardrobe import SKIN, WEIGHTS, is_skin
 
@@ -30,13 +30,40 @@ def reversals(points, faces, reference):
     return dot <= 0
 
 
-def implicated(shape, faces, stock, candidate):
-    # Only controls that changed and alter a triangle edge can turn its
-    # normal. A common translation of the three corners has no effect.
+def agreement(triangles, reference):
+    """Cosine to the rest normal. Treat a collapsed triangle as the worst fit."""
+    a, b, c = triangles.transpose(1, 0, 2)
+    normal = np.cross(b - a, c - a)
+    scale = np.linalg.norm(normal, axis=1) * np.linalg.norm(reference, axis=1)
+    return np.divide(np.einsum("ij,ij->i", normal, reference), scale,
+                     out=np.full(len(reference), -1.), where=scale > 1e-20)
+
+
+def implicated(shape, faces, stock, candidate, projected, reference):
+    # Compare one row at a time on just the newly reversed faces. A channel
+    # can affect a sleeve yet counteract the fold (e.g. 3BA ForearmSize).
+    # Reverting such a channel would weaken the result and worsen the fit.
+    triangles = projected[faces]
+    current = agreement(triangles, reference)
+    explained = np.zeros(len(faces), dtype=bool)
+    affected = {}
     names = set()
     for name, delta in shape.deltas.items():
-        if stock[name] != candidate[name] and np.any(delta[faces] != delta[faces[:, :1]]):
+        if stock[name] == candidate[name]:
+            continue
+        offsets = delta[faces].astype(np.float64)
+        moves = np.any(offsets != offsets[:, :1], axis=(1, 2))
+        if not moves.any():
+            continue
+        affected[name] = moves
+        reverted = triangles + (stock[name] - candidate[name]) * offsets
+        improves = moves & (agreement(reverted, reference) > current + 1e-10)
+        if improves.any():
             names.add(name)
+            explained |= improves
+    # Coupled or degenerate failures may have no individually helpful undo.
+    # Fall back to all edge-changing controls for those faces only.
+    names.update(k for k, moves in affected.items() if (moves & ~explained).any())
     return names
 
 
@@ -72,7 +99,7 @@ def check_layer(skin, fabric, origin, weight, skin_moves, fabric_moves, cases, o
                 out["examples"].append(["gap", fabric.name, int(weight * 100), label, len(affected)])
 
 
-def inspect(piece, cases):
+def inspect(piece, cases, weights=WEIGHTS):
     labels, stock, regional = zip(*cases, strict=True)
     unsafe = set()
     out = {"shapes": len(piece.shapes), "peakSkin": 0.0, "peakCloth": 0.0,
@@ -86,7 +113,7 @@ def inspect(piece, cases):
         diff = np.linalg.norm(candidate - base, axis=2)
         key = "peakSkin" if is_skin(shape.name) else "peakCloth"
         out[key] = max(out[key], float(diff.max()))
-        for weight in WEIGHTS:
+        for weight in weights:
             origin = shape.points(weight).astype(np.float64)
             if skin is not None and not is_skin(shape.name):
                 check_layer(skin, shape, origin, weight, skin_moves, (base, candidate), cases, out, unsafe)
@@ -102,7 +129,9 @@ def inspect(piece, cases):
                 out["added"] += int(new.sum())
                 out["removed"] += int((prior & ~after).sum())
                 for case in np.flatnonzero(new.any(axis=1)):
-                    unsafe.update(implicated(shape, faces[new[case]], stock[start + case], regional[start + case]))
+                    index = start + case
+                    unsafe.update(implicated(shape, faces[new[case]], stock[index], regional[index],
+                                              origin + candidate[index], reference[new[case]]))
                 if new.any() and len(out["examples"]) < 8:
                     case, _ = np.argwhere(new)[0]
                     out["examples"].append(["face", shape.name, int(weight * 100),
@@ -111,20 +140,34 @@ def inspect(piece, cases):
     return out
 
 
-def qualify(family, profile, approved, pieces, native, plugin=None):
+def qualify(family, profile, approved, pieces, native, plugin=None, rigs=None):
     """Repeat after a veto: reverting one row can uncover another interaction."""
     attempts = []
     remaining = set(approved)
-    while remaining:
-        candidate = regional_profile(profile, family, remaining)
+    reduced = set()
+    while remaining & RECIPES[family].keys():
+        candidate = regional_profile(profile, family, remaining, reduced)
         cases = projections(native, plugin, family, candidate)
         rows = {piece.label: inspect(piece, cases) for piece in pieces}
+        if rigs is not None and not any(row["added"] or row["addedOutside"] for row in rows.values()):
+            from flexion import flexed
+            for posed, count in flexed(family, pieces, rigs):
+                rows[posed.label] = {**inspect(posed, cases, weights=(1,)), "weightedVertices": count}
         failures = {name for row in rows.values() for name in row["unsafe"]}
         added = sum(row["added"] + row["addedOutside"] for row in rows.values())
-        attempts.append({"states": len(cases), "items": rows, "removedControls": sorted(failures)})
+        if added and (not failures or not failures <= remaining):
+            raise ValueError(f"{family}: could not isolate changed surface motion")
+        # Drop optional extras before attenuating any overlapping stock slider.
+        # Each veto moves at least one row from full to quarter strength or off.
+        remove = failures & EXTRA[family].keys()
+        soften = set()
+        if not remove:
+            remove = failures & reduced
+            soften = failures - reduced
+        attempts.append({"states": len(cases), "items": rows, "removedControls": sorted(remove),
+                         "reducedControls": sorted(soften)})
         if not added:
             return candidate, attempts
-        if not failures or not failures <= remaining:
-            raise ValueError(f"{family}: could not isolate changed surface motion")
-        remaining -= failures
+        reduced = (reduced | soften) - remove
+        remaining -= remove
     raise ValueError(f"{family}: no safe regional controls in the sampled wardrobe")

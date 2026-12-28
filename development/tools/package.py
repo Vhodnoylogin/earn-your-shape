@@ -54,7 +54,7 @@ def source_hashes() -> dict[str, str]:
         if Path(current) == ROOT / "development":
             dirs[:] = [name for name in dirs if name != "morphbench-plugin"]
         files.extend(Path(current) / name for name in names)
-    suffixes = {".cpp", ".hpp", ".h", ".cmake", ".ps1", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
+    suffixes = {".cpp", ".hpp", ".h", ".cmake", ".ps1", ".py", ".cjs", ".html", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
     return {path.relative_to(ROOT).as_posix(): digest(path.read_bytes())
             for path in files if path.is_file() and not path.is_symlink()
             and "__pycache__" not in path.parts

@@ -16,8 +16,11 @@ DEVELOPMENT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(DEVELOPMENT / "tools/regional"))
 import build
 import clearance
+import preview
+from alignment import align, relative_frame
+from flexion import bend, joints
 from meshes import Piece, Shape, binding, geometry
-from profiles import RECIPES, encode, regional_profile, reproduce
+from profiles import EXTRA, RECIPES, encode, regional_profile, reproduce
 from wardrobe import screen
 from movement import inspect, qualify
 
@@ -48,7 +51,8 @@ class WardrobeTests(unittest.TestCase):
             body = piece("body", shape(skin, family))
             outfit = piece("shirt", shape("fabric", family, .1), shape("remote buckle", family, 12))
             outfit.shapes["remote buckle"].deltas.clear()
-            decisions = screen(family, body, [outfit])
+            check = screen(family, body, [outfit])
+            decisions = {name: check[name] for name in RECIPES[family]}
             self.assertTrue(all(x["status"] == "regional" and x["outfitWeights"] == [0, 50, 100]
                                 for x in decisions.values()))
             orig = stock(family)
@@ -69,6 +73,37 @@ class WardrobeTests(unittest.TestCase):
                 self.assertTrue(all(b["above"][key] * a["above"][parent] > 0 for key in muscles))
             with self.assertRaises(ValueError):
                 regional_profile(result, family, set(decisions))
+
+    def test_optional_channels_require_both_body_meshes_and_clothing(self):
+        for family, skin in [("himbo", "HIMBO - Body"), ("cbbe", "CBBE"), ("3ba", "3BA")]:
+            control = next(iter(EXTRA[family]))
+            a = shape(skin, family)
+            b = shape("HIMBO - First" if family == "himbo" else skin, family)
+            c = shape("cloth", family, .1)
+            body, first, outfit = piece("body", a), piece("first", b), piece("outfit", c)
+
+            def state(fp=first):
+                return screen(family, body, [outfit], fp)[control]["status"]
+
+            sample = next(iter(a.deltas.values()))
+            self.assertEqual(state(), "no body morph")
+            a.deltas[control] = sample
+            self.assertEqual(state(None), "no first person morph")
+            self.assertEqual(state(), "no first person morph")
+            b.deltas[control] = sample
+            self.assertEqual(state(), "fallback")
+            c.deltas[control] = sample
+            self.assertEqual(state(), "regional")
+            start = stock(family)
+            all_controls = RECIPES[family].keys() | EXTRA[family].keys()
+            candidate = regional_profile(start, family, all_controls)
+            self.assertEqual(reproduce(encode(start), family, encode(candidate)), encode(candidate))
+            self.assertEqual(candidate["outputs"][:len(start["outputs"])], start["outputs"])
+            for row in candidate["outputs"][len(start["outputs"]):]:
+                self.assertEqual(row["minimum"], 0)
+                self.assertAlmostEqual(sum(EXTRA[family][row["name"]].values()), row["maximum"])
+            with self.assertRaises(ValueError):
+                regional_profile(start, family, set(EXTRA[family]))
 
     def test_one_shared_arm_control_carries_both_loads(self):
         for selection in ("Arms", "MuscleArms"):
@@ -172,15 +207,74 @@ class WardrobeTests(unittest.TestCase):
         cases = [("old", flipped, flipped), ("new", stock_values, flipped)]
         info = inspect(self.outfit, cases)
         self.assertEqual((info["stock"], info["added"], info["unsafe"]), (3, 3, ["ForearmSize"]))
-        with patch("movement.projections", side_effect=[cases, [("retest", stock_values, stock_values)]]) as run:
+        with patch("movement.projections", side_effect=[cases, cases, [("retest", stock_values, stock_values)]]) as run:
             result, passes = qualify("cbbe", stock("cbbe"), {"ForearmSize", "MuscleButt"},
                                      [self.outfit], "unused")
-            self.assertEqual(run.call_count, 2)
-            self.assertEqual(passes[0]["removedControls"], ["ForearmSize"])
-            self.assertEqual(passes[1]["removedControls"], [])
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual(passes[0]["reducedControls"], ["ForearmSize"])
+            self.assertEqual(passes[1]["removedControls"], ["ForearmSize"])
+            self.assertEqual(passes[2]["removedControls"], [])
             self.assertEqual(result, regional_profile(stock("cbbe"), "cbbe", {"MuscleButt"}))
         with patch("movement.projections", return_value=cases), self.assertRaises(ValueError):
             qualify("cbbe", stock("cbbe"), {"ForearmSize"}, [self.outfit], "unused")
+
+    def test_counteracting_and_coupled_controls_on_reversed_faces(self):
+        old = dict.fromkeys(self.shirt.deltas, 0.)
+        new = dict(old, MuscleArms=1., ForearmSize=1.)
+        # Their sum reverses the face. The forearm motion actually reduces
+        # the turn. Reinstating the stock forearm would make the fold worse.
+        a = self.shirt.deltas["MuscleArms"]
+        b = self.shirt.deltas["ForearmSize"]
+        a[1] += [-3, 0, 1]
+        b[1] += [1, 0, 0]
+        cases = [("sleeve", old, new)]
+        self.assertEqual(inspect(self.outfit, cases)["unsafe"], ["MuscleArms"])
+        # When both displacements individually turn the face 180 degrees
+        # there is no marginal improvement. Keep both in the fallback.
+        a[1] = b[1] = [-1.2, 0, .3]
+        self.assertEqual(inspect(self.outfit, cases)["unsafe"], ["ForearmSize", "MuscleArms"])
+
+    def test_lower_tier_must_be_remeasured_and_reproducible(self):
+        self.shirt.deltas["ForearmSize"][1, 0] = -2
+        original = dict.fromkeys(self.shirt.deltas, 0.)
+        trials = [[("full", original, dict(original, ForearmSize=1))],
+                  [("quarter", original, dict(original, ForearmSize=.25))]]
+        cfg = stock("cbbe")
+        approved = {"ForearmSize", "MuscleButt"}
+        with patch("movement.projections", side_effect=trials):
+            result, passes = qualify("cbbe", cfg, approved, [self.outfit], "unused")
+        self.assertEqual(passes[0]["reducedControls"], ["ForearmSize"])
+        self.assertEqual(result, regional_profile(cfg, "cbbe", approved, {"ForearmSize"}))
+        self.assertEqual(reproduce(encode(cfg), "cbbe", encode(result)), encode(result))
+        full = regional_profile(cfg, "cbbe", approved)
+        for a, b in zip(full["matrices"]["athletic"]["rows"], result["matrices"]["athletic"]["rows"], strict=True):
+            if a["output"] == "ForearmSize":
+                self.assertEqual(a["above"]["forearms"], b["above"]["forearms"] * 4)
+                self.assertAlmostEqual(sum(a["above"].values()), sum(b["above"].values()))
+                b["above"]["forearms"] *= .5
+            else:
+                self.assertEqual(a, b)
+        with self.assertRaises(ValueError):
+            reproduce(encode(cfg), "cbbe", encode(result))
+
+    def test_compact_report_separates_rejected_poses_from_final_totals(self):
+        static = {"added": 0, "addedOutside": 0, "stock": 2, "stockOutside": 3,
+                  "comparisons": 10, "unsafe": []}
+        pose = dict(static, weightedVertices=20)
+        final = {"cbbe.outfits[2]": static, "cbbe.outfits[2].elbow30": pose,
+                 "cbbe.outfits[2].elbow60": pose}
+        bad = dict(final)
+        bad["cbbe.outfits[2].elbow60"] = dict(pose, added=1, unsafe=["ForearmSize"])
+        report = {"outfits": 3, "firstPersonChecked": True, "placedShapes": [],
+                  "controls": {"ForearmSize": {"status": "regional quarter", "blockers": []}},
+                  "movement": [{"items": bad, "removedControls": [], "reducedControls": ["ForearmSize"]},
+                               {"items": final, "states": 67, "removedControls": [], "reducedControls": []}]}
+        row = build.concise({"cbbe": report})["cbbe"]
+        self.assertEqual(row["limitedBy"], {"ForearmSize": ["cbbe.outfits[2].elbow60"]})
+        self.assertEqual(row["quarter"], ["ForearmSize"])
+        self.assertEqual(row["movement"], {"states": 67, "passes": 2, "flexedPieces": 1, "poseChecks": 2,
+                                          "stockFaceReversals": 6, "stockCrossings": 9,
+                                          "addedFaceReversals": 0, "pairedGaps": 30, "newCrossings": 0})
 
     def test_cloth_gap_detects_a_crossing_without_a_fold(self):
         skin = shape("CBBE", "cbbe")
@@ -231,6 +325,95 @@ class WardrobeTests(unittest.TestCase):
                 checked_overlay(destination, source)
             with self.assertRaises(ValueError):
                 checked_overlay(destination / "absent", source)
+
+    def test_local_sleeve_translation_moves_points_only(self):
+        bind = {"arm": np.eye(4), "forearm": np.eye(4)}
+        local = {n: b.copy() for n, b in bind.items()}
+        for frame in local.values():
+            frame[2, 3] = -80
+        ref = self.body.shapes["CBBE"]
+        ref.palettes = (bind, bind)
+        self.shirt.palettes = (local, local)
+        self.shirt.low[:, 2] += 80
+        self.shirt.high[:, 2] += 80
+        self.shirt.deltas.pop("CalfSize")
+        self.assertEqual(screen("cbbe", self.body, [self.outfit])["CalfSize"]["status"], "unobserved")
+        placed = align("cbbe", self.body, [self.body, self.outfit])
+        self.assertEqual(placed, [{"item": "outfit", "shape": "shirt"}])
+        self.assertEqual(screen("cbbe", self.body, [self.outfit])["CalfSize"]["status"], "fallback")
+        np.testing.assert_allclose(self.shirt.deltas["Arms"][:, 2], .3)
+        np.testing.assert_allclose(self.shirt.high[:, 2], 1.1)
+
+    def test_rotated_skin_frame_and_ambiguous_placement(self):
+        base = {"arm": np.eye(4), "chest": np.eye(4)}
+        rotate = np.array([[1., 0., 0., 2.], [0., 0., -1., 3.], [0., 1., 0., 9.], [0., 0., 0., 1.]])
+        self.body.shapes["CBBE"].palettes = (base, base)
+        arm = {"arm": rotate}
+        self.shirt.palettes = (arm, base)
+        with self.assertRaises(ValueError):
+            align("cbbe", self.body, [self.outfit])
+        self.shirt.palettes = (arm, arm)
+        align("cbbe", self.body, [self.outfit])
+        np.testing.assert_allclose(self.shirt.deltas["Arms"][0], [0., -.3, 0.])
+        np.testing.assert_allclose(self.shirt.low[0], [2., 2.9, 9.])
+        for invalid in ({}, {"chest": rotate, "arm": np.eye(4)}, {"arm": np.full((4, 4), np.nan)},
+                        {"arm": np.diag([-1., 1., 1., 1.])}, {"arm": np.diag([1., .8, 1., 1.])}):
+            with self.assertRaises(ValueError):
+                relative_frame(base, invalid, self.shirt.high)
+        with self.assertRaises(ValueError):
+            relative_frame({"arm": np.diag([1., 0., 1., 1.])}, arm, self.shirt.high)
+
+    def test_frame_tolerance_is_measured_on_the_shape(self):
+        bind = {"joint": np.eye(4)}
+        slight = np.eye(4)
+        slight[0, 0] += .00002
+        local = {"joint": slight}
+        np.testing.assert_array_equal(relative_frame(bind, local, self.shirt.high), np.eye(4))
+        with self.assertRaises(ValueError):
+            relative_frame(bind, local, self.shirt.high * 1000)
+
+    def test_weighted_elbow_moves_displacements_as_vectors(self):
+        source = SimpleNamespace(bones={
+            "NPC L Forearm [LLar]": SimpleNamespace(weights={0: 1., 1: .5}),
+            "NPC L UpperArm [LUar]": SimpleNamespace(weights={1: .5, 2: 1.})})
+        pivot, transform = np.array([1., 0., 2.]), np.array([[0., 0., 0.], [0., -1., -1.], [0., 1., -1.]])
+        posed, count = bend(self.shirt, source, {("NPC L Forearm",): (pivot, transform)})
+        self.assertEqual(count, 2)
+        expected = np.array([[0., -.3, 0.], [0., -.15, .15], [0., 0., .3]])
+        np.testing.assert_allclose(posed.deltas["Arms"], expected)
+        np.testing.assert_allclose(posed.high[0], [0., .9, 2.])
+        np.testing.assert_allclose(posed.high[2], self.shirt.high[2])
+        np.testing.assert_allclose(self.shirt.deltas["Arms"][0], [0., 0., .3])
+        source.bones.pop("NPC L UpperArm [LUar]")
+        with self.assertRaises(ValueError):
+            bend(self.shirt, source, {("NPC L Forearm",): (pivot, transform)})
+
+    def test_joint_anchors_use_invertible_reference_frames(self):
+        names = ["NPC " + side + " " + part + " [" + side + code + "]" for side in "LR"
+                 for part, code in (("Forearm", "Lar"), ("Calf", "Clf"))]
+        body = SimpleNamespace(skin_to_bone={name: np.eye(4) for name in names})
+        body.skin_to_bone[names[0]][:3, 3] = [2, -3, 4]
+        refs = joints(body)
+        self.assertEqual(len(refs), 4)
+        np.testing.assert_allclose(next(iter(refs.values()))[0], [-2., 3., -4.])
+        body.skin_to_bone[names[1]][0, 0] = 0
+        with self.assertRaises(ValueError):
+            joints(body)
+
+    def test_reviewed_selection_is_derived_and_rejects_drift(self):
+        selected = preview.reviewed()
+        self.assertEqual(selected.keys(), RECIPES.keys())
+        for family, value in selected.items():
+            self.assertEqual(reproduce(encode(stock(family)), family, encode(value)), encode(value))
+        with tempfile.TemporaryDirectory() as directory:
+            local = Path(directory)
+            for family in selected:
+                base = stock(family)
+                if family == "3ba":
+                    base["description"] += " New defaults"
+                (local / (family + ".json")).write_bytes(encode(base))
+            with self.assertRaisesRegex(ValueError, "3ba: preview differs"):
+                preview.reviewed(local)
 
     def test_publish_only_json_to_new_location(self):
         with tempfile.TemporaryDirectory() as temp:

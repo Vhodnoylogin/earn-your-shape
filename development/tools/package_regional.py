@@ -10,7 +10,7 @@ from build import ROOT, local_path, output_path
 from package import read_required
 from release_zip import write_verified
 
-SCRIPTS = ("build", "clearance", "meshes", "movement", "profiles", "trajectories", "wardrobe")
+SCRIPTS = ("alignment", "build", "clearance", "flexion", "meshes", "movement", "profiles", "trajectories", "wardrobe")
 
 
 def toolkit(native: Path) -> dict[str, bytes]:

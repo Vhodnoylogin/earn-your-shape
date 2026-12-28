@@ -18,6 +18,7 @@ class Shape:
     high: np.ndarray
     faces: np.ndarray
     deltas: dict[str, np.ndarray]
+    palettes: tuple[dict, dict] | None = None
 
     def points(self, weight: float) -> np.ndarray:
         if weight == 0:
@@ -89,14 +90,15 @@ def geometry(low, high, morphs, targets: set[str]) -> dict[str, Shape]:
                 values[idx] = morph.offsets
                 if values.any():
                     deltas[wanted[key]] = values
-        shapes[name] = Shape(name, other.verts, mesh.verts, mesh.tris, deltas)
+        frames = (getattr(other, "skin_to_bone", {}), getattr(mesh, "skin_to_bone", {}))
+        shapes[name] = Shape(name, other.verts, mesh.verts, mesh.tris, deltas, frames)
     return shapes
 
 
 class Reader:
     """Load only local installed inputs. Do not resolve a path from inside a NIF."""
 
-    def __init__(self, host: Path, scratch: Path):
+    def __init__(self, host: Path, scratch: Path, *, flexion=False):
         host = host.resolve(strict=True)
         if not (host / "app/morphbench").is_dir():
             raise ValueError("Expected an installed MorphBench root")
@@ -106,6 +108,7 @@ class Reader:
         if self.cfg.pynifly_root().resolve() != host / "launcher/vendor/io_scene_nifly":
             raise ValueError("Use MorphBench's bundled PyNifly")
         self.inputs: dict[Path, str] = {}
+        self.rigs = {} if flexion else None
 
     def read(self, spec: dict, base: Path, targets: set[str], label: str) -> Piece:
         from morphbench.common.model import BodyModel
@@ -130,6 +133,8 @@ class Reader:
         for path, data in ((low_path, low), (high_path, high), (tri, morphs)):
             if self.inputs.setdefault(path, data.source_sha256) != data.source_sha256:
                 raise ValueError(f"{label}: input changed while reading")
+        if self.rigs is not None:
+            self.rigs[label] = high
         return Piece(label, shapes, key)
 
     def verify_sources(self):

@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 import numpy as np
 
 from meshes import Piece, Shape
-from profiles import RECIPES
+from profiles import EXTRA, controls
 
 
 SKIN = {"himbo": {"HIMBO - Body HP", "HIMBO - Body", "HIMBO - First"},
@@ -114,11 +114,15 @@ def screen(family: str, body: Piece, outfits: list[Piece], first: Piece | None =
         if PurePosixPath(outfit.binding).name in {base, "1stperson" + base}:
             raise ValueError(f"{outfit.label}: a body cannot qualify as clothing")
     result = {}
-    for control in RECIPES[family]:
+    for control in controls(family):
         blockers = []
         witnessed = set()
         if control not in skin.deltas:
             result[control] = {"status": "no body morph", "outfitWeights": [], "blockers": []}
+            continue
+        if control in EXTRA[family] and not (first and any(
+                control in shape.deltas for name, shape in first.shapes.items() if name in SKIN[family])):
+            result[control] = {"status": "no first person morph", "outfitWeights": [], "blockers": []}
             continue
         for weight in WEIGHTS:
             ref = anchors(skin, control, weight)

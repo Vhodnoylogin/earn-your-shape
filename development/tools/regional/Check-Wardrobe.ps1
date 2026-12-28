@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory = $true)][string]$MorphBench,
     [Parameter(Mandatory = $true)][string]$Plan,
     [string]$Output,
-    [string]$Editor
+    [string]$Editor,
+    [switch]$Flexion,
+    [switch]$Detailed
 )
 $ErrorActionPreference = 'Stop'
 $python = Join-Path $MorphBench 'launcher\python\python.exe'
@@ -19,6 +21,8 @@ $arguments = @('-B', '-X', 'utf8', $script, '--host', $MorphBench, '--plan', $Pl
                '--native', $native, '--scratch', $PSScriptRoot)
 if ($Output) { $arguments += @('--output', $Output) }
 if ($Editor) { $arguments += @('--editor', $Editor) }
+if ($Flexion) { $arguments += '--flexion' }
+if (-not $Detailed) { $arguments += '--summary' }
 $previous = @($env:TEMP, $env:TMP, $env:TMPDIR)
 try {
     $env:TEMP = $env:TMP = $env:TMPDIR = $PSScriptRoot
