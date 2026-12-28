@@ -114,11 +114,14 @@ void exercise() {
     const auto bow = perform("archery", 60);
     const auto block = perform("block", 60);
     const auto hammer = perform("smithing", 60);
+    const auto melee = perform("melee", 60);
     const auto walk = perform("walk", 500);
     const auto sneak = perform("sneak", 250);
     check(bow[0].condition > bow[1].condition && block[0].condition < block[1].condition,
         "pull and block not distinguished");
-    check(hammer[2].condition > hammer[0].condition && bow[3].condition > hammer[3].condition,
+    check(hammer[2].condition == hammer[0].condition && hammer[2].condition > hammer[1].condition,
+        "hammer stroke unbalanced grip and elbow");
+    check(melee[2].condition > melee[0].condition && bow[3].condition > hammer[3].condition,
         "grip and lats not distinguished");
     check(walk[4].condition > walk[5].condition && sneak[4].condition < sneak[5].condition,
         "calves and glutes not distinguished");

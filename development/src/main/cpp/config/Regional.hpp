@@ -17,7 +17,9 @@ inline MuscleWeights exerciseWeights(std::string_view name, const Regions& regio
     else if (name == "powerAttack") share = {0.60, 1, 0.85, 0.75, 1, 1};
     else if (name == "archery") share = {1, 0.25, 0.80, 1, 1, 1};
     else if (name == "block")   share = {0.20, 1, 0.65, 0.40, 1, 1};
-    else if (name == "smithing") share = {0.35, 0.70, 1, 0.35, 1, 1};
+    // Load the elbow flexors and grip together during a hammer cycle.
+    // Forearm-only emphasis added face reversals in the HIMBO flexion probe.
+    else if (name == "smithing") share = {1, 0.70, 1, 0.35, 1, 1};
     for (std::size_t i = 0; i < muscleCount; ++i) share[i] *= regions[parentIndex(i)];
     return share;
 }
