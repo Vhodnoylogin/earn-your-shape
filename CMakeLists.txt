@@ -9,6 +9,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 
+if(CMAKE_GENERATOR MATCHES "^Ninja" AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    include(development/tools/cmake/MsvcIncludes.cmake)
+endif()
+
 option(LP_BUILD_PLUGIN "Build the Windows SKSE plugin" ON)
 option(LP_BUILD_TESTS "Build the offline simulation and configuration tests" ON)
 option(LP_BUILD_WORKBENCH "Build the native JSONL comparison CLI" ON)
