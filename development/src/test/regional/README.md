@@ -16,7 +16,7 @@ Build the regular native targets and MCM first. Skip the first two commands
 if they are already built and verified.
 
 ```powershell
-python -B development/tools/build.py all --source-sdk --offline --reproducible --jobs 4 --build-dir target/native
+python -B development/tools/build.py all --source-sdk --offline --reproducible --jobs 1 --build-dir target/native
 python -B development/tools/build.py mcm --build-dir target/native
 $native = (Resolve-Path target/native).Path
 $cli = Join-Path $native 'living-physique-workbench-cli.exe'
@@ -125,7 +125,10 @@ near cutouts or where the original outfit omits the underlying skin.
 | Synthetic bends | 32,162,501 | 33,962 | 666 | 31,426 | 0 | 0 |
 
 Counts are repeated observations, not distinct defects. Rejected attempts
-are excluded. The full 3BA candidate introduced one reversal on the embedded
+are excluded. In 42 of the 49 pairs a garment shape had an observed peak
+change above 0.00001 units relative to the stock morphs (16 HIMBO, 12 CBBE,
+14 3BA). The other seven pieces did not exceed that threshold. The full 3BA
+candidate introduced one reversal on the embedded
 skin in a first-person Journeyman sleeve at 60 degrees under day 7 Survival.
 After dropping the extra shoulder channel and reducing the `Arms` and
 `MuscleArms` accents to one quarter, the angle was 89.44 degrees, versus
@@ -186,3 +189,14 @@ No visual quality claim follows from a nonzero numerical difference.
   Packaging reconstructs approved rows from stock LP data before admitting
   them. No local path, vertex, triangle, body, texture or wardrobe plan is
   an input to the packaged runtime profiles.
+
+### Repeating the native link
+
+The first clean parallel MSVC 19.51 build in a separate source path passed
+the test suite but differed in one section of generated code inside the
+standard library's `_Write_escaped` in `Plugin.cpp.obj`. Relinking the same
+objects preserved each binary. Recompiling that translation unit with a
+single build job reproduced the original DLL three consecutive times.
+Keep the [reference build](../../../docs/build.md) serial. The triggering
+compiler condition remains unknown. This observation does not establish
+bitwise reproducibility across arbitrary builds.
