@@ -54,11 +54,11 @@ def source_hashes() -> dict[str, str]:
         if Path(current) == ROOT / "development":
             dirs[:] = [name for name in dirs if name != "morphbench-plugin"]
         files.extend(Path(current) / name for name in names)
-    suffixes = {".cpp", ".hpp", ".h", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
+    suffixes = {".cmake", ".cpp", ".hpp", ".h", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
     return {path.relative_to(ROOT).as_posix(): digest(path.read_bytes())
             for path in files if path.is_file() and not path.is_symlink()
             and "__pycache__" not in path.parts
-            and (path.suffix.casefold() in suffixes or path.name in {".gitignore", "NOTICES"})}
+            and (path.suffix.casefold() in suffixes or path.name in {".gitignore", "LICENSE", "NOTICES"})}
 
 
 def mcm_payload(directory: Path) -> dict[str, bytes]:

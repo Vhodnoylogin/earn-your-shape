@@ -16,7 +16,13 @@ class GameArchiveInputs(unittest.TestCase):
             root = Path(scratch)
             (root / "development/src/main/cpp").mkdir(parents=True)
             (root / "development/src/main/cpp/Core.cpp").write_bytes(b"native")
+            (root / "LICENSE").write_bytes(b"License text")
+            suite = root / "development/src/test/cpp/Tests.cmake"
+            suite.parent.mkdir(parents=True)
+            suite.write_bytes(b"# Test source list")
             before = runtime_package.source_hashes()
+            self.assertIn("LICENSE", before)
+            self.assertIn(suite.relative_to(root).as_posix(), before)
             self.assertIn("development/src/main/cpp/Core.cpp", before)
             editor = root / "development/morphbench-plugin"
             for name in ("build.local.json", "target/plugin/source.json", "src/main/web/addon.json"):

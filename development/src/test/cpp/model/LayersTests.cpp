@@ -1,3 +1,4 @@
+#include "support/Resources.hpp"
 #include "living_physique/Config.hpp"
 #include "living_physique/Workbench.hpp"
 #include <nlohmann/json.hpp>
@@ -10,13 +11,13 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using Json = nlohmann::json;
 unsigned checks{};
 void check(bool value, const char* message) { ++checks; if (!value) throw std::runtime_error(message); }
 Json read(const std::filesystem::path& path) { std::ifstream f(path); Json j; f >> j; return j; }
-const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
 Json definition() {
     return {{"schema", 2}, {"id", "probe"}, {"description", "Two-layer test"}, {"supported", true},
         {"outputs", Json::array({{{"name", "MyMorph"}, {"minimum", -1}, {"maximum", 1}}})},
@@ -27,7 +28,7 @@ Json definition() {
                 {{"output", "MYMORPH"}, {"above", {{"reserve", -.5}}}, {"below", {{"reserve", -.25}}}}})}}}}}};
 }
 Json envelope(const Json& profile) {
-    auto settings = read(root / "src/test/resources/legacy-schema1-3cfc8c8/settings.json");
+    auto settings = read(lp::test::testResources / "legacy-schema1-3cfc8c8/settings.json");
     settings["maleProfile"] = settings["femaleProfile"] = "probe";
     return {{"settings", settings}, {"profiles", Json::array({profile})}};
 }
@@ -120,10 +121,10 @@ void invalidDefinitions() {
     rejected([](auto& j) { j["schema"] = 4294967297ULL; });
 }
 void defaultsAndFrozenEndpoints() {
-    const auto current = lp::loadConfiguration(root / "src/main/resources");
-    const auto legacy = lp::loadConfiguration(root / "src/test/resources/legacy-schema1-3cfc8c8");
+    const auto current = lp::loadConfiguration(lp::test::mainResources);
+    const auto legacy = lp::loadConfiguration(lp::test::testResources / "legacy-schema1-3cfc8c8");
     for (const auto* family : {"himbo", "3ba", "cbbe", "bhunp"}) {
-        const auto authored = read(root / "src/main/resources/profiles" / (std::string(family) + ".json"));
+        const auto authored = read(lp::test::mainResources / "profiles" / (std::string(family) + ".json"));
         for (const auto& layer : authored.at("matrices")) for (const auto& row : layer.at("rows")) {
             unsigned links = 0;
             for (const auto* side : {"above", "below"}) if (row.contains(side)) {

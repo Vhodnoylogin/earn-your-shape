@@ -193,7 +193,7 @@ known excluded or skipped frame.
 The tempting workaround of keeping the old physical anchor on refusal
 failed in `lp-mixed-queue-pressure` (`c786d75`). It recovered two 15-second
 intervals on continuous ground but also credited 30 seconds across an
-observed airborne frame. The current [movement regression](../src/test/cpp/DeferredTests.cpp)
+observed airborne frame. The current [movement regression](../src/test/cpp/scheduling/deferred/Admission.cpp)
 checks both traces through checkpoint replay. For the engine sample use
 `AsActorState()`. At `2d6896d` the old direct read missed the swimming and
 sprinting bits on the inspected SE build. See the fix at `7cf73b6`.

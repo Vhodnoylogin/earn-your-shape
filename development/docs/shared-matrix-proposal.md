@@ -65,7 +65,7 @@ compiles the dependency in place. The bundled editor source separately
 pins its complete native-source closure; update and qualify that lock when
 adopting a changed source dependency. Neither DLL loads a shared runtime DLL.
 
-`CoreTests.cpp` exercises the production binding with multiple named targets,
+[ProjectionTests.cpp](../src/test/cpp/model/ProjectionTests.cpp) exercises the production binding with multiple named targets,
 signed endpoints and limits, tiny coefficients, huge cancellation with optional
 reserve, explicit zero cleanup and an empty matrix. Existing configuration,
 workbench and deferred suites continue to use the same production core. Native

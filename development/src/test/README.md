@@ -1,5 +1,11 @@
 # Verification inputs
 
+The [C++ test targets](cpp/Tests.cmake) follow the runtime domains. The
+[model](cpp/model/) covers training, nutrition and body profiles. The
+[scheduler](cpp/scheduling/) separates deferred processing, worker faults and
+observations. [Serialization](cpp/serialization/) includes the co-save inspector.
+Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
+
 ## Release checks on SE
 
 For a fresh native build run `python -B development/src/test/python/run_suite.py

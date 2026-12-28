@@ -1,3 +1,4 @@
+#include "support/Checks.hpp"
 #include "living_physique/Simulation.hpp"
 #include <cmath>
 #include <iostream>
@@ -11,10 +12,7 @@ constexpr SurvivalSample hungry{true, true, 1};
 constexpr SurvivalSample fed{true, true, 0};
 constexpr Exercise arms{Activity{{1, 0, 0, 0, 0, 0}, 1, 0.5}, 1};
 
-void check(bool ok, const char* reason)
-{
-    if (!ok) throw std::runtime_error(reason);
-}
+using lp::test::check;
 void near(double left, double right)
 {
     if (!std::isfinite(left) || std::abs(left - right) > 2e-12)

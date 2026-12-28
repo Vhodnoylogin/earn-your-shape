@@ -1,3 +1,5 @@
+#include "support/Checks.hpp"
+#include "support/Resources.hpp"
 #include "living_physique/Workbench.hpp"
 #include "living_physique/Config.hpp"
 #include <nlohmann/json.hpp>
@@ -6,12 +8,11 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using Json = nlohmann::json;
-void check(bool condition, const char* message) {
-    if (!condition) throw std::runtime_error(message);
-}
+using lp::test::check;
 Json read(const std::filesystem::path& path) {
     std::ifstream file(path);
     Json data;
@@ -44,8 +45,7 @@ Json call(const Json& request) {
 }
 int main() {
     try {
-        const auto resources = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path() /
-            "src/main/resources";
+        const auto& resources = lp::test::mainResources;
         Json catalog{{"settings", read(resources / "settings.json")}, {"profiles", Json::array()}};
         for (const auto& path : std::filesystem::directory_iterator(resources / "profiles"))
             if (path.path().extension() == ".json") catalog["profiles"].push_back(read(path.path()));
@@ -108,7 +108,7 @@ int main() {
             check(any, "Sparse export omits empty rows");
         }
         auto legacyRequest = descriptionRequest;
-        const auto frozen = resources.parent_path().parent_path() / "test/resources/legacy-schema1-3cfc8c8";
+        const auto frozen = lp::test::testResources / "legacy-schema1-3cfc8c8";
         Json legacyCatalog{{"settings", read(frozen / "settings.json")}, {"profiles", Json::array()}};
         for (const auto& path : std::filesystem::directory_iterator(frozen / "profiles"))
             legacyCatalog["profiles"].push_back(read(path.path()));
