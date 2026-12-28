@@ -119,6 +119,10 @@ struct Runtime::Impl {
     void clearExcluded(RE::Actor* actor);
     void project(ActorId id, View& view, RE::Actor* actor, SurvivalSample sample);
     void observeMovementAvailability(ActorId id, RE::Actor* actor);
+    void sampleCompanions(double day, Clock::time_point now, double passBudget);
+    void reconcileTracked(double day, Clock::time_point now, double passBudget);
+    void forgetTracked(std::size_t index);
+    void discoverActors(double day, Clock::time_point now, double passBudget);
     void capture(RE::Actor* actor, double day, Clock::time_point now, bool forced = false);
     bool prepareActivity(RE::Actor* actor, std::string_view name, double units, double day,
         std::array<ActorCommand, 2>& commands, std::array<ProjectionRequest, 2>& projections, std::size_t& count);

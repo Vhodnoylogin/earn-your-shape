@@ -1,4 +1,4 @@
-#include "RuntimeImpl.hpp"
+#include "../RuntimeImpl.hpp"
 
 namespace lp {
 void Runtime::Impl::observeRole(ActorId id, View& view, bool companion) {

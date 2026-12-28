@@ -45,66 +45,10 @@ void Runtime::Impl::tick(std::uint64_t epoch, Clock::time_point queued) {
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player) observeMovementAvailability(playerID, nullptr);
         capture(player, day, now);
-        double started = milliseconds();
         const auto passBudget = scheduling.captureBudgetMilliseconds / 3.0;
-        const auto companionChecks = std::min(scheduling.captureActorsPerTick, companions.size());
-        for (std::size_t i = 0; i < companionChecks && !companions.empty() && milliseconds()-started < passBudget; ++i) {
-            auto next = companions.upper_bound(companionCursor);
-            if (next == companions.end()) next = companions.begin();
-            const auto id = *next; companionCursor = id;
-            auto* actor = RE::TESForm::LookupByID<RE::Actor>(id);
-            observeMovementAvailability(id, actor);
-            if (actor) {
-                observeRole(id, views.at(id), actor->IsPlayerTeammate());
-                if (actor->Is3DLoaded()) capture(actor, day, now);
-            }
-        }
-        started = milliseconds();
-        // Reconcile known actors too: dismissed companions and unloaded clears
-        // must not depend on remaining in the engine's high-process list.
-        const auto checks = std::min(scheduling.captureActorsPerTick, tracked.size());
-        for (std::size_t i = 0; i < checks && !tracked.empty() &&
-            milliseconds()-started < passBudget; ++i) {
-            const auto index = trackedCursor++ % tracked.size();
-            const auto id = tracked[index];
-            if (id == playerID) continue;
-            auto* actor = RE::TESForm::LookupByID<RE::Actor>(id);
-            auto& view = views.at(id);
-            observeMovementAvailability(id, actor);
-            if (inbox.pendingFor(id)) {
-                pauseIneligiblePendingActor(id, view, actor, day);
-                continue;
-            }
-            if (actor && actor->IsDeleted()) {
-                calculation.removeActor(id); applications.remove(id); views.erase(id); companions.erase(id);
-                tracked[index] = tracked.back(); tracked.pop_back(); continue;
-            }
-            const auto state = calculation.state(id);
-            if (actor && !state && !selectedActor(actor) &&
-                view.clearedRoot && view.clearedRoot == actor->Get3D()) {
-                applications.remove(id); views.erase(id); companions.erase(id);
-                tracked[index] = tracked.back(); tracked.pop_back(); continue;
-            }
-            if (actor) observeRole(id, view, actor->IsPlayerTeammate());
-            const auto policy = actor ? eligibility(actor, state.has_value(), *config) :
-                unresolvedEligibility(config->settings, id, view.companion, state && state->active);
-            transition(id, view, policy, day);
-            if (actor && actor->Is3DLoaded()) capture(actor, day, now);
-        }
-        {
-            // Independent discovery budget: a large known registry cannot
-            // consume every slot and permanently starve new high actors.
-            started = milliseconds();
-            if (auto* lists = RE::ProcessLists::GetSingleton()) {
-                const auto count = lists->highActorHandles.size();
-                for (std::size_t i = 0; i < scheduling.captureActorsPerTick && i < count &&
-                    milliseconds()-started < passBudget; ++i) {
-                    highCursor %= count;
-                    const auto actor = lists->highActorHandles[static_cast<std::uint32_t>(highCursor++)].get();
-                    if (actor && actor->GetFormID() != playerID) capture(actor.get(), day, now);
-                }
-            }
-        }
+        sampleCompanions(day, now, passBudget);
+        reconcileTracked(day, now, passBudget);
+        discoverActors(day, now, passBudget);
     }
     publishResults(scheduling.captureActorsPerTick);
     if (!skee.available()) return;

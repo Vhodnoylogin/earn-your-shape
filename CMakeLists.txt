@@ -218,14 +218,15 @@ if(LP_BUILD_PLUGIN)
         ${lp_cpp}/skyrim/Plugin.cpp
         ${lp_cpp}/skyrim/Runtime.cpp
         ${lp_cpp}/skyrim/Engine.cpp
-        ${lp_cpp}/skyrim/ActorTracking.cpp
-        ${lp_cpp}/skyrim/Activity.cpp
-        ${lp_cpp}/skyrim/Events.cpp
+        ${lp_cpp}/skyrim/actors/ActorTracking.cpp
+        ${lp_cpp}/skyrim/actors/Sampling.cpp
+        ${lp_cpp}/skyrim/events/Activity.cpp
+        ${lp_cpp}/skyrim/events/Callbacks.cpp
         ${lp_cpp}/skyrim/Api.cpp
-        ${lp_cpp}/skyrim/Morphs.cpp
-        ${lp_cpp}/skyrim/Session.cpp
-        ${lp_cpp}/skyrim/SaveGame.cpp
-        ${lp_cpp}/skyrim/Skee.cpp)
+        ${lp_cpp}/skyrim/appearance/Morphs.cpp
+        ${lp_cpp}/skyrim/session/Session.cpp
+        ${lp_cpp}/skyrim/session/SaveGame.cpp
+        ${lp_cpp}/skyrim/appearance/Skee.cpp)
     target_include_directories(LivingPhysique PRIVATE "${skee_include}")
     target_link_libraries(LivingPhysique PRIVATE living-physique-deferred CommonLibSSE::CommonLibSSE)
     target_precompile_headers(LivingPhysique PRIVATE <RE/Skyrim.h> <SKSE/SKSE.h>)
