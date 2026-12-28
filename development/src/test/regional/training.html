@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Living Physique · Сравнение тренировок</title>
+<style>
+:root{color-scheme:dark;--bg:#0c151b;--card:#131f27;--line:#32434c;--text:#f4f2eb;--dim:#aec1c9;--a:#74dfc9;--b:#ffc47a;font:16px/1.45 system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}
+main{max-width:1010px;margin:auto;padding:clamp(16px,3.8vw,48px)}
+header,.row,nav,.actions,.dayline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{font-size:12px;text-transform:uppercase;font-weight:650;letter-spacing:.14em;color:var(--dim)}
+.mark{display:inline-flex;align-items:center;gap:12px;color:var(--a)}
+.mark:before{content:"";width:8px;height:8px;transform:rotate(45deg);background:var(--a);box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--a);margin-left:4px}
+h1{margin:26px 0 10px;font:500 clamp(32px,5.5vw,55px)/1.04 Georgia,serif;letter-spacing:-.03em;max-width:780px}
+p{color:var(--dim);margin:7px 0;max-width:74ch}.lead{font-size:17px}
+nav{margin:23px 0 16px}.switch{display:flex;gap:3px;background:#101a20;border:1px solid var(--line);border-radius:10px;padding:4px}
+button,select{font:inherit;font-size:14px;color:var(--dim);background:transparent;border:1px solid transparent;padding:7px 14px;border-radius:7px;cursor:pointer}
+button[aria-pressed="true"]{background:#2a414a;color:var(--text)}button:hover,select:hover{border-color:var(--dim);color:white}
+select{background:var(--card);border-color:var(--line);color:var(--text)}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+.panel{background:var(--card);padding:clamp(14px,2.6vw,26px);border:1px solid #283944;border-radius:15px}
+h2{font-size:18px;font-weight:600;margin:0 0 5px}.clock{color:var(--a);font-size:23px;font-weight:600}
+.dayline{margin-bottom:4px}.dayline p{margin:0;font-size:14px}
+input{accent-color:var(--a);width:100%;margin:10px 0;cursor:pointer}
+.shortcuts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px}
+.shortcuts button{font-size:13px;padding:3px 2px;color:var(--dim)}
+.note,.muted{font-size:14px;color:var(--dim)}
+.bands{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}
+.a{color:var(--a)}.b{color:var(--b)}.train{font-size:20px;font-weight:650}#left .train{color:var(--a)}#right .train{color:var(--b)}
+.metric{margin:14px 0 4px}.metric span+span{font-size:15px}
+.meter{height:7px;position:relative;border-radius:4px;background:#283843;overflow:hidden}
+.meter:after{content:"";width:1px;background:#b7c6cb;left:50%;top:0;bottom:0;position:absolute}
+.meter i{position:absolute;top:0;bottom:0;border-radius:4px}
+#left i{background:var(--a)}#right i{background:var(--b)}
+.chart{width:100%;display:block;margin:10px 0 4px;overflow:visible}
+.labels{display:flex;gap:10px;justify-content:space-between;font-size:13px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+th,td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;font-weight:500}th:first-child{text-align:left;overflow-wrap:anywhere;max-width:140px}
+td{font-family:Consolas,monospace}footer{margin-top:15px}
+@media(max-width:630px){.bands{grid-template-columns:1fr;gap:10px}body{font-size:15px}.lead{font-size:15px}nav{gap:10px}nav label{display:flex;align-items:center;gap:8px}.train{font-size:18px}th,td{padding:7px 2px;font-size:12px}.panel{border-radius:11px}.labels{font-size:11px}.row{gap:6px}}
+@media(max-width:510px){
+  .shortcuts button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .shortcuts button:after{content:attr(data-day)}
+  .shortcuts button{min-width:36px;padding:6px 5px;border-color:var(--line)}
+  nav{align-items:stretch}nav label{justify-content:space-between;width:100%}
+  .switch{width:100%}.switch button{flex:1}
+}
+.shortcuts button[aria-current="true"]{border-color:var(--a);color:var(--a)}
+</style>
+<main>
+<header><span class="mark">Living Physique</span><span>Пробная сборка · SE</span></header>
+<h1>Одна нагрузка, разные мышцы</h1>
+<p class="lead">Два персонажа начинают с одинаковой формы. Они тренируются 21 день, затем отдыхают ещё 21. Выберите день, чтобы сравнить результат.</p>
+<nav>
+<div class="switch" role="group" aria-label="Область тренировки"><button id="upper" aria-pressed="true">Руки</button><button id="lower" aria-pressed="false">Ноги</button></div>
+<label>Профиль тела <select id="family"><option value="himbo">HIMBO</option><option value="cbbe">CBBE</option><option value="3ba">CBBE 3BA</option></select></label>
+</nav>
+<section class="panel">
+<div class="dayline"><label class="clock" for="day" id="date">День 14</label><p id="period"></p></div>
+<input id="day" type="range" min="0" max="42" value="14" step="1">
+<div class="shortcuts" role="group" aria-label="Перейти к выбранному дню"><button data-day="0" aria-label="День 0. Старт"><span>Старт</span></button><button data-day="7" aria-label="День 7. Неделя"><span>Неделя</span></button><button data-day="14" aria-label="День 14. Две недели"><span>Две недели</span></button><button data-day="21" aria-label="День 21. Конец тренировок"><span>Конец тренировок</span></button><button data-day="42" aria-label="День 42. Конец отдыха"><span>Конец отдыха</span></button></div>
+</section>
+<div class="bands" aria-live="polite">
+<section class="panel" id="left"></section>
+<section class="panel" id="right"></section>
+</div>
+<section class="panel">
+<div class="row"><h2 id="chartTitle"></h2><span class="muted" id="same"></span></div>
+<svg class="chart" id="plot" viewBox="0 0 800 134" role="img" aria-labelledby="chartTitle"></svg>
+<div class="labels"><span>Исходная форма</span><span>День 21</span><span>День 42</span></div>
+</section>
+<section class="panel" style="margin-top:15px">
+<h2>Значения морфов для RaceMenu</h2>
+<table><thead><tr><th scope="col">Канал</th><th class="a" id="first" scope="col"></th><th class="b" id="second" scope="col"></th></tr></thead><tbody id="values"></tbody></table>
+<p class="note" id="note"></p>
+</section>
+<footer><p class="note">Численный расчёт Living Physique в режиме без питания. Шкала формы идёт от −1 до +1, ноль соответствует исходному состоянию. Для оценки внешнего вида используйте свою модель в MorphBench.</p></footer>
+</main>
+<script>
+"use strict";
+const data=/*LP_DATA*/null;
+const el=id=>document.getElementById(id);
+const plans={
+  upper:{events:["archery","block"],titles:["Стрельба","Блокирование"],units:["48 выстрелов в день","70 блоков в день"],areas:["Руки","Бицепсы","Трицепсы","Предплечья"],curve:"Как меняются бицепсы"},
+  lower:{events:["walk","sneak"],titles:["Ходьба","Скрытность"],units:["700 секунд в день","250 секунд в день"],areas:["Ноги","Икры","Ягодицы"],curve:"Как меняются икры"}
+};
+let region="upper";
+const fmt=x=>(x>0?"+":"")+x.toFixed(4).replace(".",",");
+function measure(key,score){
+  const pos=50+50*score;
+  return '<div class="metric row"><span>'+key+'</span><span>'+fmt(score)+'</span></div>'+
+    '<div class="meter"><i style="left:'+Math.min(pos,50)+'%;width:'+Math.abs(pos-50)+'%"></i></div>';
+}
+function draw(rows,day){
+  const x=n=>+(n*800/42).toFixed(2),y=score=>+(67-score*64).toFixed(2);
+  let svg='<rect x="400" width="400" height="134" fill="#1c2c35"/>'+
+    '<path d="M0 67H800 M400 0V134" stroke="#52636d" stroke-dasharray="5 5"/>'+
+    '<path d="M'+x(day)+' 0V134" stroke="#c6d4db" opacity=".84"/>';
+  for(const [i,row] of rows.entries()){
+    const color=i===0?"#74dfc9":"#ffc47a";
+    const points=row.days.map((d,n)=>x(n)+","+y(d.condition[1])).join(" ");
+    svg+='<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="3.2"/>'+
+      '<circle cx="'+x(day)+'" cy="'+y(row.days[day].condition[1])+'" r="5" stroke="#0c151b" stroke-width="2" fill="'+color+'"/>';
+  }
+  el("plot").innerHTML=svg;
+}
+function render(){
+  const family=el("family").value,day=Number(el("day").value),plan=plans[region];
+  const rows=plan.events.map(key=>data[family][key]);
+  el("date").textContent="День "+day;
+  el("period").textContent=day===0?"До тренировки":day<=21?"Дни тренировок":"Отдых · прошло "+(day-21)+" дн.";
+  for(const b of document.querySelectorAll("[data-day]"))b.setAttribute("aria-current",String(Number(b.dataset.day)===day));
+  for(const key of Object.keys(plans))el(key).setAttribute("aria-pressed",String(key===region));
+  for(const [i,id] of ["left","right"].entries()){
+    const q=rows[i].days[day];
+    el(id).innerHTML='<h2 class="train">'+plan.titles[i]+'</h2><div class="muted">'+plan.units[i]+' × 21 день</div>'+
+      q.condition.map((value,j)=>measure(plan.areas[j],value)).join("");
+  }
+  el("same").textContent=plan.areas[0]+" в обоих случаях  "+fmt(rows[0].days[day].condition[0]);
+  el("chartTitle").textContent=plan.curve;
+  draw(rows,day);
+  el("first").textContent=plan.titles[0];el("second").textContent=plan.titles[1];
+  el("values").innerHTML=rows[0].names.map((name,i)=>'<tr><th scope="row">'+name+'</th>'+
+    rows.map(row=>"<td>"+fmt(row.days[day].slider[i])+"</td>").join("")+"</tr>").join("");
+  el("note").textContent=region==="upper"?
+    (family==="himbo"?"ArmsBiceps и ArmsBicepsBack отвечают за разные стороны плеча.":
+     "У CBBE и 3BA зоны действия морфов пересекаются. У канала Arms росту соответствует отрицательное значение."):
+    (family==="cbbe"?"В проверенном наборе CBBE часть одежды ограничила CalfSize. Обе тренировки меняют его одинаково, хотя состояние икр различается.":
+     "Первый канал отвечает за икры, второй меняет форму ягодиц.");
+}
+for(const key of Object.keys(plans))el(key).addEventListener("click",()=>{region=key;render()});
+for(const b of document.querySelectorAll("[data-day]"))b.addEventListener("click",()=>{el("day").value=b.dataset.day;render()});
+el("day").addEventListener("input",render);
+el("family").addEventListener("change",render);
+if(data)render();
+else el("period").textContent="Сначала соберите страницу через demo.py.";
+</script>
+</html>

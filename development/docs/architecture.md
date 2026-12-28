@@ -46,10 +46,13 @@ same state, absolute game day, load and rules, it returns the same result. The
 Deferred owner folds complete state values outside the game thread and commits
 matching versioned results under a short mutex.
 
-Six independently tracked regions are arms, shoulders, chest, core, back and
+The six primary regions are arms, shoulders, chest, core, back and
 legs. Each has condition `c` in [-1, 1], last activity day and consumed daily
 load. Zero condition produces zero athletic contribution. There is no random
 growth, hidden change to the user's baseline, or dependency on skill levels.
+The optional [muscle inputs](activity-matrix.md#individual-muscles) share
+parent rules and have individual states. The Papyrus interface still addresses
+the six primary regions.
 
 An activity distributes `units * scale * regionWeight` to its configured regions.
 These coefficients form the activity-to-region matrix; the body's `above` and
@@ -156,16 +159,21 @@ Opting out, death and an unsupported selected profile remain exclusions that
 clear this mod's contributions. Worker results cannot bypass the current
 game-thread eligibility and incarnation checks.
 
-The new per-save LPAS/LPDF schema 2 checkpoint stores independent actor/base IDs,
+The per-save LPAS record contains an LPDF checkpoint with independent actor/base IDs,
 committed states, all pending commands (including in-flight prefixes), selection,
 held nutrition observations and durable cutoff commands. A separate LPIN schema 4
 record stores unresolved scalar receipts with observed ActorBase/race provenance
 and optional captured food rules and samples. Schema 1 origins remain unknown and cannot receive
 credit. See [event-form-boundary.md](event-form-boundary.md) for permanent
 per-participant invalidation, remapping and the unknown first-action limit. Snapshotting both under the runtime mutex
-prevents gaps and duplicate replay. Legacy player LPST schemas 1/2 still migrate;
-the portable 192-byte core codec used by Morphbench is unchanged. Actor/base IDs
-are remapped on load, then resolved/checked on game tasks. No actor pointer,
+prevents gaps and duplicate replay. Legacy player LPST schemas 1 and 2 still
+migrate. With no tracked muscles the writer keeps the 192-byte LPST 2 record.
+LPST 3 appends six triples of binary64 condition, last active day and daily load
+at byte 188 in `muscleNames` order, before the checksum, for 336 bytes total.
+The enclosing LPDF moves from 2 to 3 if any actor has these records or any
+pending activity contains muscle weights. LPDF 3 may contain a mixture of
+old and new actor states. It still requires the paired inbox. Existing DLLs
+cannot read it. Actor/base IDs are remapped on load and checked on game tasks. No actor pointer,
 engine weak handle, thread, callback, provider interface or mesh token is saved.
 
 Session generation and actor incarnation reject stale work across A→B→A, new
@@ -241,10 +249,10 @@ load. The game and workbench adapters share activity scaling rather than
 maintaining separate formulas. Both products perform source-to-target projection.
 CLAW's `Projection.h` and `Projection.inl` provide the shared numerical evaluator for transforms,
 products, reduction, target bounds, scaling and final precision conversion.
-`model/Projection.cpp` binds six region values and optional reserve to seven opaque numeric
-indices, and maps target indices back to profile names after successful numeric
-evaluation. Its endpoint edges retain their seven-term order; a disabled reserve
-has an explicit positive-zero term. The caller selects binary64 coefficients,
+`model/Projection.cpp` preserves the first six region indices and reserve at
+index six. Optional muscle terms use indices seven to twelve. Schema 1 keeps
+its original seven terms. Schema 2 skips empty edges. The reserve is zero when
+disabled. The adapter restores morph names after a successful evaluation. The caller selects binary64 coefficients,
 scaled compensated reduction, signed bounds, scale one and float32 results.
 These are numerical settings; the shared code knows no activity, nutrition,
 body, actor, engine, provider or application meaning. Workspace and output

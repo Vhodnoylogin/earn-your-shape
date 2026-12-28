@@ -12,6 +12,7 @@
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -146,15 +147,24 @@ Json inspect(Bytes data, bool playerReplay) {
         else nutritionSelection = {{"authority", "file"}};
     }
 
+    const auto describe = [](const lp::RegionState& region) {
+        return Json{{"condition", region.condition}, {"lastActiveDay", region.lastActiveDay},
+            {"dailyLoad", region.dailyLoad}};
+    };
     auto rows = Json::array();
     for (const auto& actor : checkpoint.actors) {
         auto regions = Json::array();
-        for (const auto& region : actor.state.regions)
-            regions.push_back({{"condition", region.condition}, {"lastActiveDay", region.lastActiveDay}, {"dailyLoad", region.dailyLoad}});
+        for (const auto& region : actor.state.regions) regions.push_back(describe(region));
         Json row{{"id", actor.id}, {"baseId", actor.baseId}, {"day", actor.state.day}, {"regions", std::move(regions)},
             {"reserve", actor.state.nutrition.reserve}, {"nutritionDay", actor.state.nutrition.day},
             {"active", actor.active}, {"admissionActive", actor.admissionActive}, {"committedSequence", actor.committedSequence},
             {"pendingCommands", actor.pending.size() + static_cast<std::size_t>(actor.pendingPause.has_value())}};
+        if (actor.state.muscles) {
+            auto muscles = Json::object();
+            for (std::size_t i = 0; i < lp::muscleCount; ++i)
+                muscles[std::string(lp::muscleNames[i])] = describe((*actor.state.muscles)[i]);
+            row["muscles"] = std::move(muscles);
+        }
         if (playerReplay && actor.id == 0x14) {
             row["playerReplay"] = {{"state", lp::encode(actor.state)}, {"heldSurvival", survivalSample(actor.observation)},
                 {"pendingAdvances", replayPassivePrefix(actor, lp::NutritionMode::survival)},
