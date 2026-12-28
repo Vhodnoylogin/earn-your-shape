@@ -190,10 +190,32 @@ is exhausted, a new interval may be refused, with a logged counter. Older
 admitted intervals remain in the checkpoint and no later sample can bridge a
 known excluded or skipped frame.
 
+The tempting workaround of keeping the old physical anchor on refusal
+failed in `lp-mixed-queue-pressure` (`c786d75`). It recovered two 15-second
+intervals on continuous ground but also credited 30 seconds across an
+observed airborne frame. The current [movement regression](../src/test/cpp/DeferredTests.cpp)
+checks both traces through checkpoint replay. For the engine sample use
+`AsActorState()`. At `2d6896d` the old direct read missed the swimming and
+sprinting bits on the inspected SE build. See the fix at `7cf73b6`.
+
 Results carry actor incarnation, numerical revision and a per-actor projection
 request token. Config/profile/nutrition-source changes supersede that token;
 old sessions and stale projection policy cannot apply. A changed 3D forces owned
 key reconciliation using the newest valid numerical result.
+
+Two integration cases expose failures that a numerical queue alone misses.
+
+- In `lp-projection-retry` (`5646d4e` → `3e377a3`), leave the actor, settings
+  and nutrition source unchanged. Switch the body profile, refuse the first
+  projection, then capture again. Publishing the requested profile name before
+  acceptance suppressed the retry and left the old result unusable. Also
+  switch back before acceptance to detect redundant or stale updates.
+- In `lp-runtime-player-reserve` (`064d648`), fill 4096 views with unloaded
+  NPCs awaiting only a key clear. This leaves the numerical registry empty.
+  Enable the player, project and apply one action while those clears remain.
+  Check that an extra NPC cannot take the player slot. Count application
+  checks separately from successful writes and measure latency separately
+  from either count.
 
 The 200 ms game-task pump starts at most `maxApplyPerTick` refreshes and stops
 before the next one once its time budget is spent. It also bounds the number of
