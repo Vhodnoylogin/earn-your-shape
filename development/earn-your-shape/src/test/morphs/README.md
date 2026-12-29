@@ -17,7 +17,7 @@
 MorphBench Python 3.12.8 с NumPy 2.5.4 и PyNifly. MorphBench и расширение
 распакованы в собственную временную область за пределами MO2. Нужны
 [поставка MorphBench](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
-и [ZIP расширения](https://github.com/Vhodnoylogin/living-physique/releases/tag/v0.3.0).
+и [ZIP расширения](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.0).
 
 | Файл | SHA-256 |
 | --- | --- |
@@ -38,7 +38,7 @@ $scratch = Join-Path $root 'scratch'
 $env:TEMP = $env:TMP = $env:TMPDIR = $scratch
 $env:OPENBLAS_NUM_THREADS = '1'
 $py = Join-Path $mb 'launcher\python\python.exe'
-$test = (Resolve-Path -LiteralPath 'development\src\test\morphs').Path
+$test = (Resolve-Path -LiteralPath 'development\earn-your-shape\src\test\morphs').Path
 $file = Join-Path $scratch 'LivingPhysique-regional.json'
 
 & $py -B -X utf8 "$test\test_morphs.py" -v
