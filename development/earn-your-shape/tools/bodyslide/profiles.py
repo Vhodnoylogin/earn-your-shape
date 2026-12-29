@@ -1,7 +1,7 @@
 """Author a schema 2 overlay for the optional local BodySlide variant."""
 from copy import deepcopy
 
-from sculpt import DETAILS
+from sculpt import DEPLETION, DETAILS
 
 
 def make_profile(base, family):
@@ -16,11 +16,11 @@ def make_profile(base, family):
     # the original high-load caps on the biceps, inner thighs and armpits.
     # Tune the two sides separately, using the correct polarity for Arms.
     if family == "himbo":
-        edits = (("ArmsBiceps", "arms", -.70, .20), ("ArmsDelts", "shoulders", -.60, 1.06),
-                 ("PecsMass", "chest", -.72, 1.17), ("Lean", "reserve", .54, 0.))
+        edits = (("ArmsBiceps", "arms", -.28, .20), ("ArmsDelts", "shoulders", -.51, 1.06),
+                 ("PecsMass", "chest", -.36, 1.17), ("Lean", "reserve", .48, 0.))
     else:
-        edits = (("Arms", "arms", .80, -1.25), ("MuscleAbs", "core", -.04, .48),
-                 ("Belly", "reserve", -.43, .82), ("RibsProminance", "reserve", .48, 0.))
+        edits = (("Arms", "arms", .43, -1.25), ("MuscleAbs", "core", -.04, .48),
+                 ("Belly", "reserve", -.34, .82), ("RibsProminance", "reserve", .46, 0.))
     for name, region, low, high in edits:
         layer = matrices["nutrition" if region == "reserve" else "athletic"]
         row = next(r for r in layer["rows"] if r["output"] == name)
@@ -31,7 +31,11 @@ def make_profile(base, family):
                 row[side][region] = amount
         outputs[name].update(minimum=min(low, high, 0.), maximum=max(low, high, 0.))
     for name, (region, low, high) in DETAILS.items():
-        profile["outputs"].append({"name": name, "minimum": min(low, high, 0.), "maximum": max(low, high, 0.)})
+        upper = max(low, high, 0.)
+        if name in DEPLETION:
+            upper = 1.
+            matrices["nutrition"]["rows"].append({"output": name, "below": {"reserve": round(1. - low, 6)}})
+        profile["outputs"].append({"name": name, "minimum": min(low, high, 0.), "maximum": upper})
         row = {"output": name}
         if low:
             row["below"] = {region: low}

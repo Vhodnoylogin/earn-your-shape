@@ -114,7 +114,8 @@ def variant(roots, family, model):
     extras = {name: ET.Element("Slider", name=name, invert="false", small="0", big="0") for name in DETAILS}
     fields, covered = {}, False
     for shape, target, xyz, old, links in offsets(roots, template, project, model, sources):
-        changed, added = sculpt(xyz, old, male)
+        body_faces = model.shapes[shape].tris if shape == template.body else None
+        changed, added = sculpt(xyz, old, male, body_faces)
         if shape == template.body:
             if set(changed) != set(names) or added.keys() != DETAILS.keys():
                 raise ValueError("Some reference fields are missing or have no effect on this body")

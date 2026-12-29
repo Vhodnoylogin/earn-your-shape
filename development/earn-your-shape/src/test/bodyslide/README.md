@@ -1,5 +1,25 @@
 # BodySlide build check
 
+## 0.4.0 detail and depletion profiles
+
+On 2026-12-29 BodySlide 6.2.0 built 42 NeverNude variants, 14 per
+family. At each of the two weight endpoints every one of the ten new
+controls moved body vertices. The neutral NIFs were byte-identical to
+the original zero builds. Each new TRI retained all stock names, changed
+eight stock fields and added ten independent controls.
+
+| Project | Body vertices | Original → EYS TRIP controls | Stock preset | Moved at weight 0 / 100 | Max component error |
+|---|---:|---:|---|---:|---:|
+| HIMBO 5.8 HP | 11,712 | 124 → 134 | HIMBO Five | 5,512 / 3,692 | 0.000107 |
+| CBBE 2.0.3 | 13,554 | 121 → 131 | CBBE Strong | 1,791 / 1,410 | 0.000116 |
+| 3BA 2.48 | 16,277 | 132 → 142 | CBBE Strong | 1,800 / 1,422 | 0.000116 |
+
+These are local BodySlide measurements. They cover body projects with
+integral underwear. The run did not modify external outfits or test new
+TRI files in RaceMenu or OBody.
+
+## Earlier six-control prototype
+
 On 2026-12-29, BodySlide 5.8.2 built the original and EYS NeverNude
 projects for [these three families](../../../docs/bodyslide.ru.md). The
 six new controls each produced a different body at both weight endpoints.
@@ -38,13 +58,15 @@ Python for both scripts. Set `$bs` to that disposable BodySlide directory,
 ```powershell
 $test = 'development/earn-your-shape/src/test/bodyslide'
 $python = Join-Path $mb 'launcher/python/python.exe'
+& $python -B "$test/test_contours.py"
+if ($LASTEXITCODE) { throw 'Synthetic mask or profile tests failed' }
 & $python -B "$test/probes.py" $bs
 if ($LASTEXITCODE) { throw 'Test project setup failed' }
 ```
 
 For each family f in himbo, cbbe and 3ba, run the following builds
 from the disposable BodySlide directory. Each command must finish before
-the next. Use `BodySlide.exe --groupbuild "<group>" --preset "<preset>" --trimorphs --targetdir "<results>/<label>-<f>"`.
+the next. Use `BodySlide.exe --quiet --groupbuild "<group>" --preset "<preset>" --trimorphs --targetdir "<results>/<label>-<f>"`.
 Use fresh destinations. The group for the original project is
 `EYS Source <f>` and the variant group is `EYS HIMBO`, `EYS CBBE` or `EYS 3BA`.
 
@@ -54,7 +76,7 @@ Use fresh destinations. The group for the original project is
 | variant-zero | Variant | Same zero preset |
 | original-preset | Original | Old preset from the table above |
 | variant-preset | Variant | Same old preset |
-| Individual EYS slider name, once for each of the six | Variant | `Probe <f> <slider name>` |
+| Individual EYS slider name, once for each of the ten | Variant | `Probe <f> <slider name>` |
 
 ```powershell
 & $python -B "$test/check.py" --host $mb --body-slide $bs --results $results
@@ -65,9 +87,9 @@ The checker reads both BODYTRI references and compares actual vertices
 and topology. For the existing preset, compare its NIF difference to
 the sum of the changed TRI fields weighted by the preset XML.
 For each independent control compare the NIF displacement from neutral
-to the new TRI field at 45% and 100%. All 36 individual checks showed
+to the new TRI field at 45% and 100%. All 60 individual checks showed
 nonzero motion. For each EYS family the TRI stayed byte-identical across
-all eight presets. The tolerance accounts for TRIP quantization.
+all twelve variant presets. The tolerance accounts for TRIP quantization.
 
 These numbers test the propagation of slider changes. They do not
 evaluate the appearance of every possible combination of presets.

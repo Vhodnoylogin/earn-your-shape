@@ -2,51 +2,59 @@
 from __future__ import annotations
 
 import numpy as np
+from contours import band, contours, forearm, join_mask, ramp
 
 # Key = extra BodySlide name. Values drive the extra channel in the EYS profile.
 # Existing BodySlide presets leave it at zero. Negative reserve is independent
 # of detraining, and a surplus softens the extra abdominal definition.
 DETAILS = {
-    "EYS_BicepsPeak": ("arms", -.36, .85),
+    "EYS_BicepsPeak": ("arms", -.10, .85),
     "EYS_ShoulderCap": ("shoulders", -.25, .80),
     "EYS_QuadSweep": ("legs", -.32, .75),
     "EYS_AbdominalRelief": ("core", 0., .72),
-    "EYS_RibContour": ("reserve", .80, 0.),
+    "EYS_RibContour": ("core", .24, 0.),
     "EYS_WaistFold": ("reserve", 0., .85),
+    "EYS_ForearmTaper": ("arms", .75, 0.),
+    "EYS_NeckHollow": ("shoulders", .65, 0.),
+    "EYS_ChestPlane": ("chest", .61, 0.),
+    "EYS_CalfTaper": ("legs", .60, 0.),
 }
+
+# Complementary contribution from low energy reserves. The two shares
+# reach one only when both their respective sources reach the minimum.
+DEPLETION = {"EYS_RibContour", "EYS_ForearmTaper", "EYS_NeckHollow",
+             "EYS_ChestPlane", "EYS_CalfTaper"}
 
 
 def channels(male: bool) -> tuple[str, ...]:
     if male:
         return ("ArmsBiceps", "ArmsDelts", "LegsThigh", "PecsMass",
-                "Lean", "TorsoBellyChub", "TorsoWaistSize")
+                "Lean", "TorsoBellyChub", "TorsoWaistSize", "ArmsFore")
     return ("Arms", "MuscleArms", "Thighs", "MuscleAbs",
-            "RibsProminance", "Belly", "ChubbyWaist")
+            "RibsProminance", "Belly", "ChubbyWaist", "ForearmSize")
 
 
-def ramp(values, low, high):
-    t = np.clip((values - low) / (high - low), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def band(values, centre, radius):
-    return 1 - ramp(np.abs(values - centre), 0, radius)
-
-
-def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool):
+def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_faces=None):
     """Return changed stock fields, then independent optional accents.
 
     Use the unzapped coordinates of each shape, including the built-in underwear.
     Masks are equal at coincident positions. No vertex numbers are hardcoded.
     Positive Y faces forward and Z is height in these Skyrim reference meshes.
     """
-    x, y, z = np.asarray(points, dtype=np.float64).T
+    points = np.asarray(points, dtype=np.float64)
+    x, y, z = points.T
     x = np.abs(x)
-    arm, shoulder, thigh, trunk, lean, belly, waist = channels(male)
+    arm, shoulder, thigh, trunk, lean, belly, waist, lower_arm = channels(male)
+    taper, elbow = forearm(points, male)
+    fade = join_mask(points, body_faces) if body_faces is not None else np.ones(len(points))
     # Distance to the approximate centre of each upper arm in the reference pose.
     upper = band(x + .35 * (z - 94), 18, 6) * band(z, 94, 9)
     cap = band(x, 14.5, 6) * band(z, 105, 6)
     quad = band(x, 10, 7.5) * band(z, 51, 12) * ramp(y, -6, 1)
+    if male:
+        # The HP body is cut away inside the boxers. At full load and high
+        # reserve the proximal gain otherwise reaches the fabric at the cut.
+        quad *= 1. - ramp(z, 51., 56.)
     front = ramp(y, .5, 5) * band(x, 0, 10)
     ribs = band(z, 89 - .28 * (x - 5), 6) * band(x, 6.5, 5.5) * ramp(y, -2, 4)
     flank = band(x, 8.5, 5) * band(z, 83, 7)
@@ -64,8 +72,9 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool):
         lean: .12 * flank + .16 * ribs if male else .28 * ribs,
         belly: .12 * lower if male else .28 * lower,
         waist: .10 * flank,
+        lower_arm: (-.26 if male else -.08) * elbow,
     }
-    changed = {name: source[name] * (1 + gain[:, None])
+    changed = {name: source[name] * (1 + (fade * gain)[:, None])
                for name, gain in gains.items() if name in source and np.any(source[name] * gain[:, None])}
 
     def field(name, weight):
@@ -98,5 +107,10 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool):
     extra = {
         "EYS_BicepsPeak": biceps, "EYS_ShoulderCap": deltoid, "EYS_QuadSweep": sweep,
         "EYS_AbdominalRelief": relief, "EYS_RibContour": contour, "EYS_WaistFold": roll,
+        "EYS_ForearmTaper": taper,
     }
+    detail = contours(points, male)
+    extra["EYS_RibContour"] += detail.pop("EYS_CostalArch")
+    extra.update(detail)
+    extra = {key: value * fade[:, None] for key, value in extra.items()}
     return changed, {key: delta for key, delta in extra.items() if np.abs(delta).max() > .0002}
