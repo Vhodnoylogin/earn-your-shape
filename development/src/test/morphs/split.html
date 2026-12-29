@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Разделение морфа · Living Physique</title>
+<style>
+:root{color-scheme:light;--ink:#192d30;--paper:#f1efe7;--a:#08776c;--b:#a04c18;--line:#d8dad1;--bg:#fffef9;--mute:#526563}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:24px clamp(16px,4vw,48px) 32px}
+header,.actions,.line,.legend,.readout{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:15px;border-bottom:1px solid #cbd0c7}
+.logo{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.logo{display:flex;gap:11px;align-items:center}
+.logo svg{width:38px;height:38px}
+.logo span{font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--mute);font-size:14px;border-left:1px solid #c4ccc3;padding-left:14px;margin-left:6px}
+h1{margin:20px 0 4px;font:normal clamp(34px,3.6vw,52px)/1.12 Georgia,serif;letter-spacing:-.025em}
+p{margin:0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,33%);gap:18px;margin:22px 0 16px}
+.figure,.panel{border-radius:18px;overflow:hidden}
+.figure{background:#13292e;color:#f4f5eb;display:flex;flex-direction:column}
+.actions{background:#1c363a;justify-content:flex-start;padding:15px 19px;flex-wrap:wrap;gap:6px}
+button,input{font:inherit}
+button{color:inherit;border:1px solid #c3cfc5;background:transparent;padding:7px 15px;cursor:pointer;font-size:14px;font-weight:600;border-radius:9px}
+button:focus-visible,input:focus-visible{outline:3px solid #c78633;outline-offset:4px}
+#reset:hover{background:#dce5df}
+.actions button{font-weight:500;color:#e6edea;border-color:#486465;padding:6px 12px}
+.actions button[aria-pressed=true]{background:#edf4da;color:#183737;border-color:#edf4da;font-weight:600}
+.actions button:hover{border-color:#edf4da}
+#scene{display:block;width:100%;height:auto;flex:1;min-height:0}
+.legend{color:#ccd9d7;font-size:13px;justify-content:center;gap:22px;flex-wrap:wrap;padding:0 12px 14px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:20px;height:3px;border-radius:4px;background:#58dbc1}
+.legend span:nth-child(2) i{background:#ffa36a}
+.legend span:last-child i{background:none;height:1px;border-top:1px dashed #e7f0e8}
+.inspect{padding:14px 25px 20px;border-top:1px solid #3b5256;background:#1c363a}
+.inspect label{font-weight:600}
+.inspect input{--tone:#c5e397;--track:#476266}
+.readout{gap:5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.readout span{font-size:13px;color:#c6d7d5}
+.readout strong{display:block;font-weight:600;font-size:22px;color:#f4f8f0}
+.readout span:first-child strong{color:#73dfca}
+.readout span:nth-child(2) strong{color:#ffb581}
+.panel{padding:20px 23px 18px;background:var(--bg);border:1px solid var(--line)}
+h2{font:600 18px/1.25 "Segoe UI",sans-serif;margin:0 0 11px}
+.block+.block{border-top:1px solid var(--line);padding-top:15px;margin-top:14px}
+.line{font-size:14px;line-height:1.4}
+.line label{font-weight:600}
+.line output{font-variant-numeric:tabular-nums;font-weight:600}
+small{display:block;color:var(--mute);font-size:13px;line-height:1.37}
+.field{--tone:var(--ink);--track:#dfe5dd;margin:9px 0 5px}
+.field.a{--tone:var(--a);color:var(--a)}
+.field.b{--tone:var(--b);color:var(--b)}
+input[type=range]{display:block;appearance:none;width:100%;cursor:pointer;height:25px;margin:3px 0 0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(to right,var(--tone) var(--fill),var(--track) var(--fill))}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--tone);width:17px;height:17px;border-radius:50%;margin-top:-6px;box-shadow:0 0 0 2px var(--bg)}
+.inspect input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 2px #1c363a}
+input[type=range]::-moz-range-track{background:var(--track);height:5px}
+input[type=range]::-moz-range-thumb{background:var(--tone);border:none;width:17px;height:17px;border-radius:50%}
+#hint{min-height:38px}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;font-size:14px;line-height:1.5}
+footer strong{color:var(--ink)}
+@media(max-width:930px){
+ .grid{grid-template-columns:1fr}
+ .panel{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+ .block+.block{border:0;padding:0;margin:0}
+ #scene{flex:none}
+}
+@media(max-width:700px){
+ main{padding-top:16px}.grid{margin-top:16px;gap:12px}
+ .logo span{display:none}.logo{letter-spacing:.09em}
+ .panel,footer{grid-template-columns:1fr;gap:15px}
+ .block+.block{padding-top:14px;border-top:1px solid var(--line)}
+ .actions{padding:12px;display:grid;grid-template-columns:1fr 1fr}
+ .actions button{font-size:14px;padding:7px 0}
+ .legend{font-size:12px;gap:12px}.legend i{width:12px}
+ #mesh text{font-size:25px}
+ .inspect{padding:13px 16px}.readout strong{font-size:clamp(15px,4.6vw,18px);white-space:nowrap}
+ .readout span{font-size:12px}.readout span:last-child{text-align:right}
+ .readout span:last-child{max-width:45%}
+}
+@media(max-width:365px){
+ .readout{align-items:flex-end}
+ .readout span:last-child{max-width:37%}
+ .inspect{padding:13px 12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#19363a"/><g stroke-width="2.5" stroke-linecap="round"><path d="M8 13q12-10 24 0M8 20q12-10 24 0" stroke="#71d5bb"/><path d="M8 27q12 10 24 0M8 20q12 10 24 0" stroke="#ffad75"/></g></svg>
+    Living Physique <span>Эксперимент с морфами</span>
+  </div>
+  <button id="reset" type="button">Сбросить</button>
+</header>
+<h1>Один морф, две зоны</h1>
+<p>Сверху один морф на максимуме. Снизу его можно усилить с одной стороны и ослабить с другой.</p>
+<div class="grid">
+  <section class="figure" aria-label="Сравнение исходного и разделённого морфа">
+    <div class="actions" role="group" aria-label="Примеры изменения нижней модели">
+      <button data-a="1.5" data-b="1.5">Целиком</button>
+      <button data-a="1.5" data-b="0">Только А</button>
+      <button data-a="0" data-b="1.5">Только Б</button>
+      <button data-a="1.5" data-b="-1.5">Рост и спад</button>
+    </div>
+    <svg id="scene" viewBox="0 0 660 422" role="img" aria-labelledby="chartTitle chartText">
+      <title id="chartTitle">Сечения процедурной модели</title>
+      <desc id="chartText">Верхняя сетка показывает единый морф. Нижняя показывает его независимые части.</desc>
+      <defs>
+        <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="white" stop-opacity=".09"/>
+          <stop offset=".32" stop-color="white" stop-opacity=".50"/>
+          <stop offset=".72" stop-color="white" stop-opacity="0"/>
+          <stop offset="1" stop-color="#071a23" stop-opacity=".42"/>
+        </linearGradient>
+        <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+          <path d="M34 0H0V34" fill="none" stroke="#92afa6" stroke-opacity=".11" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="660" height="422" fill="url(#grid)"/>
+      <g id="mesh"></g>
+    </svg>
+    <div class="legend"><span><i></i>Зона А</span><span><i></i>Зона Б</span><span><i></i>Без морфа</span></div>
+    <div class="inspect">
+      <div class="line"><label for="probe">Выбранное сечение</label><output for="probe" id="oprobe"></output></div>
+      <input id="probe" type="range" min="0" max="16" value="8">
+      <div class="readout" aria-live="polite" aria-atomic="true">
+        <span>Доля А<strong id="near"></strong></span>
+        <span>Доля Б<strong id="far"></strong></span>
+        <span>Изменение радиуса<strong id="change"></strong></span>
+      </div>
+    </div>
+  </section>
+  <section class="panel" aria-label="Параметры">
+    <div class="block">
+      <h2>Сила морфа</h2>
+      <div class="field a">
+        <div class="line"><label for="a">А · слева</label><output for="a" id="oa"></output></div>
+        <input id="a" type="range" min="-1.5" max="1.5" step=".05" value="1.5">
+      </div>
+      <div class="field b">
+        <div class="line"><label for="b">Б · справа</label><output for="b" id="ob"></output></div>
+        <input id="b" type="range" min="-1.5" max="1.5" step=".05" value="-1.5">
+      </div>
+      <small id="hint"></small>
+    </div>
+    <div class="block">
+      <h2>Плавный переход</h2>
+      <div class="field a">
+        <div class="line"><label for="start">Начало</label><output for="start" id="ostart"></output></div>
+        <input id="start" type="range" min="0" max="95" step="5" value="25">
+      </div>
+      <div class="field b">
+        <div class="line"><label for="end">Конец</label><output for="end" id="oend"></output></div>
+        <input id="end" type="range" min="5" max="100" step="5" value="75">
+      </div>
+      <small>Слева от перехода действует А, справа Б.</small>
+    </div>
+    <div class="block">
+      <h2>Пределы обеих зон</h2>
+      <div class="field">
+        <div class="line"><label for="low">Минимум</label><output for="low" id="olow"></output></div>
+        <input id="low" type="range" min="-1.5" max="0" step=".05" value="-.6">
+      </div>
+      <div class="field">
+        <div class="line"><label for="high">Максимум</label><output for="high" id="ohigh"></output></div>
+        <input id="high" type="range" min="0" max="1.5" step=".05" value=".9">
+      </div>
+      <small>Пределы применяются к каждой зоне до сложения смещений.</small>
+    </div>
+  </section>
+</div>
+<footer>
+  <p><strong>Попробуйте «Целиком».</strong> Если обе зоны получают тот же вес, что и исходный морф, две формы совпадают при любой ширине перехода. Затем включите только одну зону.</p>
+  <p><strong>Это учебная сетка.</strong> Здесь 17 колец, закреплённые концы и условная амплитуда 20 %. Продольный масштаб растянут для наглядности. Файлы тел и Skyrim не используются.</p>
+</footer>
+<noscript>Для изменения формы включите JavaScript в браузере.</noscript>
+</main>
+<script id="math">
+"use strict";
+function clamp(num, low, high) {
+  return Math.max(low, Math.min(high, num));
+}
+
+// Positions are fractions of the axis. Displacements are fractions of the rest radius.
+function splitAt(u, start, end, a, b, low, high) {
+  const t = clamp((u - start) / (end - start), 0, 1);
+  const far = t * t * (3 - 2 * t);
+  const delta = u === 0 || u === 1 ? 0 : 0.2 * Math.sin(Math.PI * u) ** 2;
+  const gain = (1 - far) * clamp(a, low, high) + far * clamp(b, low, high);
+  return {far, split: delta * gain, whole: delta * high};
+}
+</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const fields = Array.from(document.querySelectorAll("input[type=range]"));
+const presets = Array.from(document.querySelectorAll("button[data-a]"));
+const value = id => get(id).valueAsNumber;
+const count = 16;
+const xPos = u => 62 + u * 536;
+const signed = (n, digits = 2) => {
+  const number = Math.abs(n).toFixed(digits);
+  return (+number ? n < 0 ? "−" : "+" : "") + number.replace(".", ",");
+};
+const percent = n => n.toLocaleString("ru-RU", {maximumFractionDigits: 2}) + " %";
+
+function tube(rings, key, y, probe) {
+  const radius = i => 54 * (1 + rings[i][key]);
+  const side = sign => rings.map((_, i) => [xPos(i / count), y + sign * radius(i)]);
+  const path = `M${side(-1).join(" L")} a9 54 0 0 1 0 108 L${side(1).reverse().slice(1).join(" L")} a9 54 0 0 1 0 -108Z`;
+  const fill = key === "split" ? "url(#zones)" : "#91adb3";
+  let result = `<path d="${path}" fill="${fill}"/>
+    <path d="${path}" fill="url(#light)" stroke="#dbfff6" stroke-opacity=".52"/>`;
+  result += '<g fill="none" stroke="#113339" stroke-width="1.2" stroke-opacity=".43">';
+  for (let k = 1; k < 8; k++) {
+    result += `<polyline points="${side(Math.cos(Math.PI * k / 8)).join(" ")}"/>`;
+  }
+  for (let i = 0; i <= count; i++) {
+    result += `<ellipse cx="${xPos(i / count)}" cy="${y}" rx="${radius(i) / 6}" ry="${radius(i)}"
+              fill="${i === count ? "#14363b" : "none"}" fill-opacity=".27"/>`;
+  }
+  result += `</g><path d="M62 ${y - 54}h536 M62 ${y + 54}h536" fill="none"
+    stroke="#fffef2" stroke-opacity=".9" stroke-width="2" stroke-dasharray="6 5"/>`;
+  const x = xPos(probe / count), r = radius(probe);
+  return result + `<g stroke="#efffbf" stroke-width="2.6" fill="#13292e">
+    <ellipse cx="${x}" cy="${y}" rx="${r / 6}" ry="${r}" fill-opacity=".14" stroke="#13292e" stroke-width="5"/>
+    <ellipse cx="${x}" cy="${y}" rx="${r / 6}" ry="${r}" fill="none"/>
+    <circle cx="${x}" cy="${y - r}" r="4.2"/><circle cx="${x}" cy="${y + r}" r="4.2"/>
+  </g>`;
+}
+
+function draw(rings, probe, start, end, a, b, high) {
+  const stops = rings.map(({far}, i) => {
+    const color = [99 + 156 * far, 217 - 59 * far, 189 - 85 * far].map(Math.round);
+    return `<stop offset="${i / count}" stop-color="rgb(${color})"/>`;
+  });
+  const markers = [start, end].map(u => `<path d="M${xPos(u)} 247v152" stroke-dasharray="4 4"
+    stroke="#cff5ec" stroke-opacity=".6" stroke-width="1.5"/>`);
+  get("mesh").innerHTML = `
+    <defs><linearGradient id="zones" gradientUnits="userSpaceOnUse" x1="62" x2="598">
+      ${stops.join("")}</linearGradient></defs>
+    <g fill="#f3f9eb" font-size="21" font-weight="600">
+      <text x="30" y="30">Цельный морф</text>
+      <text x="630" y="30" text-anchor="end" fill="#d0e1e3">${signed(high)}</text>
+      <text x="30" y="233">Две зоны</text>
+      <text x="630" y="233" text-anchor="end"><tspan fill="#77e2ca">А ${signed(a)}</tspan>
+        <tspan dx="16" fill="#ffb886">Б ${signed(b)}</tspan></text>
+    </g>
+    <path d="M30 201h600" stroke="#496064"/>
+    ${markers.join("")}
+    ${tube(rings, "whole", 114, probe)}
+    ${tube(rings, "split", 323, probe)}`;
+}
+
+// Retain one complete slider step between the transition edges.
+function update(event) {
+  if (value("start") >= value("end")) {
+    if (event?.target === get("end")) get("end").value = value("start") + 5;
+    else get("start").value = value("end") - 5;
+  }
+  const start = value("start") / 100, end = value("end") / 100;
+  const low = value("low"), high = value("high"), probe = value("probe");
+  const a = value("a"), b = value("b");
+  const left = clamp(a, low, high), right = clamp(b, low, high);
+  const rings = Array.from({length: count + 1}, (_, i) => splitAt(i / count, start, end, a, b, low, high));
+  for (const field of fields) {
+    const id = field.id, n = field.valueAsNumber;
+    field.style.setProperty("--fill", (n - field.min) / (field.max - field.min) * 100 + "%");
+    let label = signed(n);
+    if (id === "start" || id === "end") label = percent(n);
+    if (id === "probe") label = percent(n / count * 100);
+    if ((id === "a" || id === "b") && n !== clamp(n, low, high)) {
+      label += " → " + signed(clamp(n, low, high));
+    }
+    get("o" + id).textContent = label;
+    field.setAttribute("aria-valuetext", label);
+  }
+  for (const preset of presets) {
+    preset.setAttribute("aria-pressed", a === +preset.dataset.a && b === +preset.dataset.b);
+  }
+  get("hint").textContent = a !== left || b !== right ?
+    "Стрелка показывает, как пределы меняют заданную силу." :
+    left === right ? "При одинаковой силе границы перехода не влияют на форму." :
+    "Сила обеих зон в заданных пределах.";
+  const {far, split} = rings[probe];
+  get("near").textContent = percent(100 * (1 - far));
+  get("far").textContent = percent(100 * far);
+  get("change").textContent = signed(100 * split, 1) + " %";
+  get("chartText").textContent = "Цельный морф " + signed(high) + ". Зона А " + signed(left)
+    + ", зона Б " + signed(right) + ". В выбранном сечении радиус нижней модели изменился на "
+    + get("change").textContent;
+  draw(rings, probe, start, end, left, right, high);
+}
+for (const field of fields) field.addEventListener("input", update);
+for (const preset of presets) {
+  preset.addEventListener("click", () => {
+    get("a").value = preset.dataset.a;
+    get("b").value = preset.dataset.b;
+    update();
+  });
+}
+get("reset").addEventListener("click", () => {
+  for (const field of fields) field.value = field.defaultValue;
+  update();
+});
+update();
+</script>
+</body>
+</html>
