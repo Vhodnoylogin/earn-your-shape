@@ -26,8 +26,8 @@ class PluginInfo(c.Structure):
     _fields_ = [("format", c.c_uint32), ("name", c.c_char_p), ("version", c.c_uint32)]
 
 
-def pack(major, minor, patch):
-    return major << 24 | minor << 16 | patch << 4
+def pack(major, minor, patch, subtype=0):
+    return major << 24 | minor << 16 | patch << 4 | subtype
 
 
 def main(path):
@@ -49,7 +49,9 @@ def main(path):
     load.restype = c.c_bool
     # Exercise discovery only. No game interfaces are present in these synthetic hosts.
     for runtime, skse in [
-        ((1, 4, 15), (2, 0, 12)), ((1, 5, 97), (2, 0, 20)),
+        # SKSEVR encodes subtype 1 in Query, unlike the executable's file version.
+        ((1, 4, 15, 1), (2, 0, 12)), ((1, 4, 15), (2, 0, 12)),
+        ((1, 5, 97), (2, 0, 20)),
         ((1, 6, 353), (2, 1, 5)), ((1, 6, 1130), (2, 2, 5)),
         ((1, 6, 1170), (2, 2, 6)), ((1, 7, 104), (2, 3, 1)),
     ]:
