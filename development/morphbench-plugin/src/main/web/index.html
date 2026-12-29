@@ -8,11 +8,16 @@
   <script src="/web/addon-sdk.js" defer></script>
   <script src="kernel.js" defer></script>
   <script src="catalog.js" defer></script>
-  <script src="preview-framing.js" defer></script>
-  <script src="preview-camera.js" defer></script>
-  <script src="preview-geometry.js" defer></script>
+  <script src="morphs.js" defer></script>
+  <script src="preview/framing.js" defer></script>
+  <script src="preview/camera.js" defer></script>
+  <script src="preview/geometry.js" defer></script>
+  <script src="preview/catalog.js" defer></script>
+  <script src="preview/pair.js" defer></script>
   <script src="workbench.js" defer></script>
   <script src="sequence.js" defer></script>
+  <script src="editor/profile.js" defer></script>
+  <script src="editor/fields.js" defer></script>
   <script src="editor.js" defer></script>
   <script src="ui/history.js" defer></script>
   <script src="ui/models.js" defer></script>
@@ -48,6 +53,10 @@
       </div>
     </div>
     <div class="mode">
+      <select id="trainingMode" aria-label="Детализация тренировок" title="Как в установщике. Изменения двух вариантов хранятся отдельно.">
+        <option value="standard">6 областей</option>
+        <option value="regional">6 + 6 мышц</option>
+      </select>
       <select id="nutritionMode" aria-label="Режим питания" title="Режим в симуляции и settings.json">
         <option value="off">Только мышцы</option>
         <option value="standalone">Мышцы и жир</option>
@@ -126,6 +135,8 @@
     <div id="configuration" class="scroll">
       <details id="activityPanel" open>
         <summary>Действия → группы мышц</summary>
+        <p id="muscleHint" hidden>Дополнительные мышцы наследуют нагрузку области с учётом действия.
+          Измените вес вручную или нажмите «Авто», чтобы вернуть расчёт. При экспорте используйте отдельное сохранение для 0.4.</p>
         <p class="note">Нагрузка за единицу равна весу области, умноженному на масштаб. Расход указан в порциях.</p>
         <div class="table-scroll" tabindex="0" aria-label="Коэффициенты действий">
           <table class="matrix"><thead id="activityHead"></thead><tbody id="activityMatrix"></tbody></table>

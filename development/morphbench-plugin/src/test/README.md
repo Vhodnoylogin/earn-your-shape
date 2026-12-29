@@ -2,6 +2,10 @@
 
 Use Node.js with Playwright and its Chromium installation, or set LP_PLAYWRIGHT and LP_CHROME. Run from the editor folder. Browser output defaults to target/evidence. For an external destination set LP_EVIDENCE_ROOT to a dedicated folder and use a child of it for each run.
 
+The [Node runner](node/offline.cjs) orchestrates [native and WASM model checks](node/workbench/),
+[detached preview checks](node/preview/) and a [shared test harness](node/support/).
+Both entry modes use the same preview assertions.
+
 Run `python -B src/test/test_component.py` for the checkout, source-lock and output checks.
 Run `node src/test/node/offline.cjs --previews-only` to exercise the SDK
 boundary without WASM or a native build. The cases cover duplicated handles,
@@ -23,6 +27,16 @@ node src/test/node/playback.cjs target/plugin
 node src/test/browser/run.cjs --url http://127.0.0.1:55572 --output 'target/evidence/results-final'
 node src/test/browser/matrix-time-ui.cjs --url http://127.0.0.1:55572 --output 'target/evidence/ui'
 ```
+
+Use the regular catalog for `offline.cjs`. For a paired regional preview run
+`node src/test/node/regional-editor.cjs <built-editor-directory>` in addition.
+Use `--models <file.json> --screenshots off` on both browser runners with an
+installed reference catalog. Add `--regional required` to `run.cjs` for the
+[three calibrated families](../../../src/test/regional/README.md). This
+drives full UI workouts, then compares isolated limb channels on a disposable
+SDK preview. The test records counts and maximum displacement, without
+saving vertex arrays. Use the supplied preview to reproduce the measurements.
+A custom wardrobe may deliberately disable one of the test channels.
 
 The first suite compares the shared C++ on four supported profiles with absolute
 and relative tolerance 2e-12, checks codec roundtrips/corruption, input atomicity,
@@ -47,14 +61,22 @@ it never attaches to existing user tabs or starts Skyrim. Playwright and Chrome
 are external dependencies (`--playwright` and `--chrome` override local defaults).
 
 Point a private Morphbench host at the installed NeverNude BodySlide outputs
-through its catalog subdirectories. Pass `--models <file.json>` to
-`run.cjs`, `interaction-sequence.cjs`, `matrix-time-ui.cjs` and `editor-ui.cjs`
-with the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
+through its catalog subdirectories. The browser runners `run.cjs`,
+`editor-ui.cjs`, `matrix-time-ui.cjs`, `interaction-sequence.cjs` and
+`calibration-capture.cjs` share the same `--models <file.json>` option.
+Use the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
 catalog-relative NIF path. Keep each matching TRI in the installed mod. No
 staging of game models is needed. Use `--screenshots off` for numerical
 verification and add `--snapshots required` when testing the RC3 or 0.11.0 snapshot
 capability. RC2 exercises the per-shape fallback. Keep browser profiles,
 local paths and raw reports outside version control.
+
+Run `node src/test/node/regional-editor.cjs <editor-directory>` on the
+built editor. For a real host pass `--regional required --snapshots required`
+to `run.cjs` with your covered HIMBO, CBBE and 3BA models. The test
+compares matched exercise pairs on the limb channels. BHUNP keeps the standard
+mapping. For the independent native trajectories see
+[`check_training.py`](../../../earn-your-shape/src/test/regional/check_training.py).
 
 The runner drives actual iframe controls and public SDK calls: paired previews,
 30 daily swimming sessions, caps and positive condition, vertex deformation,
@@ -67,7 +89,7 @@ The matrix/time runner uses the already-installed plugin, without replacing it.
 It verifies matrix cells and rules against C++ `describe`, single-action predictions,
 daily-cap and fractional-clock behavior, exact grace boundary, below-baseline
 decline, action/time trace metadata, signed CBBE coefficients, equal-world camera
-framing and narrow inspector layout. Camera math in `src/main/web/preview-framing.js`
+framing and narrow inspector layout. Camera math in `src/main/web/preview/framing.js`
 is shared by the product and capture helper; the offline suite also checks a
 synthetic shifted/scaled-cloud counterexample to equal raw camera zoom.
 
@@ -76,7 +98,7 @@ fixed-NIF screenshots do not accept artistic quality, morph pacing, RaceMenu
 composition, runtime skinning, animation, physics or native game integration.
 
 `interaction-sequence.cjs --url <private-loopback-host> --output <evidence-dir>
---zip <exact-addon-archive>` drives the mixed interaction sequence in the installed
+--zip <exact-addon-archive> --model <catalog-relative-HIMBO-path>` drives the mixed interaction sequence in the installed
 add-on. It verifies both preview contributions, vertex changes, invalid-draft
 preservation, step order, deterministic repeat, report import, rule-edit replay
 and scoped cleanup. It retains the actual UI and numeric result. The offline
@@ -206,3 +228,11 @@ checks the actual browser DOM editor against its packaged C++/WASM parser and
 scenario replay: both authoring layers, common bounds, inherited/row responses,
 sparse export, transient all-zero edits, active-config isolation and legacy format.
 It opens no Morphbench host or game and accepts no model/physics appearance.
+
+For a paired comparison of two trusted unpacked editor packages, run
+`node src/test/browser/compare-editor.cjs <reference-folder> <candidate-folder>`.
+It checks the same HIMBO draft and complete day 31 report on both builds,
+alternating the order and discarding two warm-up pairs. It prints the median
+of 11 pairs for a draft read, appending one day to 30 prior sessions and the
+associated kernel call count. Times depend on the machine and browser. The
+comparison checks exact outputs without imposing a timing threshold.

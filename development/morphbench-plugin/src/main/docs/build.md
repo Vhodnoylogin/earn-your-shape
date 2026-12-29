@@ -1,10 +1,18 @@
 # Rebuild the workbench
 
 Run the commands here from the editor directory at development/morphbench-plugin.
-The build uses the enclosing Earn Your Shape checkout. The native-source.json lock
-covers 25 native inputs, the projection and the external JSON headers. The revision
+The build uses the enclosing Earn Your Shape checkout. The [source lock](../resources/native-source.json)
+covers the [shared module list](../../../../earn-your-shape/src/main/model-sources.txt),
+its files, the [workbench inputs](../../../../earn-your-shape/src/main/workbench/workbench-sources.txt), settings, profiles, the projection and the external JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
+
+One ZIP offers standard and regional mappings. The build derives the latter
+from the [game profile selection](../../../../earn-your-shape/tools/regional/preview.py).
+The lock covers the generator and profile inputs. The generated source.json
+records the SHA-256 of each alternative under regionalProfiles. Use
+[check_packages.py](../../../../earn-your-shape/src/test/regional/check_packages.py)
+to compare the editor with the installed variant in a game ZIP.
 
 Use Python 3.12+ and an external Emscripten SDK with C++23/libc++ support and the exact
 nlohmann/json headers used by the native build. Generated output stays in `target/`

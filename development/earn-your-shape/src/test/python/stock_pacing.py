@@ -125,13 +125,23 @@ def main():
     require(overfed["day"] == overfed_with_exercise["day"] == 7 and
             0 < reserve(overfed_with_exercise) < reserve(overfed) < 1,
             "The same sustained surplus did not retain less reserve with exercise")
-    maximum_difference(conditions(overfed), conditions(starved), "equal-time muscle condition")
+    # At equal time without exercise only sustained deficit costs extra condition.
+    # A neutral-reserve control isolates the shape contribution of surplus alone.
+    idle = replay([{"op": "advance", "day": 7}])
+    require(idle["day"] == overfed["day"] == starved["day"] and reserve(idle) == 0,
+            "Expected a seven-day fitness-only control")
+    maximum_difference(conditions(overfed), conditions(idle), "surplus vs fitness-only condition")
+    require(starved["effects"]["nutrition"]["deficitDays"] > 0 and
+            all(value < conditions(idle)[name] for name, value in conditions(starved).items()),
+            "Sustained deficit did not cause additional loss in every region")
     nutrition_projections = {profile: {name: call(standalone, profile, {"op": "evaluate"}, result)
-                                      for name, result in (("overfed", overfed), ("starved", starved))}
+                                      for name, result in (("idle", idle), ("overfed", overfed), ("starved", starved))}
                              for profile in FAMILIES}
     for profile, states in nutrition_projections.items():
-        require(states["overfed"]["morphs"] != states["starved"]["morphs"],
+        require(states["overfed"]["morphs"] != states["idle"]["morphs"],
                 f"{profile} nutrition did not change its projection at equal muscle condition")
+        require(states["overfed"]["morphs"] != states["starved"]["morphs"],
+                f"{profile} surplus and starvation projected identically")
 
     survival = deepcopy(configuration)
     survival["settings"]["nutrition"]["mode"] = "survival"

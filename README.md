@@ -1,5 +1,17 @@
 # Earn Your Shape
 
+This branch develops **0.4.0**. See the [module map](development/earn-your-shape/docs/architecture.md#one-character-one-timeline)
+for the shared simulator and the Skyrim and MorphBench adapters. The current release is **0.3.1**.
+The screenshots show the same gameplay and menus in **0.3.0**.
+
+The 0.4.0 installer keeps standard training as the default. Choose
+[regional training](development/earn-your-shape/docs/activity-matrix.md#individual-muscles)
+to track biceps, triceps, forearms, lats, calves and glutes separately.
+The [MorphBench editor](development/morphbench-plugin/README.md) can run the
+same sequence with either choice. Back up both save files before changing
+training detail. See the [regional guide](development/earn-your-shape/docs/regional-muscles.ru.md)
+and [local BodySlide workflow](development/earn-your-shape/docs/bodyslide.ru.md).
+
 ![Earn Your Shape cover illustration. The same adventurer is slim on the left and muscular on the right.](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape-Split.png)
 
 Your character builds muscle through movement and combat. Rest long enough
@@ -90,7 +102,7 @@ went through character creation and retained the tint after a reload.
 Production code and resources live in `development/earn-your-shape/src/main/`.
 Offline tests and inspection scenarios live in `development/earn-your-shape/src/test/`. Generated files are
 kept in ignored `target/` or an explicit external build directory. The development checkout excludes game assets and external SDKs.
-The [GitHub source kit](https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.1/EarnYourShape-0.3.1-source.zip) contains matching redistributable build inputs.
+The [GitHub source kit](https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.1/EarnYourShape-0.3.1-source.zip) contains redistributable build inputs for the 0.3.1 release.
 
 See the [architecture](development/earn-your-shape/docs/architecture.md), [build guide](development/earn-your-shape/docs/build.md)
 and [test instructions](development/earn-your-shape/src/test/README.md). The initial configuration is editable JSON.

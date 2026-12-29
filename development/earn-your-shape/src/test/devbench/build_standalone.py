@@ -9,7 +9,7 @@ import subprocess
 
 
 RECIPE = Path(__file__).resolve().parent
-ABI = RECIPE.parents[2] / "src/main/cpp/include/living_physique/Readback.hpp"
+ABI = RECIPE.parents[2] / "src/main/adapters/skyrim/Readback.hpp"
 REFERENCE_SHA = "e08baf0c11c8cb0bed19cee3341faab90855b2f13093251430062502ce1e43b2"
 NAME = "LivingPhysiqueReadbackSE"
 AUTOTEST_COMMIT = "d42893201188725f2dcabcf42e02bf8509f3b937"

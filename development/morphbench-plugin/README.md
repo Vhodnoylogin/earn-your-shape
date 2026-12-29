@@ -8,6 +8,12 @@ actual C++ simulation, configuration parser, activity classifiers and state code
 are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphbench
 preview operations, with no second simulation formula.
 
+Match **Training detail** to the game installer. The editor switches between six
+regions and six regions plus six muscle groups, then replays the same plan.
+The [matrix](src/main/docs/workbench.md#export-to-the-native-mod) exports the
+selected configuration. The [regional guide](../earn-your-shape/docs/regional-muscles.ru.md)
+explains the profiles and save formats.
+
 ## Compare two bodies
 
 Select a profile, check the suggested NIF and choose **Запуск симуляции**.
@@ -49,10 +55,23 @@ On hosts with `previews.snapshot`, geometry measurements for the two models
 belong to one host revision. A stale response invalidates the measurement.
 Older SDK v1 hosts keep the per-shape geometry route.
 
+See the [user guide](src/main/docs/workbench.md) and [build instructions](src/main/docs/build.md).
+
 The editor preserves schema-2 athletic and nutrition layers,
 common output bounds and inherited/per-row S responses while editing. Zero links
-are omitted on export. Legacy schema-1 configurations remain editable; the compiled evaluator supplies all simulation results.
+are omitted on export. Legacy schema-1 configurations remain editable. The compiled evaluator supplies all simulation results.
 
 The editor is now called **Earn Your Shape**. Its MorphBench ID remains
 `living-physique` so an update replaces the existing editor. Load
-`EarnYourShape-MorphBench-0.3.0.zip` through the plugin menu.
+`EarnYourShape-MorphBench-0.4.0.zip` through the plugin menu.
+
+## Source layout
+
+[main.js](src/main/web/main.js) coordinates the active session. The [transport](src/main/web/workbench.js)
+owns LPST imports, trace limits and replay. Changing the rules replays the original
+steps. Changing the body profile reuses the confirmed state when the trace
+is complete. Imports with a shortened history replay before reuse.
+
+- [editor/](src/main/web/editor/) builds the fields and writes sparse profile rows.
+- [preview/](src/main/web/preview/) owns SDK handles, checks morph names and reads geometry.
+- [ui/](src/main/web/ui/) connects the form, comparison controls, reports and exports.

@@ -18,8 +18,7 @@
   function replay(kernel, config, profile, input) {
     const plan = normalize(input);
     const {activity, days, rest, units, food, survival} = plan;
-    const sim = new global.LivingPhysiqueWorkbench.Simulation(kernel, config, profile);
-    sim.act("initial", {day: 0, survival});
+    const sim = new global.LivingPhysiqueWorkbench.Simulation(kernel, config, profile, {op: "initial", day: 0, survival});
     const source = sim.result.nutrition?.source;
     const meals = food > 0 && (source === "standalone" || source === "survival");
     // A daily total may span several meals. Avoid introducing a new limit on
