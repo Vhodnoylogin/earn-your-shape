@@ -54,6 +54,12 @@ def main(path):
         ((1, 5, 97), (2, 0, 20)),
         ((1, 6, 353), (2, 1, 5)), ((1, 6, 1130), (2, 2, 5)),
         ((1, 6, 1170), (2, 2, 6)), ((1, 7, 104), (2, 3, 1)),
+        # SKSE64 also uses subtype 1 for GOG, and 2 for Epic. These are
+        # discovery inputs, not claims about which SKSE builds ship there.
+        ((1, 6, 659, 1), (2, 2, 6)), ((1, 6, 1170, 1), (2, 2, 6)),
+        ((1, 6, 1179, 1), (2, 2, 6)), ((1, 6, 678, 2), (2, 2, 6)),
+        # An unfamiliar executable and an older host must not hit a private gate.
+        ((1, 8, 1), (2, 3, 1)), ((1, 7, 104), (2, 0, 20)),
     ]:
         host = Host(pack(*skse), pack(*runtime))
         info = PluginInfo()
