@@ -223,6 +223,9 @@ if(LP_BUILD_PLUGIN)
     endif()
     set_target_properties(LivingPhysique PROPERTIES PREFIX "" OUTPUT_NAME LivingPhysique)
     if(LP_BUILD_TESTS)
+        add_test(NAME earn-your-shape-skse-compatibility
+            COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python/check_skse_entrypoints.py"
+                "$<TARGET_FILE:LivingPhysique>")
         add_test(NAME earn-your-shape-readback-export
             COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python/check_readback_export.py"
                 "$<TARGET_FILE:LivingPhysique>")

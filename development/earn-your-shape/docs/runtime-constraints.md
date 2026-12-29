@@ -1,5 +1,15 @@
 # Runtime boundaries
 
+SKSE discovers the plugin through its Address Library declaration or the
+legacy query export. Both use the same plugin identity. CommonLib selects
+the game layout at runtime. Earn Your Shape does not keep a list of game
+versions or pair them with specific SKSE builds. The Creation Kit is excluded.
+Loading still requires the task, serialization, Papyrus and messaging interfaces.
+Install SKSE, Address Library and RaceMenu for the actual game version.
+The offline [DLL check](../src/test/python/check_skse_entrypoints.py) exercises
+discovery only. See the [in-game checks](../src/test/release/0.3.0.md)
+for the versions and configurations actually tested.
+
 Keep calculations and validation independent of Skyrim. Mutable simulation and
 runtime state have explicit owners. All engine and RaceMenu access runs on the
 game task thread. Write contributions under `LivingPhysique.Morphs`. Remove

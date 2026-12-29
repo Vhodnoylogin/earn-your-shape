@@ -12,16 +12,8 @@ using lp::Runtime;
 constexpr std::uint32_t serializationID = 0x4859504C; // LPYH, project namespace
 std::atomic<Runtime*> readbackRuntime{};
 
-bool runtimeSupported(const SKSE::QueryInterface* skse) {
-    if (!skse || skse->IsEditor()) return false;
-    const auto game = skse->RuntimeVersion();
-    if (game == SKSE::RUNTIME_VR_1_4_15) return skse->SKSEVersion() >= REL::Version{2, 0, 12, 0}.pack();
-    if (game == SKSE::RUNTIME_SSE_1_5_97) return skse->SKSEVersion() >= REL::Version{2, 0, 20, 0}.pack();
-    if (game == SKSE::RUNTIME_SSE_1_6_640 || game == SKSE::RUNTIME_SSE_1_6_659)
-        return skse->SKSEVersion() >= REL::Version{2, 2, 3, 0}.pack();
-    if (game == SKSE::RUNTIME_SSE_1_6_1170 || game == SKSE::RUNTIME_SSE_1_6_1179)
-        return skse->SKSEVersion() >= REL::Version{2, 2, 6, 0}.pack();
-    return game == SKSE::RUNTIME_SSE_1_7_104 && skse->SKSEVersion() >= REL::Version{2, 3, 1, 0}.pack();
+bool isGame(const SKSE::QueryInterface* skse) {
+    return skse && !skse->IsEditor();
 }
 
 bool registerPapyrus(RE::BSScript::IVirtualMachine* vm) {
@@ -80,28 +72,21 @@ void message(SKSE::MessagingInterface::Message* m) {
 }
 } // namespace
 
-extern "C" __declspec(dllexport) constinit SKSE::PluginVersionData SKSEPlugin_Version = [] {
-    SKSE::PluginVersionData version;
-    version.PluginVersion({LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0});
-    version.PluginName("LivingPhysique");
-    version.AuthorName("Vhodnoylogin");
-    version.versionIndependenceEx = SKSE::PluginVersionData::kVersionIndependentEx_AddressLibraryV5 |
-        SKSE::PluginVersionData::kVersionIndependentEx_NoStructUse;
-    version.compatibleVersions[0] = SKSE::RUNTIME_SSE_1_5_97.pack();
-    version.compatibleVersions[1] = SKSE::RUNTIME_SSE_1_6_640.pack();
-    version.compatibleVersions[2] = SKSE::RUNTIME_SSE_1_6_659.pack();
-    version.compatibleVersions[3] = SKSE::RUNTIME_SSE_1_6_1170.pack();
-    version.compatibleVersions[4] = SKSE::RUNTIME_SSE_1_6_1179.pack();
-    version.compatibleVersions[5] = SKSE::RUNTIME_SSE_1_7_104.pack();
-    version.compatibleVersions[6] = SKSE::RUNTIME_VR_1_4_15.pack();
-    return version;
-}();
-extern "C" __declspec(dllexport) bool SKSEPlugin_Query(const SKSE::QueryInterface* skse, SKSE::PluginInfo* info) {
-    if (!info) return false;
+// CommonLib selects the runtime layout. SKSE checks its matching Address Library.
+SKSE_EXPORT constinit SKSE::PluginDeclaration SKSEPlugin_Version({
+    .Version = {LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0},
+    .Name = "LivingPhysique",
+    .Author = "Vhodnoylogin",
+    .StructCompatibility = SKSE::StructCompatibility::Independent,
+    .RuntimeCompatibility = SKSE::VersionIndependence::AddressLibrary,
+});
+
+SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* skse, SKSE::PluginInfo* info) {
+    if (!info || !isGame(skse)) return false;
     info->infoVersion = SKSE::PluginInfo::kVersion;
-    info->name = "LivingPhysique";
-    info->version = REL::Version{LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0}.pack();
-    return runtimeSupported(skse);
+    info->name = SKSEPlugin_Version.GetName().data();
+    info->version = SKSEPlugin_Version.GetVersion().pack();
+    return true;
 }
 extern "C" __declspec(dllexport) std::uint32_t LP_CopyActorReadbackV1(
     std::uint32_t actor, lp::ReadbackV1* output, std::uint32_t outputBytes) noexcept {
@@ -110,8 +95,8 @@ extern "C" __declspec(dllexport) std::uint32_t LP_CopyActorReadbackV1(
     try { return runtime && runtime->copyReadback(actor, *output) ? 1 : 0; }
     catch (...) { return 0; }
 }
-extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface* skse) {
-    if (!runtimeSupported(skse)) return false;
+SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* skse) {
+    if (!isGame(skse)) return false;
     try {
         if (const auto directory = SKSE::log::log_directory()) {
             auto logger = std::make_shared<spdlog::logger>("LivingPhysique",
