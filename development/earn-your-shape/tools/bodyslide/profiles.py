@@ -16,11 +16,14 @@ def make_profile(base, family):
     # the original high-load caps on the biceps, inner thighs and armpits.
     # Tune the two sides separately, using the correct polarity for Arms.
     if family == "himbo":
+        # ArmsFore removes most volume near the elbow. The local taper
+        # handles the distal half independently and leaves the hand fixed.
         edits = (("ArmsBiceps", "arms", -.28, .20), ("ArmsDelts", "shoulders", -.51, 1.06),
-                 ("PecsMass", "chest", -.36, 1.17), ("Lean", "reserve", .48, 0.))
+                 ("ArmsFore", "arms", -.37, 1.), ("PecsMass", "chest", -.39, 1.17),
+                 ("Lean", "reserve", .48, 0.))
     else:
-        edits = (("Arms", "arms", .43, -1.25), ("MuscleAbs", "core", -.04, .48),
-                 ("Belly", "reserve", -.34, .82), ("RibsProminance", "reserve", .46, 0.))
+        edits = (("Arms", "arms", .49, -1.25), ("MuscleAbs", "core", -.04, .48),
+                 ("Belly", "reserve", -.34, .82), ("RibsProminance", "reserve", .52, 0.))
     for name, region, low, high in edits:
         layer = matrices["nutrition" if region == "reserve" else "athletic"]
         row = next(r for r in layer["rows"] if r["output"] == name)

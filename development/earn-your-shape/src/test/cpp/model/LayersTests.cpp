@@ -135,7 +135,8 @@ void lowCondition(lp::Profile& expected) {
     if (expected.id == "himbo") {
         rule("ArmsBiceps").minimum = rule("ArmsBiceps").below[at(arms)] = -.38;
         rule("ArmsBicepsBack").minimum = rule("ArmsBicepsBack").below[at(arms)] = -.33;
-        rule("PecsMass").minimum = rule("PecsMass").below[at(chest)] = -.46;
+        rule("PecsMass").minimum = rule("PecsMass").below[at(chest)] = -.50;
+        rule("LegsThigh").minimum = rule("LegsThigh").below[at(legs)] = -.73;
         const auto add = [&](const char* name, lp::Region slot, double loss, double reserve, double limit) {
             lp::MorphRule row;
             row.name = name;
@@ -145,24 +146,27 @@ void lowCondition(lp::Profile& expected) {
             row.nutritionBelow = reserve;
             expected.morphs.push_back(row);
         };
-        add("PecsFlatten", chest, .31, .12, .43);
-        add("PecsLower", chest, -.25, -.10, -.35);
-        add("TorsoFlatAbs", core, .36, .15, .51);
-        add("TorsoRibsDefinition", core, .10, .36, .46);
-        add("TorsoBelly", core, 0., -.12, -.12);
+        add("PecsFlatten", chest, .38, .28, .66);
+        add("PecsLower", chest, -.28, -.18, -.46);
+        add("TorsoFlatAbs", core, .48, .26, .74);
+        add("TorsoRibsDefinition", core, .10, .40, .50);
+        add("TorsoBelly", core, 0., -.20, -.20);
         add("LegsCalfUpper", legs, -.29, -.13, -.42);
-        add("ArmsTraps", shoulders, .12, .04, .16);
+        add("ArmsTraps", shoulders, .17, .11, .28);
     } else if (expected.id == "cbbe" || expected.id == "3ba") {
-        rule("Arms").maximum = rule("Arms").below[at(arms)] = .52;
-        rule("ForearmSize").minimum = rule("ForearmSize").below[at(arms)] = -.58;
+        rule("Arms").maximum = rule("Arms").below[at(arms)] = .58;
+        rule("ForearmSize").minimum = rule("ForearmSize").below[at(arms)] = -.74;
+        rule("Thighs").minimum = rule("Thighs").below[at(legs)] = -.68;
         rule("CalfSize").minimum = -.82;
         rule("CalfSize").below[at(legs)] = -.62;
-        rule("ChubbyArms").minimum = rule("ChubbyArms").nutritionBelow = -.31;
-        rule("ChubbyWaist").minimum = rule("ChubbyWaist").nutritionBelow = -.30;
+        rule("ChubbyArms").minimum = rule("ChubbyArms").nutritionBelow = -.32;
+        rule("ChubbyWaist").minimum = rule("ChubbyWaist").nutritionBelow = -.33;
+        rule("LegsThin").maximum = rule("LegsThin").nutritionBelow = .52;
+        rule("RibsProminance").maximum = rule("RibsProminance").nutritionBelow = .46;
         expected.morphs.push_back(lp::MorphRule{
-            .name = "BreastsSmall", .minimum = 0, .maximum = .40, .nutritionBelow = .40});
+            .name = "BreastsSmall", .minimum = 0, .maximum = .70, .nutritionBelow = .70});
         expected.morphs.push_back(lp::MorphRule{
-            .name = "BreastFlatness", .minimum = 0, .maximum = .075, .nutritionBelow = .075});
+            .name = "BreastFlatness", .minimum = 0, .maximum = .18, .nutritionBelow = .18});
     }
 }
 void defaultsAndFrozenEndpoints() {

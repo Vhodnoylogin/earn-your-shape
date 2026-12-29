@@ -8,12 +8,12 @@
     {"name": "ArmsBicepsBack", "minimum": -0.33, "maximum": 0.95},
     {"name": "ArmsFore", "minimum": -0.55, "maximum": 1.0},
     {"name": "ArmsDelts", "minimum": -0.55, "maximum": 1.1},
-    {"name": "PecsMass", "minimum": -0.46, "maximum": 1.2},
+    {"name": "PecsMass", "minimum": -0.5, "maximum": 1.2},
     {"name": "TorsoVLine", "minimum": 0, "maximum": 0.12},
     {"name": "TorsoBackObliques", "minimum": -0.12, "maximum": 0.35},
     {"name": "TorsoBackSize", "minimum": -0.6, "maximum": 1.1},
     {"name": "TorsoBackDefinition", "minimum": -0.12, "maximum": 0.25},
-    {"name": "LegsThigh", "minimum": -0.65, "maximum": 1.25},
+    {"name": "LegsThigh", "minimum": -0.73, "maximum": 1.25},
     {"name": "LegsCalfSize", "minimum": -0.6, "maximum": 1.15},
     {"name": "LegsGlutes", "minimum": -0.45, "maximum": 0.9},
     {"name": "TorsoMass", "minimum": -0.18, "maximum": 0.2},
@@ -24,13 +24,13 @@
     {"name": "TorsoWaistSize", "minimum": 0, "maximum": 0.45},
     {"name": "TorsoMassSmooth", "minimum": 0, "maximum": 0.5},
     {"name": "BellySmooth", "minimum": 0, "maximum": 0.6},
-    {"name": "PecsFlatten", "minimum": 0, "maximum": 0.43},
-    {"name": "PecsLower", "minimum": -0.35, "maximum": 0},
-    {"name": "TorsoFlatAbs", "minimum": 0, "maximum": 0.51},
-    {"name": "TorsoRibsDefinition", "minimum": 0, "maximum": 0.46},
-    {"name": "TorsoBelly", "minimum": -0.12, "maximum": 0},
+    {"name": "PecsFlatten", "minimum": 0, "maximum": 0.66},
+    {"name": "PecsLower", "minimum": -0.46, "maximum": 0},
+    {"name": "TorsoFlatAbs", "minimum": 0, "maximum": 0.74},
+    {"name": "TorsoRibsDefinition", "minimum": 0, "maximum": 0.5},
+    {"name": "TorsoBelly", "minimum": -0.2, "maximum": 0},
     {"name": "LegsCalfUpper", "minimum": -0.42, "maximum": 0},
-    {"name": "ArmsTraps", "minimum": 0, "maximum": 0.16}
+    {"name": "ArmsTraps", "minimum": 0, "maximum": 0.28}
   ],
   "matrices": {
     "athletic": {
@@ -40,21 +40,21 @@
         {"output": "ArmsBicepsBack", "above": {"arms": 0.95}, "below": {"arms": -0.33}},
         {"output": "ArmsFore", "above": {"arms": 1.0}, "below": {"arms": -0.55}},
         {"output": "ArmsDelts", "above": {"shoulders": 1.1}, "below": {"shoulders": -0.55}},
-        {"output": "PecsMass", "above": {"chest": 1.2}, "below": {"chest": -0.46}},
+        {"output": "PecsMass", "above": {"chest": 1.2}, "below": {"chest": -0.5}},
         {"output": "TorsoVLine", "above": {"core": 0.12}},
         {"output": "TorsoBackObliques", "above": {"core": 0.35}, "below": {"core": -0.12}},
         {"output": "TorsoBackSize", "above": {"back": 1.1}, "below": {"back": -0.6}},
         {"output": "TorsoBackDefinition", "above": {"back": 0.25}, "below": {"back": -0.12}},
-        {"output": "LegsThigh", "above": {"legs": 1.25}, "below": {"legs": -0.65}},
+        {"output": "LegsThigh", "above": {"legs": 1.25}, "below": {"legs": -0.73}},
         {"output": "LegsCalfSize", "above": {"legs": 1.15}, "below": {"legs": -0.6}},
         {"output": "LegsGlutes", "above": {"legs": 0.75, "core": 0.15}, "below": {"legs": -0.4, "core": -0.05}},
         {"output": "TorsoMass", "above": {"core": 0.12, "back": 0.05, "chest": 0.03}, "below": {"core": -0.08, "back": -0.05, "chest": -0.05}},
-        {"output": "PecsFlatten", "below": {"chest": 0.31}},
-        {"output": "PecsLower", "below": {"chest": -0.25}},
-        {"output": "TorsoFlatAbs", "below": {"core": 0.36}},
+        {"output": "PecsFlatten", "below": {"chest": 0.38}},
+        {"output": "PecsLower", "below": {"chest": -0.28}},
+        {"output": "TorsoFlatAbs", "below": {"core": 0.48}},
         {"output": "TorsoRibsDefinition", "below": {"core": 0.1}},
         {"output": "LegsCalfUpper", "below": {"legs": -0.29}},
-        {"output": "ArmsTraps", "below": {"shoulders": 0.12}}
+        {"output": "ArmsTraps", "below": {"shoulders": 0.17}}
       ]
     },
     "nutrition": {
@@ -67,13 +67,13 @@
         {"output": "TorsoWaistSize", "above": {"reserve": 0.45}},
         {"output": "TorsoMassSmooth", "above": {"reserve": 0.5}},
         {"output": "BellySmooth", "above": {"reserve": 0.6}},
-        {"output": "PecsFlatten", "below": {"reserve": 0.12}},
-        {"output": "PecsLower", "below": {"reserve": -0.1}},
-        {"output": "TorsoFlatAbs", "below": {"reserve": 0.15}},
-        {"output": "TorsoRibsDefinition", "below": {"reserve": 0.36}},
-        {"output": "TorsoBelly", "below": {"reserve": -0.12}},
+        {"output": "PecsFlatten", "below": {"reserve": 0.28}},
+        {"output": "PecsLower", "below": {"reserve": -0.18}},
+        {"output": "TorsoFlatAbs", "below": {"reserve": 0.26}},
+        {"output": "TorsoRibsDefinition", "below": {"reserve": 0.4}},
+        {"output": "TorsoBelly", "below": {"reserve": -0.2}},
         {"output": "LegsCalfUpper", "below": {"reserve": -0.13}},
-        {"output": "ArmsTraps", "below": {"reserve": 0.04}}
+        {"output": "ArmsTraps", "below": {"reserve": 0.11}}
       ]
     }
   }
