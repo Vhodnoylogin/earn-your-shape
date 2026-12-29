@@ -87,6 +87,17 @@ can collide with existing images in the game directory.
 
 ### Reproducing the SE illustrations
 
+For the General page and both SkyUI lists, follow the actor scope setup above.
+Use an empty trial directory with an alphanumeric name. Set up its isolated
+`config.json`, `profile.txt` and empty `shots` subdirectory as for the other
+photographs. Generate the scenario with
+`python -B actor_scope.py <trial>/scenario.json --photos` from the release
+test directory. Run the managed configuration check before using
+`python -B capture.py <trial> <Autotest.cmd> <CaptureClient.exe> --full-client`.
+The photo waits follow the GFx labels and selected index checks. Visually
+check the actual frames for focus, clipping and overlays. The default
+capture remains a centered portrait for body comparisons.
+
 Use a private SE test profile and the queue-managed Autotest runner. The
 photo helper observes the Windows Graphics Capture client area for the
 exact executable, process ID and process birth time in the managed receipt.

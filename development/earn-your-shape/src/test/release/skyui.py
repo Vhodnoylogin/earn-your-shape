@@ -39,7 +39,14 @@ def verify(q, label, index, scope):
     })
 
 
-def page(q, initial, choices, *, scope=0, scopes=()):
+def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
+    captured = set()
+
+    def photograph(key):
+        if photos and key not in captured:
+            captured.add(key)
+            q.wait(f"LP-photo-{q.label}-{key}", 3.5)
+
     q.step("Open journal", "menu", dict(action="open", name=JOURNAL))
     q.step("Journal active", "menu", dict(action="list"), {"openMenus": {"contains": JOURNAL}}, poll=True)
     q.wait("journal animation", .6)
@@ -58,6 +65,7 @@ def page(q, initial, choices, *, scope=0, scopes=()):
           call("selectPage", dict(pageIndex=0, pageName="General", itemIndex=0, text="General", enabled=True)))
     q.wait("page contents", .75)
     verify(q, "Open menu", initial, scope)
+    photograph("general")
 
     def change(row, labels, index):
         get(q, "Ready before choice", "_state", {"value": 0})
@@ -68,18 +76,31 @@ def page(q, initial, choices, *, scope=0, scopes=()):
             **{f"value.{i}.text": text for i, text in enumerate(labels)},
             **{f"value.{i}.itemIndex": i for i in range(len(labels))},
         })
-        batch(q, "Accept " + labels[index], call("dialog.setActiveMenuIndex", index),
-              select("dialog.menuList.", index), call("dialog.onExitPress"))
+        highlight = (call("dialog.setActiveMenuIndex", index), select("dialog.menuList.", index))
+        key = ("mode-" if row == 0 else "scope-") + str(index + 1)
+        if photos and key not in captured:
+            batch(q, "Highlight " + labels[index], *highlight)
+            q.wait("highlight animation", .45)
+            get(q, "Highlighted " + labels[index], "dialog.menuList.selectedIndex", {"value": index})
+            photograph(key)
+            highlight = ()
+        batch(q, "Accept " + labels[index], *highlight, call("dialog.onExitPress"))
         q.wait("setting application", 1.2)
 
     for index in choices:
         change(0, LABELS, index)
         initial = index
         verify(q, "After choice", initial, scope)
+        if initial == 2:
+            photograph("general-survival")
     for index in scopes:
         change(SCOPE_ROW, SCOPES, index)
         scope = index
         verify(q, "After scope", initial, scope)
+        if scope == 2:
+            photograph("general-all")
+    if choices or scopes:
+        photograph("general-applied")
     q.step("Close configuration", "menu", dict(action="close", name=JOURNAL))
     q.wait("gameplay", .5)
     q.call("Journal closed", "UI", "IsMenuOpen", [JOURNAL], False)

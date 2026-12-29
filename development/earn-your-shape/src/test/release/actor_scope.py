@@ -9,8 +9,8 @@ from steps import PLAYER, Sequence
 NPC = "0x0001348C"
 
 
-def scenario():
-    q = Sequence("scope")
+def scenario(photos=None):
+    q = Sequence(photos if photos is not None else "scope")
     q.step("Disposable world", "inspect", {"kind": "scene"},
            {"playerLoaded": True, "cell.editorId": "QASmoke"})
     q.save_and_reload("begin")
@@ -20,7 +20,7 @@ def scenario():
     q.call("Reject negative choice", "LivingPhysique", "SetActorScope", [-1], False)
     q.call("Default scope", "LivingPhysique", "GetActorScope", [], 0)
     q.wait("SkyUI registration", 4.)
-    page(q, 0, (0, 1, 2, 1), scopes=(0, 1, 2, 1))
+    page(q, 0, (0, 1, 2, 1), scopes=(0, 1, 2, 1), photos=photos is not None)
     q.save_and_reload("both")
     q.await_value("Player restored", "Tracked", True)
     page(q, 1, (), scope=1, scopes=(2,))
@@ -80,5 +80,8 @@ def scenario():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    with parser.parse_args().output.open("x", encoding="utf-8") as stream:
-        json.dump(scenario(), stream, indent=2)
+    parser.add_argument("--photos", action="store_true", help="Mark the menu and choices for capture.py")
+    args = parser.parse_args()
+    data = scenario(args.output.resolve().parent.name if args.photos else None)
+    with args.output.open("x", encoding="utf-8") as stream:
+        json.dump(data, stream, indent=2)
