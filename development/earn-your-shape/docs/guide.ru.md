@@ -1,4 +1,4 @@
-# Earn Your Shape 0.3.0 для Skyrim SE
+# Earn Your Shape 0.3.0 для Skyrim SE, AE и VR
 
 Раньше мод назывался Living Physique. Обновляйте его заменой старой установки.
 Сохраните свои настройки и профили. Имена DLL, скриптов, ESP, папки настроек
@@ -6,15 +6,24 @@
 
 Во время прогулок и бега у персонажа постепенно развиваются ноги. Удары мечом чаще нагружают верхнюю часть тела. При плавании работают все шесть групп мышц. Меняется внешний вид. Навыки, урон, запас сил и базовый вес остаются прежними.
 
+## Зависимости
+
+Один архив подходит для SE, AE и VR. Скачайте [SKSE](https://skse.silverlock.org/) под версию игры и установите [Microsoft Visual C++ x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+
+- Для SE и AE нужны [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444) и [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080) с включённым BodyMorph. Для игрового меню добавьте [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604).
+- Для VR нужны [VR Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/58101), ресурсы и скрипты [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080) и [RaceMenu VR](https://www.nexusmods.com/skyrimspecialedition/mods/156898). Оставьте активным `skeevr.dll`, отключите `skee64.dll`. Для меню используйте [SkyUI VR](https://www.nexusmods.com/skyrimspecialedition/mods/91535) и [Skyrim VR Tools](https://www.nexusmods.com/skyrimspecialedition/mods/27782).
+- Выберите тело и установите его зависимости. Поддерживаются [HIMBO](https://www.nexusmods.com/skyrimspecialedition/mods/46311), [CBBE](https://www.nexusmods.com/skyrimspecialedition/mods/198), [CBBE 3BA](https://www.nexusmods.com/skyrimspecialedition/mods/30174) и [BHUNP](https://www.nexusmods.com/skyrimspecialedition/mods/31126).
+- Официальный режим выживания Bethesda нужен только третьему режиму. Для учёта питания без него выберите **Muscle and body fat**.
+
 ## Установка
 
-1. Сохраните резервную копию текущей игры вместе с парным файлом `.skse`. Сверьте версию Skyrim с версиями SKSE, Address Library и RaceMenu. Нужны работающие морфы RaceMenu и библиотеки Microsoft Visual C++ x64.
-2. Установите поддерживаемое тело, его скелет и остальные зависимости. В BodySlide отметьте **Build Morphs**, соберите тело и нужные комплекты одежды. Проверьте приоритет файлов. Для каждой модели должны использоваться совместимые NIF и TRI.
+1. Сделайте резервную копию сохранения и парного файла `.skse`. Проверьте зависимости для своего издания.
+2. Если у тела или одежды нет подходящих морфов, соберите их через [BodySlide](https://www.nexusmods.com/skyrimspecialedition/mods/201) с флажком **Build Morphs**. Проверьте приоритет файлов. Для каждой модели должны использоваться совместимые NIF и TRI.
 3. Откройте в MO2 или Vortex **EarnYourShape-0.3.0-SE.zip**. Выберите один из трёх режимов. Затем решите, нужно ли меню настроек. Вариант **No menu** работает без ESP и SkyUI. Для меню установите SkyUI и включите обычный плагин `LivingPhysiqueMCM.esp` после SkyUI. Если в сохранении уже есть это меню, оставьте его включённым.
 4. Откройте `SKSE/Plugins/LivingPhysique/settings.json` в моде. В `maleProfile` оставьте `himbo`. В `femaleProfile` установите `3ba` (по умолчанию), `cbbe` или `bhunp`. Выбор действует на всех отслеживаемых персонажей этого пола. Обычный UNP Renewal и стандартные тела Skyrim не поддерживаются.
 5. Запустите Skyrim через SKSE. Сравнивайте внешность в одной и той же одежде и позе через несколько игровых дней. По умолчанию отслеживается только игрок. Начальный режим задаёт установщик.
 
-Для игры не нужны CLAW, Morphbench и утилиты тестирования. Тела, бельё, пресеты, скелеты и текстуры в комплект не входят. Проверенная версия игры — Windows x64, Skyrim SE 1.7.104. Для других версий и VR игровые проверки этого выпуска не проводились.
+Для игры не нужны CLAW, OBody, MorphBench и утилиты тестирования. Тела, бельё, пресеты, скелеты и текстуры в комплект не входят. Игровые проверки выполнены на Windows x64 в Skyrim SE 1.7.104 и Skyrim VR 1.4.15. В VR использовались виртуальный шлем и контроллеры.
 
 ### Как повторить вид персонажа из галереи
 

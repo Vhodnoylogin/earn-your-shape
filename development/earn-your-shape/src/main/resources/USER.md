@@ -5,6 +5,33 @@ optional nutrition. Running trains the legs most. Melee hits build the upper
 body. Swimming works all six regions. Changes are visual. Your stats and the
 actor's base weight stay the same.
 
+## Requirements
+
+Use the same **EarnYourShape-0.3.0-SE.zip** for Windows x64 SE/AE and VR.
+Pick **one** column for your game. Match plugins to the installed executable.
+
+| Component | Special Edition / Anniversary Edition | Skyrim VR |
+| --- | --- | --- |
+| Script extender | [SKSE64](https://skse.silverlock.org/) | [SKSEVR](https://skse.silverlock.org/) |
+| Address database | [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | [VR Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/58101) |
+| BodyMorph | [RaceMenu](https://www.nexusmods.com/skyrimspecialedition/mods/19080) | [RaceMenu assets and scripts](https://www.nexusmods.com/skyrimspecialedition/mods/19080) with [RaceMenu VR](https://www.nexusmods.com/skyrimspecialedition/mods/156898) |
+| Optional configuration menu | [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) | [SkyUI VR](https://www.nexusmods.com/skyrimspecialedition/mods/91535) with [Skyrim VR Tools](https://www.nexusmods.com/skyrimspecialedition/mods/27782) |
+
+- Install the [Microsoft Visual C++ runtime for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+  Enable BodyMorph. On VR, use `skeevr.dll` and keep `skee64.dll` out of the active setup.
+- Choose the bodies you use and install their own requirements.
+  Use [HIMBO](https://www.nexusmods.com/skyrimspecialedition/mods/46311) for men.
+  The female profiles cover [CBBE](https://www.nexusmods.com/skyrimspecialedition/mods/198),
+  [CBBE 3BA](https://www.nexusmods.com/skyrimspecialedition/mods/30174) and
+  [BHUNP](https://www.nexusmods.com/skyrimspecialedition/mods/31126).
+  Install [XPMSSE](https://www.nexusmods.com/skyrimspecialedition/mods/1988) if required by your setup.
+- Use [BodySlide](https://www.nexusmods.com/skyrimspecialedition/mods/201) with
+  **Build Morphs** when the body or outfits lack matching NIF and TRI files.
+  Body and clothing assets are supplied by their respective mods.
+- Only the Survival option needs Bethesda's **Survival Mode** enabled.
+  Choose **Muscle and body fat** for nutrition without it, including in VR.
+  OBody, CLAW and MorphBench are optional.
+
 ## Updating from Living Physique
 
 Earn Your Shape is the same mod under a new name. Keep the matching
@@ -15,15 +42,10 @@ when continuing a save that already has the menu.
 
 ## Install with MO2 or Vortex
 
-1. Back up your saves, including their matching SKSE co-saves. Install SKSE,
-   Address Library, RaceMenu with BodyMorph enabled and the Microsoft Visual
-   C++ x64 runtime for your Skyrim installation. Match every SKSE plugin to
-   your game version. The release test target is Skyrim SE 1.7.104 on Windows.
-   Original 32-bit Skyrim is unsupported.
-2. Install the body you use and its requirements. In BodySlide enable **Build
-   Morphs** and build the body and outfits for your preset. Keep the generated
-   NIF and matching TRI together in the winning mod. Earn Your Shape supplies
-   profiles for HIMBO, CBBE, CBBE 3BA and BHUNP. Vanilla bodies and plain UNP
+1. Back up your saves and matching SKSE co-saves. Install the requirements
+   above. The original 32-bit Skyrim is unsupported.
+2. Keep each NIF and its matching TRI together in the winning mod. Check
+   the body and outfits for your preset. Vanilla bodies and plain UNP
    Renewal have no supported profile.
 3. Open **EarnYourShape-0.3.0-SE.zip** in the mod manager. Select one starting
    mode and choose whether to install the SkyUI configuration menu. With SkyUI,
