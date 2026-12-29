@@ -52,8 +52,11 @@ def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
     q.wait("journal animation", .6)
     get(q, "Earn Your Shape registered", LIST + "modListFader.list.entryList",
         {"value.0.modIndex": 0, "value.0.modName": "Earn Your Shape", "value.0.enabled": True})
-    q.step("Open MCM", "gfx", dict(menu=JOURNAL, **call("startPage")))
-    q.wait("MCM", .45)
+    # The journal moves the configuration panel to the front and gives it focus.
+    # Calling the panel's startPage directly leaves the journal covering it.
+    q.step("Open MCM", "gfx", dict(menu=JOURNAL, op="call",
+                                  path="_root.QuestJournalFader.Menu_mc.ConfigPanelOpen", args=[]))
+    q.wait("MCM", .75)
     batch(q, "Choose registered mod", select(LIST + "modListFader.list."),
           call("selectMod", dict(align="right", clipIndex=0, enabled=True, itemIndex=0,
                                  modIndex=0, modName="Earn Your Shape", text="Earn Your Shape")))
@@ -65,6 +68,7 @@ def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
           call("selectPage", dict(pageIndex=0, pageName="General", itemIndex=0, text="General", enabled=True)))
     q.wait("page contents", .75)
     verify(q, "Open menu", initial, scope)
+    get(q, "Options visible", OPTIONS + "_visible", {"value": True})
     photograph("general")
 
     def change(row, labels, index):

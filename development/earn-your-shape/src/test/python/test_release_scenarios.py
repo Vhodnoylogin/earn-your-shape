@@ -130,6 +130,25 @@ class ReleaseScenarios(unittest.TestCase):
                          [True, False])
         self.assertFalse(any(q.get("poll") for q in steps if q["args"].get("function", "").startswith(("Set", "Reset", "Submit"))))
 
+    def test_mcm_photos_open_the_visible_journal_panel_and_cover_each_choice(self):
+        prefix = "Wait for LP-photo-menu42-"
+        steps = actor_scope.scenario("menu42")["steps"]
+        opens = [s["args"]["path"] for s in steps if s["name"] == "Open MCM"]
+        self.assertEqual(opens, ["_root.QuestJournalFader.Menu_mc.ConfigPanelOpen"] * 2)
+        shots = [(i, s["name"][len(prefix):]) for i, s in enumerate(steps) if s["name"].startswith(prefix)]
+        self.assertEqual([label for _, label in shots], [
+            "general", "mode-1", "mode-2", "mode-3", "general-survival",
+            "scope-1", "scope-2", "scope-3", "general-all", "general-applied",
+        ])
+        self.assertEqual(steps[shots[0][0] - 1]["name"], "Options visible")
+        for i, label in shots:
+            if label.startswith(("mode-", "scope-")):
+                checked = steps[i - 1]
+                self.assertTrue(checked["args"]["path"].endswith("dialog.menuList.selectedIndex"))
+                self.assertIn({"path": "value", "equals": int(label[-1]) - 1}, checked["assert"])
+                self.assertTrue(steps[i + 1]["name"].startswith("Accept "))
+        self.assertFalse(any("LP-photo-" in s["name"] for s in actor_scope.scenario()["steps"]))
+
     def test_skyui_mode_and_save(self):
         steps = modes.scenario(0)["steps"]
         reads = [returned(q) for q in steps if q["name"] == "After choice native mode"]
