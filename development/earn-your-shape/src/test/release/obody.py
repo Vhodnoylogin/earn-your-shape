@@ -91,21 +91,13 @@ class Trial(Sequence):
         self.wait("outfit " + key, 2.5)
 
     def geometry(self, label, key):
-        args = dict(extension="autotest.geometry", version="1.0.2", operation="sample",
-                    request=dict(targetFormId=int(PLAYER, 16)))
-        checks = {"result.actor.form": int(PLAYER, 16), "result.geometry.status": "inventory",
-                  "result.truncated": False}
-        self.step("Inventory " + label, "test-extension", args, checks)
         if key == "miner":
             shape = "MinerClothes" if self.male else "FemaleMinerClothes"
             indices = CONTROL_POINTS
         else:
             shape = GARMENTS[self.family][key]
             indices = self.shapes[key]["shapes"][shape]["indices"]
-        selection = dict(name=shape, indices=indices, topology=True)
-        sample = dict(args, request=dict(args["request"], selection=selection))
-        self.step("Vertices " + label, "test-extension", sample,
-                  {"result.actor.form": int(PLAYER, 16), "result.truncated": False})
+        self.sample_shape(label, PLAYER, shape, indices)
 
     def record(self, phase, key, preset, views=()):
         label = phase + "-" + key
