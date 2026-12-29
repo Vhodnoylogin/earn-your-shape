@@ -189,7 +189,7 @@ def main() -> int:
     output.with_suffix(".manifest.json").write_bytes(manifest_data)
     print(f"Created {output}")
     print(f"SHA256 {digest(output.read_bytes())}")
-    print("FOMOD: three mutually exclusive starting modes, optional SkyUI menu.")
+    print("FOMOD offers three starting modes, an optional SkyUI menu and standard or regional training.")
     print("Packaging does not execute game tests or install files.")
     return 0
 

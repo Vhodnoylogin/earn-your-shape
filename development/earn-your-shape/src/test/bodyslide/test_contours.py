@@ -10,7 +10,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/bodyslide"))
 from contours import join_mask
-from prepare import PROFILES
+from prepare import PROFILES, body_profile
+from regional.preview import reviewed
 from profiles import make_profile
 from sculpt import channels, DEPLETION, DETAILS, sculpt
 
@@ -65,6 +66,28 @@ class ContourTests(unittest.TestCase):
             self.assertTrue(np.all(added["EYS_AbdominalRelief"][14] == 0.))
             self.assertLess(added["EYS_RibContour"][4, 1], 0)
             self.assertGreater(added["EYS_RibContour"][3, 1], 0)
+
+    def test_body_profile_preserves_the_selected_training(self):
+        with self.assertRaises(ValueError):
+            body_profile("himbo", "other")
+        for family, selected in reviewed().items():
+            raw = json.loads((PROFILES / (family + ".json")).read_bytes())
+            standard = body_profile(family, "standard")
+            self.assertEqual(standard, make_profile(raw, family))
+            detailed = body_profile(family, "regional")
+            self.assertEqual(standard["matrices"]["nutrition"], detailed["matrices"]["nutrition"])
+
+            def rows(profile):
+                return {r["output"]: r for r in profile["matrices"]["athletic"]["rows"]}
+
+            regional = rows(detailed)
+            for name, row in rows(standard).items():
+                self.assertEqual(row.get("below"), regional[name].get("below"))
+                self.assertAlmostEqual(sum(row.get("above", {}).values()),
+                                       sum(regional[name].get("above", {}).values()))
+            for name, row in rows(selected).items():
+                self.assertEqual(row.get("above", {}).keys(), regional[name].get("above", {}).keys())
+            self.assertEqual(regional["EYS_BicepsPeak"]["above"], {"biceps": DETAILS["EYS_BicepsPeak"][2]})
 
     def test_training_and_reserve_share_only_the_intended_channels(self):
         for family in ("himbo", "cbbe", "3ba"):

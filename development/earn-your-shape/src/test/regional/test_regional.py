@@ -412,7 +412,7 @@ class WardrobeTests(unittest.TestCase):
                 if family == "3ba":
                     base["description"] += " New defaults"
                 (local / (family + ".json")).write_bytes(encode(base))
-            with self.assertRaisesRegex(ValueError, "3ba: preview differs"):
+            with self.assertRaisesRegex(ValueError, "3ba: regional profile changed"):
                 preview.reviewed(local)
 
     def test_publish_only_json_to_new_location(self):

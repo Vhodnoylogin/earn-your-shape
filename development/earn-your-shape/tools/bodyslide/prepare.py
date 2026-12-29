@@ -10,14 +10,35 @@ from xml.etree import ElementTree
 
 # The portable MorphBench interpreter intentionally omits the script directory.
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 from profiles import make_profile
 from project import TEMPLATES, local_file, variant
+from regional.preview import SELECTION, reviewed
+from regional.profiles import regional_profile
 
 PROFILES = HERE.parents[1] / "src/main/resources/profiles"
 
 
-def generate(host, roots, families, output):
+def body_profile(family, training):
+    base = json.loads((PROFILES / f"{family}.json").read_bytes())
+    result = make_profile(base, family)
+    if training == "standard":
+        return result
+    if training != "regional":
+        raise ValueError("Expected standard or regional training")
+    # Use the same reviewed inputs as the installer. Split coefficients after
+    # sculpt calibration, so equal training still reaches the calibrated peak.
+    reviewed(PROFILES)
+    active, reduced, _ = SELECTION[family]
+    result = regional_profile(result, family, active, reduced)
+    # Only the isolated peak tracks biceps directly. Keep the depletion
+    # contours driven by their whole region and reserve, including at rest.
+    peak = next(r for r in result["matrices"]["athletic"]["rows"] if r["output"] == "EYS_BicepsPeak")
+    peak["above"]["biceps"] = peak["above"].pop("arms")
+    return result
+
+
+def generate(host, roots, families, output, training="standard"):
     host = host.resolve(strict=True)
     roots = [p.resolve(strict=True) for p in roots]
     output = output.resolve()
@@ -45,8 +66,7 @@ def generate(host, roots, families, output):
             if model.duplicate_shape_names:
                 raise ValueError("Ambiguous source NIF shapes")
             edits = variant(roots, family, model)
-            base = json.loads((PROFILES / f"{family}.json").read_bytes())
-            profile = make_profile(base, family)
+            profile = body_profile(family, training)
             payload = {Path("CalienteTools/BodySlide") / path: data for path, data in edits.items()}
             payload[Path("SKSE/Plugins/LivingPhysique/profiles", f"{family}.json")] = (
                 json.dumps(profile, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode()
@@ -68,14 +88,16 @@ def main():
     parser.add_argument("--family", required=True, choices=TEMPLATES, action="append",
                         help="One body family per option. CBBE and 3BA build to the same game path.")
     parser.add_argument("--output", required=True, type=Path, help="Fresh private directory")
+    parser.add_argument("--training", choices=("standard", "regional"), default="standard",
+                        help="Match the Training detail choice in the Earn Your Shape installer")
     args = parser.parse_args()
     if len(set(args.family)) != len(args.family) or {"3ba", "cbbe"} <= set(args.family):
         parser.error("Select at most one project per body path in this output")
     try:
-        files = generate(args.host, args.body_slide, args.family, args.output)
+        files = generate(args.host, args.body_slide, args.family, args.output, args.training)
     except (OSError, ValueError, ElementTree.ParseError, KeyError) as error:
         parser.error(str(error))
-    print(json.dumps({"localOnly": True, "files": files}, indent=2))
+    print(json.dumps({"localOnly": True, "training": args.training, "files": files}, indent=2))
 
 
 if __name__ == "__main__":

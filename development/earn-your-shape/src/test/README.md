@@ -7,7 +7,10 @@ observations. [Serialization](cpp/serialization/) includes the co-save inspector
 Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
 
 The [BodySlide comparison](bodyslide/README.md) verifies the optional EYS
-body projects with stock presets and individual detail sliders.
+body projects with stock presets and individual detail sliders. The
+[0.4.0 integration checks](release/0.4.0.md) cover the common runtime,
+training choices and corresponding MorphBench simulations. For the Skyrim
+SE check on the unmodified BHUNP profile see [0.3.1](release/0.3.1.md#skyrim-se-and-racemenu).
 
 ## Release checks on SE
 

@@ -102,6 +102,13 @@ $prepare = 'development/earn-your-shape/tools/bodyslide/prepare.py'
 & "$mb\launcher\python\python.exe" -B $prepare --host $mb --body-slide $neverNude3ba --body-slide $base3ba --family 3ba --output $out3ba
 ```
 
+Если при установке вы выбрали **Regional training**, добавьте к каждой
+команде `--training regional`. Без параметра создаётся профиль для **Standard
+training**. Локальный профиль имеет приоритет над установщиком. При смене
+детализации создайте его заново и замените JSON. Если менялась только
+детализация, повторять сборку тела в BodySlide не требуется. Для проверки
+импортируйте тот же JSON на вкладке «Матрица» в MorphBench.
+
 Для уже подготовленного варианта этот шаг повторяют после смены исходного
 проекта. Генератор создаёт новый OSP, дополнительный OSD, группу и
 профиль EYS. Он не правит установленный мод и не вызывает BodySlide сам.
