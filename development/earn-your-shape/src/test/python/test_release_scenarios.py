@@ -11,6 +11,7 @@ try:
     import modes
     import movement
     import photographs
+    import smi
 finally:
     del sys.path[0]
 
@@ -20,6 +21,34 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_smi_requests_toggle_and_observes_the_providers_own_hunger(self):
+        doc = smi.scenario()
+        self.assertTrue(doc["requireSaveCustody"])
+        self.assertEqual(doc["cell"], "QASmoke")
+        steps = doc["steps"]
+        reference = modes.scenario(2, via_menu=True)["steps"]
+        self.assertEqual(steps[:len(reference)], reference)
+        named = {s["name"]: s for s in steps}
+        self.assertEqual(len(named), len(steps))
+        commands = [s["args"]["command"] for s in steps if s["tool"] == "console"]
+        self.assertEqual(commands, [
+            "set Survival_HelpShown_Hunger to 1",
+            "set Survival_HelpShown_Exhaustion to 1",
+            "set Survival_HelpShown_Cold to 1",
+            "set Survival_ModeToggle to 1",
+            "set Survival_ModeToggle to 0",
+        ])
+        self.assertIn({"path": "returned", "min": 0x100}, named["SMI plugin present"]["assert"])
+        self.assertEqual(sum(s["args"].get("function") == "EquipItem" for s in steps), 6)
+        self.assertFalse(any(s.get("poll") and s["args"].get("function") in
+                             {"EquipItem", "AdvanceTo", "AddItem", "SubmitActivity"} for s in steps))
+        self.assertEqual(returned(named["Survival enabled by SMI"]), 1.)
+        self.assertEqual(returned(named["Delegated after load"]), True)
+        self.assertEqual(returned(named["Survival disabled by SMI"]), 0.)
+        for i in range(2, 7):
+            self.assertEqual(named[f"Hunger after apple {i}"]["args"]["function"], "Hunger")
+            self.assertEqual(named[f"Reserve after apple {i}"]["args"]["function"], "Reserve")
+
     def test_bhunp_uses_real_npc_geometry_and_separate_meals(self):
         root = Path(__file__).resolve().parents[2] / "main/resources"
         profile = json.loads((root / "profiles/bhunp.json").read_bytes())
