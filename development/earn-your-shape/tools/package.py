@@ -63,6 +63,9 @@ def mcm_payload(directory: Path) -> dict[str, bytes]:
     esp = read_required(directory / "LivingPhysiqueMCM.esp")
     if len(esp) < 24 or esp[:4] != b"TES4" or struct.unpack_from("<I", esp, 8)[0] != 0:
         raise ValueError("Optional MCM requires its ordinary ESP, without ESM/ESL flags")
+    # MO2 checks the TES4 record version independently of the HEDR float.
+    if struct.unpack_from("<H", esp, 20)[0] != 44:
+        raise ValueError("Optional MCM requires a Skyrim SE Form 44 header")
     payload = {"LivingPhysiqueMCM.esp": esp}
     for name in ("LivingPhysique", "LivingPhysiqueMCM"):
         data = read_required(directory / "Scripts" / (name + ".pex"))
