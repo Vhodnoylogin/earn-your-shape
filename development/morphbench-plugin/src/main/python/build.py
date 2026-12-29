@@ -21,16 +21,15 @@ ROOT = Path(__file__).resolve().parents[3]
 REPOSITORY = ROOT.parents[1]
 PRODUCT = ROOT.parent / "earn-your-shape"
 LOCK = ROOT / "src/main/resources/native-source.json"
-MODEL_LIST = "src/main/cpp/model-sources.txt"
-MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
+MODEL_LIST = "src/main/model-sources.txt"
+MODEL = tuple("src/main/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
 SHARED_FILES = (
     "src/main/dependencies/projection-source.json",
     "src/main/python/projection.py",
     MODEL_LIST,
     *MODEL,
-    "src/main/cpp/editor/Workbench.cpp",
-    "src/main/cpp/include/living_physique/Activity.hpp",
-    "src/main/cpp/include/living_physique/Workbench.hpp",
+    "src/main/workbench/Workbench.cpp",
+    "src/main/workbench/Workbench.hpp",
     "src/main/resources/settings.json",
     "src/main/resources/profiles/himbo.json",
     "src/main/resources/profiles/cbbe.json",
@@ -229,7 +228,7 @@ def build(args: argparse.Namespace) -> dict:
     ))
     command = [*compiler, "-std=c++23", "-O2", "-fexceptions", "-ffp-contract=off", "-fno-fast-math",
                *path_maps,
-               "-I", str(source / "src/main/cpp/include"), "-I", str(json_include), "-I", str(projection_dir / "include"),
+               "-I", str(source / "src/main"), "-I", str(json_include), "-I", str(projection_dir / "include"),
                *(str(source / path) for path in SHARED_FILES if path.endswith(".cpp")),
                "-sSINGLE_FILE=1", "-sMODULARIZE=1", "-sEXPORT_NAME=LivingPhysiqueModule",
                "-sENVIRONMENT=web,node", "-sDYNAMIC_EXECUTION=0", "-sFILESYSTEM=0",

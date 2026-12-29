@@ -55,4 +55,4 @@ are omitted on export. Legacy schema-1 configurations remain editable; the compi
 
 The editor is now called **Earn Your Shape**. Its MorphBench ID remains
 `living-physique` so an update replaces the existing editor. Load
-`EarnYourShape-MorphBench-0.3.0.zip` through the plugin menu.
+`EarnYourShape-MorphBench-0.4.0.zip` through the plugin menu.

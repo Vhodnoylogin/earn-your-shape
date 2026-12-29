@@ -2,7 +2,8 @@
 
 Run the commands here from the editor directory at development/morphbench-plugin.
 The build uses the enclosing Earn Your Shape checkout. The native-source.json lock
-covers 25 native inputs, the projection and the external JSON headers. The revision
+covers the [shared module list](../../../../earn-your-shape/src/main/model-sources.txt),
+its files, the workbench, settings, profiles, the projection and the external JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
 

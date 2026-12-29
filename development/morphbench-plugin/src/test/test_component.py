@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import re
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -30,6 +31,21 @@ class IntegratedEditor(unittest.TestCase):
         self.assertEqual(set(lock["files"]), set(build.SHARED_FILES))
         for name, expected in lock["files"].items():
             self.assertEqual(build.sha(source / name), expected, name)
+
+    def test_portable_headers_are_in_the_shared_source_lock(self):
+        # A newly extracted header changes the WASM binary too. The editor
+        # must notice it even if no existing translation unit has changed.
+        source = build.native_root(None)
+        shared = set(build.SHARED_FILES)
+        self.assertEqual(len(build.SHARED_FILES), len(shared))
+        for name in sorted(shared):
+            if not name.endswith((".cpp", ".hpp")):
+                continue
+            text = (source / name).read_text(encoding="utf-8")
+            for header in re.findall(r'^\s*#include\s+"([^"]+)"', text, re.MULTILINE):
+                if header == "Projection.h":  # CLAW has its own external pin.
+                    continue
+                self.assertIn("src/main/" + header, shared, f"{name} uses {header}")
 
     def test_reject_foreign_source_in_either_setting(self):
         here = str(build.PRODUCT)
