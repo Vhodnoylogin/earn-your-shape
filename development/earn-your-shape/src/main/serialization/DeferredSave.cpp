@@ -15,15 +15,18 @@ SurvivalSample sampleFrom(const Json& j) {
     return {j[0].get<bool>(), j[1].get<bool>(), j[2].get<double>(), j[3].get<double>(), j[4].get<bool>()};
 }
 Json commandJson(const DeferredCommand& c) {
+    auto activity = Json::array({c.activity.weights, c.activity.scale, c.activity.energyPerUnit});
+    if (c.activity.muscles) activity.push_back(*c.activity.muscles);
     return Json::array({static_cast<unsigned>(c.kind), c.day, c.units,
         Json::array({c.rules.gain, c.rules.decay, c.rules.graceDays, c.rules.dailyLimit}),
         Json::array({static_cast<unsigned>(c.nutrition.mode), c.nutrition.basalPerDay, c.nutrition.reserveDays, c.nutrition.foodPortion, c.nutrition.maxMeal}),
-        Json::array({c.activity.weights, c.activity.scale, c.activity.energyPerUnit}), sampleJson(c.sample)});
+        std::move(activity), sampleJson(c.sample)});
 }
-Regions regionsFrom(const Json& j) {
-    if (!j.is_array() || j.size() != regionCount) throw std::invalid_argument("bad regions");
-    Regions result{};
-    for (std::size_t i = 0; i < regionCount; ++i) result[i] = j[i].get<double>();
+template <class T = Regions>
+T regionsFrom(const Json& j) {
+    T result{};
+    if (!j.is_array() || j.size() != result.size()) throw std::invalid_argument("bad regions");
+    for (std::size_t i = 0; i < result.size(); ++i) result[i] = j[i].get<double>();
     return result;
 }
 unsigned unsignedSmall(const Json& j, unsigned maximum) {
@@ -34,13 +37,21 @@ unsigned unsignedSmall(const Json& j, unsigned maximum) {
 }
 DeferredCommand commandFrom(const Json& j) {
     if (!j.is_array() || j.size() != 7 || !j[3].is_array() || j[3].size() != 4 ||
-        !j[4].is_array() || j[4].size() != 5 || !j[5].is_array() || j[5].size() != 3) throw std::invalid_argument("bad command");
+        !j[4].is_array() || j[4].size() != 5 || !j[5].is_array() || (j[5].size() != 3 && j[5].size() != 4)) throw std::invalid_argument("bad command");
     DeferredCommand c;
     c.kind = static_cast<CommandKind>(unsignedSmall(j[0], 4)); c.day = j[1].get<double>(); c.units = j[2].get<double>();
     c.rules = {regionsFrom(j[3][0]), regionsFrom(j[3][1]), j[3][2].get<double>(), j[3][3].get<double>()};
     c.nutrition = {static_cast<NutritionMode>(unsignedSmall(j[4][0], 3)), j[4][1].get<double>(), j[4][2].get<double>(), j[4][3].get<double>(), j[4][4].get<double>()};
     c.activity = {regionsFrom(j[5][0]), j[5][1].get<double>(), j[5][2].get<double>()}; c.sample = sampleFrom(j[6]);
+    if (j[5].size() == 4) c.activity.muscles = regionsFrom<MuscleWeights>(j[5][3]);
     return c;
+}
+bool regional(const DeferredCheckpoint& checkpoint) {
+    for (const auto& actor : checkpoint.actors) {
+        if (actor.state.muscles) return true;
+        for (const auto& command : actor.pending) if (command.activity.muscles) return true;
+    }
+    return false;
 }
 std::string stateHex(const State& state) {
     static constexpr char hex[] = "0123456789abcdef";
@@ -50,7 +61,7 @@ std::string stateHex(const State& state) {
 }
 State stateFrom(const Json& j) {
     const auto hex = j.get<std::string>();
-    if (hex.size() != 384) throw std::invalid_argument("bad state size");
+    if (hex.size() != 2 * baseStateBytes && hex.size() != 2 * regionalStateBytes) throw std::invalid_argument("bad state size");
     std::vector<std::uint8_t> bytes; bytes.reserve(hex.size() / 2);
     auto nibble = [](char c) -> unsigned { if (c >= '0' && c <= '9') return c - '0'; if (c >= 'a' && c <= 'f') return c - 'a' + 10; throw std::invalid_argument("bad state hex"); };
     for (std::size_t i = 0; i < hex.size(); i += 2) bytes.push_back(static_cast<std::uint8_t>((nibble(hex[i]) << 4) | nibble(hex[i + 1])));
@@ -67,13 +78,14 @@ std::vector<std::uint8_t> encodeDeferred(const DeferredCheckpoint& checkpoint) {
             actor.pendingPause ? commandJson(*actor.pendingPause) : Json{}}));
     }
     const auto payload = Json{{"actors", std::move(actors)}}.dump();
-    return record::wrap("LPDF", 2, payload, maxBytes);
+    return record::wrap("LPDF", regional(checkpoint) ? 3 : 2, payload, maxBytes);
 }
 bool decodeDeferred(std::span<const std::uint8_t> bytes, DeferredCheckpoint& checkpoint) noexcept {
     try {
-        if (!record::matches(bytes, "LPDF", maxBytes) ||
-            (read32(bytes, 4) != 1 && read32(bytes, 4) != 2)) return false;
-        const bool legacy = read32(bytes, 4) == 1;
+        if (!record::matches(bytes, "LPDF", maxBytes)) return false;
+        const auto version = read32(bytes, 4);
+        if (version < 1 || version > 3) return false;
+        const bool legacy = version == 1;
         const auto slots = maxOrdinaryActors + static_cast<std::size_t>(!legacy);
         const auto data = Json::parse(bytes.begin() + 12, bytes.end() - 4,
             [](int depth, Json::parse_event_t, Json&) {
@@ -95,7 +107,9 @@ bool decodeDeferred(std::span<const std::uint8_t> bytes, DeferredCheckpoint& che
             if (!legacy && !j[9].is_null()) { actor.pendingPause = commandFrom(j[9]); ++total; if (total > maxEvents + slots * 3) return false; }
             candidate.actors.push_back(std::move(actor));
         }
-        if (!checkpointValid(candidate, !legacy)) return false; checkpoint = std::move(candidate); return true;
+        if ((version == 3) != regional(candidate) || !checkpointValid(candidate, !legacy)) return false;
+        checkpoint = std::move(candidate);
+        return true;
     } catch (...) { return false; }
 }
 } // namespace lp

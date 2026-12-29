@@ -67,7 +67,8 @@ void readLayer(const Json& matrices, Profile& p, bool nutrition) {
                 auto& value = above ? target->nutritionAbove : target->nutritionBelow;
                 if (coefficients.contains("reserve")) value = number(coefficients.at("reserve"));
             } else {
-                (above ? target->above : target->below) = regions(coefficients);
+                auto& muscles = above ? target->muscleAbove : target->muscleBelow;
+                (above ? target->above : target->below) = regions(coefficients, {}, &muscles);
             }
         }
     }

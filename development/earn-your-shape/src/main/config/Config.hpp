@@ -28,6 +28,7 @@ struct Settings {
     double morphIntervalSeconds{5.0};
     double morphEpsilon{0.002};
     std::map<std::string, Activity, std::less<>> activities;
+    bool regional{}; // derived from resolved profile inputs and activities
 };
 struct Configuration {
     Settings settings;
@@ -37,5 +38,6 @@ struct Configuration {
 Configuration loadConfiguration(const std::filesystem::path& directory);
 // Pure browser/CLI boundary. Envelope: {settings:<settings.json>,profiles:[...]}.
 // Uses exactly the same validators as the filesystem adapter; at most 1 MiB.
-Configuration parseConfiguration(std::string_view json);
+// In the editor a third, explicitly previewed profile can also opt in.
+Configuration parseConfiguration(std::string_view json, std::string_view preview = {});
 } // namespace lp

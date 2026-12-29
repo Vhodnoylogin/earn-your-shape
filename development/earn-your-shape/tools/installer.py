@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 
 SETTINGS = "SKSE/Plugins/LivingPhysique/settings.json"
 MODES = ("off", "standalone", "survival")
+PROFILE_DIR = "SKSE/Plugins/LivingPhysique/profiles/"
+TRAINING = ("standard", "regional")
 MENU = {"LivingPhysiqueMCM.esp", "Scripts/LivingPhysiqueMCM.pex"}
 
 
@@ -35,14 +37,24 @@ def info(version: str) -> bytes:
     return ET.tostring(document, encoding="utf-8", xml_declaration=True)
 
 
-def assemble(files: dict[str, bytes], version: str, config: Path) -> dict[str, bytes]:
+def assemble(files: dict[str, bytes], version: str, config: Path, *,
+             variants: dict[str, bytes]) -> dict[str, bytes]:
     """Keep the API and the DLL common. Only the menu ESP and its script are optional."""
     required = MENU | {SETTINGS, "Scripts/LivingPhysique.pex", "SKSE/Plugins/LivingPhysique.dll"}
     if missing := required - files.keys():
         raise ValueError(f"Incomplete game build: {sorted(missing)}")
+    if not variants or not variants.keys() <= {"himbo", "cbbe", "3ba"}:
+        raise ValueError("Expected regional body profiles")
     members = {}
+    # Each plan installs one copy at its normal path. No overwrite priorities.
+    alternate = {f"{PROFILE_DIR}{family}.json": data for family, data in variants.items()}
+    for path, data in alternate.items():
+        if path not in files or not data:
+            raise ValueError(f"Incomplete regional profile pair for {path}")
+        members[f"30 Training/standard/{path}"] = files[path]
+        members[f"30 Training/regional/{path}"] = data
     for path, data in files.items():
-        if path != SETTINGS:
+        if path != SETTINGS and path not in alternate:
             directory = "20 SkyUI" if path in MENU else "00 Runtime"
             members[f"{directory}/{path}"] = data
     for mode in MODES:

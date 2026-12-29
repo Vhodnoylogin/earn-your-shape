@@ -15,6 +15,7 @@ from zipfile import BadZipFile
 sys.dont_write_bytecode = True
 from build import MODULE, ROOT, local_path, output_path
 import installer
+from regional.preview import variants
 from release_zip import write_verified
 
 
@@ -52,7 +53,7 @@ def source_hashes() -> dict[str, str]:
 
     for current, _, names in os.walk(MODULE, onerror=scan_error):
         files.extend(Path(current) / name for name in names)
-    suffixes = {".cmake", ".cpp", ".hpp", ".h", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
+    suffixes = {".ps1", ".cjs", ".html", ".cmake", ".cpp", ".hpp", ".h", ".py", ".json", ".xml", ".yaml", ".yml", ".psc", ".md", ".txt", ".sha256"}
     return {path.relative_to(ROOT).as_posix(): digest(path.read_bytes())
             for path in files if path.is_file() and not path.is_symlink()
             and "__pycache__" not in path.parts
@@ -82,7 +83,10 @@ def main() -> int:
     parser.add_argument("--dll", help="Explicit built LivingPhysique.dll path")
     parser.add_argument("--mcm-dir", help="Component built by build.py mcm, defaults to <build-dir>/mcm")
     parser.add_argument("--output", help="Output ZIP, defaults to target/package/EarnYourShape-<version>-SE.zip")
+    parser.add_argument("--regional-overlay", help="Use locally checked regional profiles for the optional installer choice")
     args = parser.parse_args()
+    if args.regional_overlay and not args.output:
+        raise ValueError("Choose an explicit package path for a local overlay")
     build_dir = output_path(args.build_dir)
     version = re.search(r"^project\(EarnYourShape VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$",
                         (ROOT / "CMakeLists.txt").read_text(encoding="utf-8"), re.MULTILINE)
@@ -123,6 +127,9 @@ def main() -> int:
         included_profiles += 1
     if not included_profiles:
         raise ValueError("At least one supported body profile is required")
+    regional = variants(resources / "profiles", local_path(args.regional_overlay) if args.regional_overlay else None)
+    groups = resources / "bodyslide/LivingPhysique-Vanilla.xml"
+    payload[f"CalienteTools/BodySlide/SliderGroups/{groups.name}"] = read_required(groups)
     notices = resources / "NOTICES"
     if notices.is_file():
         payload["NOTICES.txt"] = read_required(notices)
@@ -159,7 +166,7 @@ def main() -> int:
     if user_file.exists():
         payload["USER.md"] = read_required(user_file)
     payload.update(mcm_payload(local_path(args.mcm_dir) if args.mcm_dir else build_dir / "mcm"))
-    payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml")
+    payload = installer.assemble(payload, version.group(1), resources / "fomod/ModuleConfig.xml", variants=regional)
     manifest = {
         "product": "Earn Your Shape",
         "version": version.group(1),
@@ -169,6 +176,8 @@ def main() -> int:
         "runtimeStatus": "compile targets only; no game acceptance claimed",
         "papyrusApi": "included for every selection",
         "startingModes": installer.MODES,
+        "training": installer.TRAINING,
+        "regionalProfiles": {family: digest(raw) for family, raw in sorted(regional.items())},
         "mcm": "selectable independently of starting mode",
         "dllSha256": digest(dll_data),
         "payloadSha256": {name: digest(data) for name, data in sorted(payload.items())},

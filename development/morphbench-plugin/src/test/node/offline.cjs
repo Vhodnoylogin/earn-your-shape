@@ -85,6 +85,7 @@ async function main() {
     const runtime = { Simulation, config, sequence, kernel, native, base, wasm, both, invalid };
     await require("./studio.cjs")({ plugin, kernel, config, test, both, check, equal });
     await require("./workbench/model.cjs")(runtime);
+    await require("./workbench/regional.cjs")(runtime);
     await require("./workbench/nutrition.cjs")(runtime);
     await require("./workbench/replay.cjs")(runtime);
     await require("./workbench/classifiers.cjs")(runtime);

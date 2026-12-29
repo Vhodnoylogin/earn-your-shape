@@ -28,6 +28,16 @@ node src/test/browser/run.cjs --url http://127.0.0.1:55572 --output 'target/evid
 node src/test/browser/matrix-time-ui.cjs --url http://127.0.0.1:55572 --output 'target/evidence/ui'
 ```
 
+Use the regular catalog for `offline.cjs`. For a paired regional preview run
+`node src/test/node/regional-editor.cjs <built-editor-directory>` in addition.
+Use `--models <file.json> --screenshots off` on both browser runners with an
+installed reference catalog. Add `--regional required` to `run.cjs` for the
+[three calibrated families](../../../src/test/regional/README.md). This
+drives full UI workouts, then compares isolated limb channels on a disposable
+SDK preview. The test records counts and maximum displacement, without
+saving vertex arrays. Use the supplied preview to reproduce the measurements.
+A custom wardrobe may deliberately disable one of the test channels.
+
 The first suite compares the shared C++ on four supported profiles with absolute
 and relative tolerance 2e-12, checks codec roundtrips/corruption, input atomicity,
 classifiers and preview lifecycle in a detached SDK mock. It records the actual
@@ -61,6 +71,13 @@ verification and add `--snapshots required` when testing the RC3 or 0.11.0 snaps
 capability. RC2 exercises the per-shape fallback. Keep browser profiles,
 local paths and raw reports outside version control.
 
+Run `node src/test/node/regional-editor.cjs <editor-directory>` on the
+built editor. For a real host pass `--regional required --snapshots required`
+to `run.cjs` with your covered HIMBO, CBBE and 3BA models. The test
+compares matched exercise pairs on the limb channels. BHUNP keeps the standard
+mapping. For the independent native trajectories see
+[`check_training.py`](../../../earn-your-shape/src/test/regional/check_training.py).
+
 The runner drives actual iframe controls and public SDK calls: paired previews,
 30 daily swimming sessions, caps and positive condition, vertex deformation,
 unchanged baseline, exact LPST roundtrip, 60 days of inactivity below baseline,
@@ -81,7 +98,7 @@ fixed-NIF screenshots do not accept artistic quality, morph pacing, RaceMenu
 composition, runtime skinning, animation, physics or native game integration.
 
 `interaction-sequence.cjs --url <private-loopback-host> --output <evidence-dir>
---zip <exact-addon-archive>` drives the mixed interaction sequence in the installed
+--zip <exact-addon-archive> --model <catalog-relative-HIMBO-path>` drives the mixed interaction sequence in the installed
 add-on. It verifies both preview contributions, vertex changes, invalid-draft
 preservation, step order, deterministic repeat, report import, rule-edit replay
 and scoped cleanup. It retains the actual UI and numeric result. The offline

@@ -25,6 +25,7 @@ struct MorphRule {
     double nutritionAbove{};
     std::optional<Response> athleticResponse;
     std::optional<Response> nutritionResponse;
+    MuscleWeights muscleBelow{}, muscleAbove{};
     bool operator==(const MorphRule&) const = default;
 };
 struct CompiledProjection;

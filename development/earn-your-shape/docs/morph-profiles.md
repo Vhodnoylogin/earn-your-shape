@@ -91,7 +91,15 @@ uses `MuscleLegs`, `CalfSize`, `MuscleButt` and `Butt` for leg and glute growth.
 training and full reserve the count reached 16. The positive endpoints
 for Thighs, ChubbyLegs and ChubbyButt are now 0.14, 0.04 and 0.20.
 Scaling the positive coefficients as well as the limits preserves a smooth
-response through intermediate states. Negative endpoints are unchanged.
+response through intermediate states. That 0.3.x change affected only the positive endpoints.
+
+The 0.4.0 minimum for HIMBO, CBBE and 3BA uses recalibrated existing
+channels. The [local BodySlide workflow](bodyslide.ru.md) covers optional
+shape corrections, their limits and the weight endpoints. The installer
+contains no third-party NIF, TRI, OSP or OSD data. The independent
+[regional training](activity-matrix.md#individual-muscles) choice selects
+a different positive projection for the three families. The BHUNP mapping
+remains unchanged. Earlier measurements below apply to their stated inputs.
 
 BHUNP deliberately excludes the broad `Arms`, `Thighs`, `Legs` and `CalfSize`
 targets. In the inspected NeverNude output they move a wrist or ankle cut ring,

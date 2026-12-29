@@ -14,8 +14,9 @@ double number(const Json& value) {
     return result;
 }
 State readState(const Json& value) {
-    require(value.is_array() && (value.size() == 176 || value.size() == 192),
-        "State must contain 176 legacy or 192 current LPST bytes");
+    require(value.is_array() && (value.size() == legacyStateBytes ||
+        value.size() == baseStateBytes || value.size() == regionalStateBytes),
+        "Expected LPST v1, v2 or v3 state length");
     std::vector<std::uint8_t> bytes;
     bytes.reserve(value.size());
     for (const auto& byte : value) {
@@ -45,20 +46,24 @@ Json detector(const Json& request, std::string_view operation) {
     return {{"schema", 1}, {"ok", true}, {"activity", activity}};
 }
 
+using Loads = std::array<double, regionCount + muscleCount>;
 Json effects(const State& before, const State& advanced, const State& after,
-             const Rules& rules, const std::string& activity, double units, const Regions& requested) {
+             const Rules& rules, const std::string& activity, double units, const Loads& requested) {
     auto regions = Json::object();
-    for (std::size_t i = 0; i < regionCount; ++i) {
-        const auto& b = before.regions[i];
-        const auto& a = advanced.regions[i];
-        const auto& r = after.regions[i];
-        regions[regionNames[i]] = {{"before", b.condition}, {"after", r.condition},
+    const auto row = [&](std::string_view name, std::size_t i,
+                         const RegionState& b, const RegionState& a, const RegionState& r) {
+        regions[name] = {{"before", b.condition}, {"after", r.condition},
             {"decayDelta", a.condition - b.condition}, {"trainingDelta", r.condition - a.condition},
             {"requestedLoad", requested[i]},
             {"acceptedLoad", r.dailyLoad - a.dailyLoad},
             {"cappedLoad", std::max(0.0, requested[i] - (r.dailyLoad - a.dailyLoad))},
             {"remainingDailyLoad", std::max(0.0, rules.dailyLimit - r.dailyLoad)}};
-    }
+    };
+    for (std::size_t i = 0; i < regionCount; ++i)
+        row(regionNames[i], i, before.regions[i], advanced.regions[i], after.regions[i]);
+    if (after.muscles)
+        for (std::size_t i = 0; i < muscleCount; ++i)
+            row(muscleNames[i], regionCount + i, muscleState(before, i), muscleState(advanced, i), muscleState(after, i));
     return {{"fromDay", before.day}, {"toDay", after.day}, {"elapsedDays", after.day - before.day},
         {"activity", activity.empty() ? Json(nullptr) : Json(activity)},
         {"units", activity.empty() ? Json(nullptr) : Json(units)}, {"regions", std::move(regions)}};
@@ -81,7 +86,7 @@ Json evaluateStep(const Json& request, const std::string& operation,
     if (operation == "advance" || operation == "activity" || operation == "feed") {
         Action action;
         std::string name;
-        Regions requested{};
+        Loads requested{};
         double units{};
         if (operation == "activity") {
             name = request.at("activity").get<std::string>();
@@ -90,7 +95,13 @@ Json evaluateStep(const Json& request, const std::string& operation,
             units = number(request.at("units"));
             require(units > 0 && units <= 10000, "Activity units must be >0..10000");
             action = Exercise{activity->second, units};
-            requested = activityCoefficients(activity->second);
+            const auto base = activityCoefficients(activity->second);
+            std::copy(base.begin(), base.end(), requested.begin());
+            if (state.muscles) {
+                const auto& a = activity->second;
+                for (std::size_t i = 0; i < muscleCount; ++i)
+                    requested[regionCount + i] = a.muscles ? (*a.muscles)[i] * a.scale : base[parentIndex(i)];
+            }
             for (auto& load : requested) load *= units;
         } else if (operation == "feed") {
             action = Meal{number(request.at("portions"))};
@@ -105,10 +116,12 @@ Json evaluateStep(const Json& request, const std::string& operation,
             {"energyPortions", step.energyPortions}, {"deficitDays", step.deficitDays}};
     }
     Json regions = Json::object();
-    for (std::size_t i = 0; i < regionCount; ++i) {
-        const auto& r = state.regions[i];
-        regions[regionNames[i]] = {{"condition", r.condition}, {"lastActiveDay", r.lastActiveDay}, {"dailyLoad", r.dailyLoad}};
-    }
+    const auto row = [&](std::string_view name, const RegionState& r) {
+        regions[name] = {{"condition", r.condition}, {"lastActiveDay", r.lastActiveDay}, {"dailyLoad", r.dailyLoad}};
+    };
+    for (std::size_t i = 0; i < regionCount; ++i) row(regionNames[i], state.regions[i]);
+    if (state.muscles)
+        for (std::size_t i = 0; i < muscleCount; ++i) row(muscleNames[i], (*state.muscles)[i]);
     return {{"schema", 1}, {"ok", true}, {"state", encode(state)}, {"day", state.day},
         {"regions", std::move(regions)}, {"morphs", evaluate(state, *profile.projection,
             nutritionActive(source))}, {"profile", profile.id},
@@ -131,14 +144,15 @@ Json dispatch(const Json& request, std::size_t bytes) {
     // finite binary64 spelling fits 32 bytes, so small inputs need no dump.
     if (bytes > config::maxBytes / 32)
         require(envelope.dump().size() <= config::maxBytes, "Configuration exceeds 1 MiB");
-    const auto catalog = config::fromJson(envelope);
+    const auto id = request.at("profile").get_ref<const std::string&>();
+    const auto catalog = config::fromJson(envelope, id);
     require(catalog.settings.enabled, "Simulation configuration is disabled");
-    const auto id = request.at("profile").get<std::string>();
     const auto selected = catalog.profiles.find(id);
     require(selected != catalog.profiles.end(), "Selected workbench profile is missing");
     require(selected->second.supported, "Selected workbench profile has no verified morphs");
     if (operation == "describe") return describe(catalog, selected->second);
     auto state = operation == "initial" ? initialState(number(request.at("day"))) : readState(request.at("state"));
+    if (catalog.settings.regional) enableMuscles(state);
     if (operation != "sequence") return evaluateStep(request, operation, catalog, selected->second, state);
 
     // A short group amortizes matrix parsing without caching caller data.

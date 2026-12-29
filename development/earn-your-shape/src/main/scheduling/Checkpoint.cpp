@@ -10,6 +10,10 @@ bool commandValid(const DeferredCommand& c) {
     if (c.kind == CommandKind::food && (c.units <= 0 || c.units > c.nutrition.maxMeal)) return false;
     if (!std::isfinite(c.activity.scale) || c.activity.scale <= 0 || !std::isfinite(c.activity.energyPerUnit) || c.activity.energyPerUnit < 0) return false;
     for (const auto weight : c.activity.weights) if (!std::isfinite(weight) || weight < 0) return false;
+    if (c.activity.muscles) {
+        if (c.kind != CommandKind::activity) return false;
+        for (double w : *c.activity.muscles) if (!std::isfinite(w) || w < 0.0 || w > 1.0) return false;
+    }
     return c.kind != CommandKind::activity || (c.units <= 10000 &&
         std::isfinite(c.units * c.activity.scale) && std::isfinite(c.units * c.activity.energyPerUnit));
 }

@@ -96,7 +96,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
         seen = true;
         if (type == actorRecord) {
             if (version != 1 || !decodeDeferred(bytes, candidate)) impl_->corrupt = true;
-            else requiresInbox = bytes.size() > 8 && bytes[4] == 2;
+            else requiresInbox = bytes.size() > 8 && bytes[4] >= 2;
         } else {
             State state;
             if ((version != 1 && version != 2) || (version == 1 && length != 176) ||

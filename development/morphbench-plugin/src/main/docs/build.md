@@ -7,6 +7,13 @@ its files, the [workbench inputs](../../../../earn-your-shape/src/main/workbench
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
 
+One ZIP offers standard and regional mappings. The build derives the latter
+from the [game profile selection](../../../../earn-your-shape/tools/regional/preview.py).
+The lock covers the generator and profile inputs. The generated source.json
+records the SHA-256 of each alternative under regionalProfiles. Use
+[check_packages.py](../../../../earn-your-shape/src/test/regional/check_packages.py)
+to compare the editor with the installed variant in a game ZIP.
+
 Use Python 3.12+ and an external Emscripten SDK with C++23/libc++ support and the exact
 nlohmann/json headers used by the native build. Generated output stays in `target/`
 or in an explicit external build directory.

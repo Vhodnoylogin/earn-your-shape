@@ -215,10 +215,16 @@ missing historical fixtures separately.
 
 | ZIP folder | Installed files |
 | --- | --- |
-| `00 Runtime` | DLL, four supported profiles, Papyrus API, user guide and license notices |
+| `00 Runtime` | DLL, BHUNP profile, optional-use BodySlide group filter, Papyrus API, user guide and license notices |
 | `10 Modes` | Exactly one settings file selected from off, standalone and survival |
 | `20 SkyUI` | Optional menu ESP and its PEX |
-| `fomod` | Installer schema and metadata |
+| 30 Training | One set of HIMBO, CBBE and 3BA profiles, standard by default or regional |
+| fomod | Installer schema and metadata |
+
+Select one entry in each group. The three modes, two menu choices and two
+training choices give twelve installation plans. The optional regional profiles
+are generated from [reviewed choices](../tools/regional/preview.py). Use the
+[offline checks](../src/test/regional/README.md) for parity with the editor.
 
 The packager rejects incomplete builds, mismatched projection receipts and
 changed dependency notices. It reopens the ZIP and compares all payload hashes.

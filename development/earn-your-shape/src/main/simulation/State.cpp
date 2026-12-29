@@ -12,7 +12,7 @@ bool valid(const State& state) noexcept
         !valid(state.nutrition) || state.nutrition.day > state.day) {
         return false;
     }
-    return fitness::validRegions(state.regions, state.day);
+    return fitness::validRegions(state, state.day);
 }
 
 State initialState(double day)
@@ -37,7 +37,7 @@ State advance(const State& state, double day, const Rules& rules)
     State next = state;
     next.day = day;
     next.quotaDay = static_cast<std::int64_t>(std::floor(day));
-    fitness::advanceRegions(next.regions, state.day, day, next.quotaDay != state.quotaDay, rules);
+    fitness::advanceRegions(next, state.day, day, next.quotaDay != state.quotaDay, rules);
     return next;
 }
 
@@ -45,12 +45,14 @@ State train(const State& state, double day, double units,
             const Regions& weights, const Rules& rules)
 {
     State next = advance(state, day, rules);
-    fitness::applyLoad(next.regions, next.day, units, weights, rules, 1.0);
+    fitness::applyLoad(next, next.day, units, weights, rules, 1.0);
     return next;
 }
 
 State trainActivity(const State& state, double day, double units,
                     const Activity& activity, const Rules& rules) {
-    return train(state, day, units * activity.scale, activity.weights, rules);
+    State next = advance(state, day, rules);
+    fitness::applyLoad(next, day, units * activity.scale, activity.weights, rules, 1.0, activity.muscles);
+    return next;
 }
 } // namespace lp

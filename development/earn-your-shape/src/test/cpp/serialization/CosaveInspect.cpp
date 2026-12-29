@@ -14,6 +14,7 @@
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -113,7 +114,7 @@ Json inspect(Bytes data, bool playerReplay) {
         require(saved.version == 1 && lp::decodeDeferred(saved.bytes, checkpoint), "Invalid LPAS deferred checkpoint");
         auto header = saved.bytes.subspan(4);
         codec = u32(header);
-        require(codec != 2 || records->contains(inboxId), "LPDF v2 requires the paired inbox record");
+        require(codec < 2 || records->contains(inboxId), "LPDF v2+ requires the paired inbox record");
     } else {
         require((saved.version == 1 && saved.bytes.size() == 176) || (saved.version == 2 && saved.bytes.size() == 192),
             "Invalid legacy LPST version or size");
@@ -153,15 +154,24 @@ Json inspect(Bytes data, bool playerReplay) {
     if (const auto entry = records->find(lp::actorScopeRecordId); entry != records->end()) {
         require(lp::readActorScope(scope, entry->second.version, entry->second.bytes), "Invalid LPSC actor scope");
     }
+    const auto describe = [](const lp::RegionState& region) {
+        return Json{{"condition", region.condition}, {"lastActiveDay", region.lastActiveDay},
+            {"dailyLoad", region.dailyLoad}};
+    };
     auto rows = Json::array();
     for (const auto& actor : checkpoint.actors) {
         auto regions = Json::array();
-        for (const auto& region : actor.state.regions)
-            regions.push_back({{"condition", region.condition}, {"lastActiveDay", region.lastActiveDay}, {"dailyLoad", region.dailyLoad}});
+        for (const auto& region : actor.state.regions) regions.push_back(describe(region));
         Json row{{"id", actor.id}, {"baseId", actor.baseId}, {"day", actor.state.day}, {"regions", std::move(regions)},
             {"reserve", actor.state.nutrition.reserve}, {"nutritionDay", actor.state.nutrition.day},
             {"active", actor.active}, {"admissionActive", actor.admissionActive}, {"committedSequence", actor.committedSequence},
             {"pendingCommands", actor.pending.size() + static_cast<std::size_t>(actor.pendingPause.has_value())}};
+        if (actor.state.muscles) {
+            auto muscles = Json::object();
+            for (std::size_t i = 0; i < lp::muscleCount; ++i)
+                muscles[std::string(lp::muscleNames[i])] = describe((*actor.state.muscles)[i]);
+            row["muscles"] = std::move(muscles);
+        }
         if (playerReplay && actor.id == 0x14) {
             row["playerReplay"] = {{"state", lp::encode(actor.state)}, {"heldSurvival", survivalSample(actor.observation)},
                 {"pendingAdvances", replayPassivePrefix(actor, lp::NutritionMode::survival)},

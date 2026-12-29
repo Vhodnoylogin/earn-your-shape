@@ -181,7 +181,11 @@ async function run() {
       assert.equal(closed.geometry, null);
       assert.equal(closed.model, null);
       assert.equal(closed.previewApplied, null);
-      report.profiles.push({profile, model, passed: true,
+      let regional;
+      if (args.regional === "required" && profile !== "bhunp") {
+        regional = await require("./regional-geometry.cjs")({profile, model, sdk, frame, ui});
+      }
+      report.profiles.push({profile, model, passed: true, regional,
         trainingDay: trained.result.day, restDay: rested.result.day,
         trainedConditions: Object.fromEntries(Object.entries(trained.result.regions).map(([k,v]) => [k,v.condition])),
         restedConditions: Object.fromEntries(Object.entries(rested.result.regions).map(([k,v]) => [k,v.condition])),

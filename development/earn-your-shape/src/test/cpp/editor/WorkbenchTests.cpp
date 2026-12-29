@@ -117,7 +117,7 @@ int main() {
         legacyRequest["config"] = legacyCatalog;
         const auto legacyDescription = call(legacyRequest);
         check(legacyDescription.at("ok") && !legacyDescription.contains("profileDefinition") &&
-              legacyDescription.at("morphMatrix").at("rows").size() == disk.profiles.at("himbo").morphs.size(),
+              legacyDescription.at("morphMatrix").at("rows").size() == read(frozen / "profiles/himbo.json").at("morphs").size(),
               "Frozen schema1 describe retains its legacy export shape");
         descriptionRequest["profile"] = "cbbe";
         const auto cbbeDescription = call(descriptionRequest);
