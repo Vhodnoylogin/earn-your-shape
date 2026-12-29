@@ -83,7 +83,7 @@
 подготовьте отдельную новую папку вне установленных модов.
 
 ```powershell
-$prepare = 'development/living-physique/tools/bodyslide/prepare.py'
+$prepare = 'development/earn-your-shape/tools/bodyslide/prepare.py'
 & "$mb\launcher\python\python.exe" -B $prepare --host $mb --body-slide $himbo --family himbo --output $outHimbo
 & "$mb\launcher\python\python.exe" -B $prepare --host $mb --body-slide $cbbe --family cbbe --output $outCbbe
 & "$mb\launcher\python\python.exe" -B $prepare --host $mb --body-slide $neverNude3ba --body-slide $base3ba --family 3ba --output $out3ba

@@ -36,7 +36,7 @@ Python for both scripts. Set `$bs` to that disposable BodySlide directory,
 `$results` to the empty output, and `$mb` to the MorphBench installation.
 
 ```powershell
-$test = 'development/living-physique/src/test/bodyslide'
+$test = 'development/earn-your-shape/src/test/bodyslide'
 $python = Join-Path $mb 'launcher/python/python.exe'
 & $python -B "$test/probes.py" $bs
 if ($LASTEXITCODE) { throw 'Test project setup failed' }
