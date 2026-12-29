@@ -58,6 +58,21 @@ class InstallerTests(unittest.TestCase):
             expected["nutrition"]["mode"] = mode
             self.assertEqual(json.loads(package[f"{source}/{SETTINGS}"]), expected)
 
+    def test_nexus_copy_uses_real_skyui_labels_and_game_dependencies(self):
+        root = RESOURCES / "publication/nexus/draft"
+        script = (RESOURCES.parent / "papyrus/LivingPhysiqueMCM.psc").read_text(encoding="utf-8")
+        for lang in (root, root / "ru"):
+            description = (lang / "description.bbcode.txt").read_text(encoding="utf-8")
+            for key in ("_choices", "_scopeChoices"):
+                for i in range(3):
+                    line, = (s for s in script.splitlines() if f"{key}[{i}] =" in s)
+                    self.assertIn("[b]" + line.split('"')[1] + "[/b]", description)
+            for mod in (13434, 50371, 12604, 32444, 19080, 201, 46311, 198, 30174):
+                self.assertIn(f"/mods/{mod}]", description)
+            self.assertNotIn("Living Physique", description)
+            self.assertNotIn("-source.zip", description)
+            self.assertLessEqual(len((lang / "summary.txt").read_text(encoding="utf-8").strip()), 350)
+
     def test_require_complete_inputs(self):
         for item in self.files:
             with self.subTest(missing=item), self.assertRaises(ValueError):

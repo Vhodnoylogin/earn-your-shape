@@ -120,6 +120,10 @@ class ReleaseScenarios(unittest.TestCase):
         self.assertEqual([returned(q) for q in steps if q["name"] == "Open menu native scope"], [0, 1])
         self.assertEqual([returned(q) for q in steps if q["name"] == "Open menu native mode"], [0, 1])
         self.assertEqual(sum(q["name"] == "Three displayed scopes" for q in steps), 5)
+        for step in steps:
+            if step.get("poll") and step["tool"] == "papyrus":
+                self.assertEqual(step["args"]["script"], "LPReleaseRead")
+                self.assertIn(step["args"]["function"], {"Tracked", "Source", "Forearm", "ArmCondition"})
         self.assertEqual([q["args"]["self"]["form"] for q in steps if q["args"].get("function") == "MoveTo"],
                          ["0x0001348C"])
         self.assertEqual([q["args"]["args"][0] for q in steps if q["args"].get("function") == "SetPlayerTeammate"],
