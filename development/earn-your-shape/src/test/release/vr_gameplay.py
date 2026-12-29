@@ -12,18 +12,41 @@ PLUGIN = "LivingPhysique"
 TRAINED = {"min": .112, "max": .115}
 
 
-def scenario():
+def menu_checks(q, reload, checkpoint):
+    # Use the same journal entry point and the same readbacks as SE.
+    from skyui import page
+
+    if reload:
+        checkpoint(False)
+        checkpoint(True)
+        q.await_value("Restored world", "Tracked", True)
+    q.wait("SkyUI registration", 5.)
+    page(q, 0, (1, 2, 0), scopes=(1, 2, 0))
+    for row in q.steps:
+        if row["args"].get("function") == "Settle":
+            args = row["args"]["args"]
+            args[0] = max(args[0], 1.6)
+
+    def inspect(before, stage):
+        fields = ("_visible", "_alpha", "configPanel._state", "configPanel._visible",
+                  "configPanel.contentHolder.modListPanel.modListFader.list.selectedIndex",
+                  "configPanel.contentHolder.modListPanel.subListFader.list.entryList.length")
+        ops = [dict(op="get", path="_root.ConfigPanelFader." + field) for field in fields]
+        pos = next(i for i, row in enumerate(q.steps) if row["name"] == before)
+        q.steps.insert(pos, dict(name="Inspect VR panel " + stage, tool="gfx", timeout=15,
+                                 args=dict(menu="Journal Menu", op="batch", ops=ops), observe=True))
+
+    inspect("Choose registered mod", "before")
+    inspect("General available", "after")
+    q.await_value("Player remained active", "Tracked", True)
+
+
+def scenario(menu=None):
     q = Sequence("vr")
     q.step("Realm loaded", "inspect", {"kind": "scene"},
            {"playerLoaded": True, "cell.editorId": CELL})
     q.step("Virtual headset and hands", "input", {"device": "vrTrackedSet", "action": "observe"},
            {f"frame.{part}.valid": True for part in ("hmd", "left", "right")})
-
-    def player(name, getter, expected):
-        q.await_value(name, getter, expected)
-
-    def npc(name, getter, expected):
-        q.call(name, "LPReleaseRead", getter, [{"form": YSOLDA}], expected, poll=True)
 
     def checkpoint(load):
         action = "load_game" if load else "save_game"
@@ -39,10 +62,31 @@ def scenario():
     q.step("Initial menus", "menu", {"action": "list"}, {"messageBoxOpen": False}, poll=True)
     q.call("Player 3D at start", "ObjectReference", "Is3DLoaded", [], True, subject=PLAYER)
     q.call("Male player at start", "ActorBase", "GetSex", [], 0, subject="0x00000007")
-    player("Tracked before any save or load", "Tracked", True)
+    q.await_value("Tracked before any save or load", "Tracked", True)
     q.call("Native ready", PLUGIN, "IsReady", [], True)
     q.call("Default scope", PLUGIN, "GetActorScope", [], 0)
-    player("Default mode", "Source", "off")
+    q.await_value("Default mode", "Source", "off")
+    # Only poll world readiness during gameplay. An open journal pauses the world.
+    if not menu:
+        gameplay(q, checkpoint)
+    for step in q.steps:
+        if step.get("poll"):
+            step["guardWorld"] = True
+    if menu:
+        menu_checks(q, menu == "reload", checkpoint)
+        label = "Earn Your Shape SkyUI VR selectors"
+    else:
+        label = "Earn Your Shape VR training and saves"
+    return dict(schemaVersion=1, name=label, cell=CELL,
+                startMode="new-game", requireSaveCustody=True, steps=q.steps)
+
+
+def gameplay(q, checkpoint):
+    player = q.await_value
+
+    def npc(name, getter, expected):
+        q.call(name, "LPReleaseRead", getter, [{"form": YSOLDA}], expected, poll=True)
+
     player("No initial arm training", "ArmCondition", 0.)
     player("Empty own player key", "Forearm", 0.)
     q.call("Submit a swimming session", PLUGIN, "SubmitActivity", ["swim", 600.], True)
@@ -80,15 +124,12 @@ def scenario():
     npc("NPC contribution removed", "CbbeArm", 0.)
     npc("NPC progress retained", "ArmCondition", TRAINED)
     player("Player progress independent", "ArmCondition", TRAINED)
-    for step in q.steps:
-        if step.get("poll"):
-            step["guardWorld"] = True
-    return dict(schemaVersion=1, name="Earn Your Shape VR training and saves", cell=CELL,
-                startMode="new-game", requireSaveCustody=True, steps=q.steps)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    with parser.parse_args().output.open("x", encoding="utf-8") as stream:
-        json.dump(scenario(), stream, indent=2)
+    parser.add_argument("--menu", choices=("new", "reload"), help="Check both SkyUI selectors instead")
+    args = parser.parse_args()
+    with args.output.open("x", encoding="utf-8") as stream:
+        json.dump(scenario(args.menu), stream, indent=2)
