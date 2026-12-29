@@ -70,6 +70,12 @@ node render-cover.cjs $gallery $emptyMediaDirectory angle
 python -B ../gallery_archive.py $trainingExport $foodExport $newGalleryZip
 ```
 
+Append `--menu <directory>` to include the ten original SkyUI screenshots
+from SE 1.7.104. The packager checks each PNG against the
+[reviewed catalog](skyui/frames.json) and adds a bilingual viewer. Only
+listed screenshots are included. The comparison-only viewer also works
+without the optional directory.
+
 Stop on the first nonzero exit. The selector checks the managed receipt,
 original save inventory, body weight, skin tone, SHA-256, HUD and camera
 position, pitch, yaw and field of view before and after each marked exposure.
