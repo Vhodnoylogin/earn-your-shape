@@ -6,6 +6,13 @@ Your character builds muscle through movement and combat. Rest long enough
 and the gains fade. With nutrition enabled, meals and activity also change
 body fat.
 
+**[Download 0.3.1](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.1)** ·
+[Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/198750)
+
+Version 0.3.1 fixes the MO2 Form 43 warning for the optional SkyUI menu.
+Replace the previous installation and keep the same menu selection.
+The quest, scripts, profiles and save format are unchanged.
+
 The cover is an illustration. See the [in-game comparison](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape.png)
 from [Earn Your Shape 0.3.0](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.0).
 The mod was previously named Living Physique. Replace the old installation
@@ -47,7 +54,8 @@ Only the player is tracked by default.
 [Player guide](development/earn-your-shape/src/main/resources/USER.md) ·
 [Руководство на русском языке](development/earn-your-shape/docs/guide.ru.md) ·
 [SkyUI and NPC checks](development/earn-your-shape/src/test/release/actor-scope.md) ·
-[SE package checks](development/earn-your-shape/src/test/release/0.3.0-refresh.md) ·
+[0.3.1 checks](development/earn-your-shape/src/test/release/0.3.1.md) ·
+[0.3.0 SE package checks](development/earn-your-shape/src/test/release/0.3.0-refresh.md) ·
 [Skyrim VR checks](development/earn-your-shape/src/test/release/vr-gameplay.md) ·
 [Original SE tests and photos](development/earn-your-shape/src/test/release/0.3.0.md) ·
 [Previous releases](https://github.com/Vhodnoylogin/earn-your-shape/releases)
@@ -82,7 +90,7 @@ went through character creation and retained the tint after a reload.
 Production code and resources live in `development/earn-your-shape/src/main/`.
 Offline tests and inspection scenarios live in `development/earn-your-shape/src/test/`. Generated files are
 kept in ignored `target/` or an explicit external build directory. The development checkout excludes game assets and external SDKs.
-The [GitHub source kit](https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip) contains matching redistributable build inputs.
+The [GitHub source kit](https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.1/EarnYourShape-0.3.1-source.zip) contains matching redistributable build inputs.
 
 See the [architecture](development/earn-your-shape/docs/architecture.md), [build guide](development/earn-your-shape/docs/build.md)
 and [test instructions](development/earn-your-shape/src/test/README.md). The initial configuration is editable JSON.

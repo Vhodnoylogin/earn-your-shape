@@ -127,6 +127,10 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(files.keys(), expected_common | {SETTINGS} | (MENU if menus[0] else set()))
                 self.assertEqual(files[DLL], "00 Runtime/" + DLL)
                 self.assertEqual(files[API], "00 Runtime/" + API)
+                if menus[0]:
+                    esp = z.read(files["LivingPhysiqueMCM.esp"])
+                    self.assertEqual(esp[:4], b"TES4")
+                    self.assertEqual(int.from_bytes(esp[20:22], "little"), 44)
                 settings = json.loads(z.read(files[SETTINGS]))
                 original = json.loads((RESOURCES / "settings.json").read_bytes())
                 original["nutrition"]["mode"] = MODES[modes[0]]

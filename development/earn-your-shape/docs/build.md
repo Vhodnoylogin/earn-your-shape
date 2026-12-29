@@ -198,7 +198,7 @@ in `target/native`, run the following.
 ```powershell
 python -B development/earn-your-shape/tools/build.py mcm --build-dir target/native
 python -B development/earn-your-shape/tools/package.py --build-dir target/native
-$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.3.0-SE.zip').Path
+$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.3.1-SE.zip').Path
 python -B development/earn-your-shape/src/test/python/run_suite.py --native target/native --component target/native/mcm
 ```
 
@@ -216,7 +216,7 @@ missing historical fixtures separately.
 The packager rejects incomplete builds, mismatched projection receipts and
 changed dependency notices. It reopens the ZIP and compares all payload hashes.
 Its adjacent manifest records input and payload hashes. See the
-[SE checks](../src/test/release/0.3.0.md) for game results.
+[0.3.1 checks](../src/test/release/0.3.1.md) for game results.
 
 For the [editor](../../morphbench-plugin/src/main/docs/build.md), use Emscripten
 6.0.13, its runtime notices and the same dependency prefix. In the source
@@ -231,7 +231,7 @@ product files under `development`, records the Git revision and file digests
 in `SOURCE.json` and rejects nested archives and game binaries.
 
 ```powershell
-python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.3.0-source.zip
+python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.3.1-source.zip
 ```
 
 ## Comparing repeated Papyrus builds

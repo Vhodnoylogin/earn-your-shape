@@ -8,6 +8,12 @@ LivingPhysiqueMCM is an optional regular ESP and authored PEX component. It has
 one start-game-enabled quest, one vanilla player alias using SkyUI's existing
 SKI_PlayerLoadGameAlias and a General page with two separate selectors.
 
+Both TES4 and QUST use record version 44. MO2 checks the little-endian
+version at byte 20 of the TES4 header. The HEDR value (1.71) is a separate
+field. Version 0.3.0 had a TES4 version of 39 even though the quest was
+already at 44. The 0.3.1 generator sets FormVersion to 44 and packaging
+rejects a stale header. The quest retains its original FormID.
+
 **Mode** selects how nutrition works.
 
 1. Muscle only (`off`).
