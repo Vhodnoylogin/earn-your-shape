@@ -1,11 +1,11 @@
 """Observe marked photographs of an owned, queued Autotest run, without injecting into the game."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import subprocess
-import sys
 import time
 
 OWNER = "Earn Your Shape"
@@ -23,7 +23,7 @@ def sessions(runs):
         return set()
 
 
-def watch(process, trial, runs, before, scenario, configuration, camera):
+def watch(process, trial, runs, before, scenario, configuration, camera, full_client=False):
     prefix = f"Wait for LP-photo-{trial.name}-"
     markers = {i: step["name"] for i, step in enumerate(scenario["steps"]) if step["name"].startswith(prefix)}
     seen = set()
@@ -57,8 +57,10 @@ def watch(process, trial, runs, before, scenario, configuration, camera):
             raise RuntimeError("Unexpected game or output name")
         seen.add(index)
         path = trial / "shots" / (label + ".png")
-        result = subprocess.run([str(camera), str(game["pid"]), str(game["birth"]), game["path"], str(path)],
-                                capture_output=True, timeout=6)
+        command = [str(camera), str(game["pid"]), str(game["birth"]), game["path"], str(path)]
+        if full_client:
+            command.append("--full-client")
+        result = subprocess.run(command, capture_output=True, timeout=6)
         after = read(run / "state.json").get("activeScenarioStep") or {}
         if result.returncode or not path.is_file():
             raise RuntimeError((result.stdout + result.stderr).decode(errors="replace")[:250])
@@ -72,11 +74,15 @@ def watch(process, trial, runs, before, scenario, configuration, camera):
         raise RuntimeError("Incomplete capture sequence")
 
 
-def main(trial: Path, tool: Path, camera: Path):
+def main(trial: Path, tool: Path, camera: Path, full_client=False):
     config, scenario = read(trial / "config.json"), read(trial / "scenario.json")
     profile = (trial / "profile.txt").read_text().strip()
     mo2 = Path(config["mo2"]).resolve(strict=True)
     installed = mo2 / "mods/Skyrim Autotest SE/SKSE/SkyrimAutotest/Autotest.cmd"
+    prefix = f"Wait for LP-photo-{trial.name}-"
+    labels = [s["name"][len(prefix):] for s in scenario["steps"] if s["name"].startswith(prefix)]
+    if not labels or len(set(labels)) != len(labels) or not all(s.replace("-", "").isalnum() for s in labels):
+        raise ValueError("Expected unique photo markers for this trial")
     if (tool != installed or mo2.name.lower() != "mo2 se test" or not profile.startswith(OWNER + " ") or
             not trial.name.isalnum() or any((trial / "shots").iterdir()) or config["game_edition"] != "se" or
             any(row.get("tool") == "capture" for row in scenario["steps"])):
@@ -88,7 +94,7 @@ def main(trial: Path, tool: Path, camera: Path):
     with (trial / "managed.json").open("xb") as out, (trial / "managed.err").open("xb") as err:
         process = subprocess.Popen(command, stdout=out, stderr=err)
         try:
-            watch(process, trial, runs, before, scenario, config, camera)
+            watch(process, trial, runs, before, scenario, config, camera, full_client)
         finally:
             # Never cancel or retry an in-flight game to recover a failed PNG.
             status = process.wait()
@@ -99,4 +105,10 @@ def main(trial: Path, tool: Path, camera: Path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(*(Path(value).resolve(strict=True) for value in sys.argv[1:])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("trial", "tool", "camera"):
+        parser.add_argument(field, type=Path)
+    parser.add_argument("--full-client", action="store_true", help="Keep the full game UI for menu screenshots")
+    options = parser.parse_args()
+    raise SystemExit(main(options.trial.resolve(strict=True), options.tool.resolve(strict=True),
+                          options.camera.resolve(strict=True), options.full_client))
