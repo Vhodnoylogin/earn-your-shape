@@ -43,9 +43,9 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual([g.get("type") for g in groups], ["SelectExactlyOne"] * 2)
         modes, menus = [g.findall("plugins/plugin") for g in groups]
         self.assertEqual((len(modes), len(menus)), (3, 2))
-        for group in (modes, menus):
+        for group, default in ((modes, 0), (menus, 1)):
             self.assertEqual([item.find("typeDescriptor/type").get("name") for item in group],
-                             ["Recommended"] + ["Optional"] * (len(group) - 1))
+                             ["Recommended" if i == default else "Optional" for i in range(len(group))])
         self.assertEqual({name for name in package if name.startswith("00 Runtime/")},
                          {"00 Runtime/" + name for name in self.common})
         self.assertEqual({name for name in package if name.startswith("20 SkyUI/")},

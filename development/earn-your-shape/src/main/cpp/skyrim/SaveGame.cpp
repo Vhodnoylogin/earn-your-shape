@@ -5,6 +5,7 @@ namespace lp {
 namespace {
 constexpr std::uint32_t legacyRecord = 0x5453504C; // LPST
 constexpr std::uint32_t actorRecord = 0x5341504C; // LPAS
+static_assert(actorScopeRecordId != actorRecord);
 constexpr std::uint32_t inboxRecord = 0x4E49504C; // LPIN
 constexpr std::uint32_t clockRecord = 0x4B43504C; // LPCK
 constexpr std::uint32_t invalidRecord = 0x5252504C; // LPRR
@@ -36,9 +37,14 @@ void Runtime::save(SKSE::SerializationInterface* serial) {
         const auto offset = impl_->sessionClock.offset();
         if (offset > 0 && (!serial->OpenRecord(clockRecord, 1) || !serial->WriteRecordData(&offset, sizeof(offset))))
             failed = true;
-        if (const auto value = impl_->nutritionSelection.recordValue(); value &&
+        if (const auto value = impl_->menu.nutrition.recordValue(); value &&
             (!serial->OpenRecord(nutritionModeRecordId, nutritionModeRecordVersion) ||
              !serial->WriteRecordData(&*value, sizeof(*value)))) failed = true;
+        if (impl_->menu.scope) {
+            const auto scope = static_cast<std::uint8_t>(*impl_->menu.scope);
+            if (!serial->OpenRecord(actorScopeRecordId, actorScopeRecordVersion) ||
+                !serial->WriteRecordData(&scope, sizeof(scope))) failed = true;
+        }
         if (impl_->runtimeFault || failed) serial->OpenRecord(invalidRecord, 1);
     } catch (const std::exception& e) {
         serial->OpenRecord(invalidRecord, 1);
@@ -53,15 +59,20 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     std::size_t retained{};
     DeferredCheckpoint candidate;
     NutritionSelection nutritionSelection;
+    std::optional<ActorScope> actorScope;
     std::vector<Observation> receipts;
     while (serial->GetNextRecordInfo(type, version, length)) {
         if (type == invalidRecord) { impl_->corrupt = true; continue; }
         if (type != actorRecord && type != legacyRecord && type != inboxRecord && type != clockRecord &&
-            type != nutritionModeRecordId) continue;
+            type != nutritionModeRecordId && type != actorScopeRecordId) continue;
         if (length > maximumRecord || retained + length > maximumRecord + 1024*1024) { impl_->corrupt = true; continue; }
         std::vector<std::uint8_t> bytes(length);
         const bool read = serial->ReadRecordData(bytes.data(), length) == length;
         if (read) { impl_->loadedRecords.push_back({type, version, bytes}); retained += length; }
+        if (type == actorScopeRecordId) {
+            if (!read || !readActorScope(actorScope, version, bytes)) impl_->corrupt = true;
+            continue;
+        }
         if (type == nutritionModeRecordId) {
             if (!nutritionSelection.needsLegacyRestore() || !read || !nutritionSelection.restore(version, bytes))
                 impl_->corrupt = true;
@@ -92,7 +103,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
             else { ActorCheckpoint actor; actor.id = playerID; actor.state = state; candidate.actors.push_back(actor); }
         }
     }
-    if (((seenInbox || seenClock || !nutritionSelection.needsLegacyRestore()) && !seen) ||
+    if (((seenInbox || seenClock || actorScope || !nutritionSelection.needsLegacyRestore()) && !seen) ||
         (requiresInbox && !seenInbox)) impl_->corrupt = true;
     if (impl_->corrupt) { SKSE::log::error("Invalid/duplicate/incomplete/unsupported co-save; simulation disabled"); return; }
     DeferredCheckpoint remapped;
@@ -120,6 +131,9 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     });
     if (unknown) SKSE::log::warn("Restored {} raw receipts without observed form provenance; unknown participants cannot receive credit", unknown);
     if (!impl_->inbox.restore(remappedReceipts)) impl_->corrupt = true;
-    else impl_->nutritionSelection = nutritionSelection;
+    else {
+        impl_->menu.nutrition = nutritionSelection;
+        impl_->menu.scope = actorScope;
+    }
 }
 } // namespace lp

@@ -62,20 +62,31 @@ def main():
         "invalid-nutrition-selection": cosave(plugin(b"LPYH", actors, current_inbox, record(b"LPNM", 1, b"\x03"))),
         "invalid-nutrition-sentinel": cosave(plugin(b"LPYH", actors, current_inbox, record(b"LPNM", 1, b"\xfe"))),
     }
-    valid_cases = [(valid, 3, 0, None), (current, 4, 1, None)]
+    valid_cases = [(valid, 3, 0, None, None), (current, 4, 1, None, None)]
     for value, selection in ((0, {"authority": "explicit", "mode": 0}), (1, {"authority": "explicit", "mode": 1}),
                              (2, {"authority": "explicit", "mode": 2}), (0xff, {"authority": "file"})):
         marker = record(b"LPNM", 1, bytes([value]))
-        valid_cases.append((cosave(plugin(b"LPYH", actors, current_inbox, marker)), 4, 1, selection))
+        valid_cases.append((cosave(plugin(b"LPYH", actors, current_inbox, marker)), 4, 1, selection, None))
+        for scope in range(3):
+            entry = record(b"LPSC", 1, bytes([scope]))
+            valid_cases.append((cosave(plugin(b"LPYH", actors, current_inbox, entry, marker)), 4, 1, selection, scope))
+    for scope in range(3):
+        entry = record(b"LPSC", 1, bytes([scope]))
+        valid_cases.append((cosave(plugin(b"LPYH", actors, current_inbox, entry)), 4, 1, None, scope))
+    for label, version, payload in (("version", 2, b"\x00"), ("empty", 1, b""),
+                                    ("custom", 1, b"\x03"), ("invalid", 1, b"\xff"), ("size", 1, b"\x00\x00")):
+        cases["invalid-scope-" + label] = cosave(plugin(b"LPYH", actors, current_inbox, record(b"LPSC", version, payload)))
+    cases["repeated-scope"] = cosave(plugin(b"LPYH", actors, current_inbox, entry, entry))
+    cases["scope-without-state"] = cosave(plugin(b"LPYH", entry))
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "synthetic.skse"
-        for data, version, receipts, selection in valid_cases:
+        for data, version, receipts, selection, scope in valid_cases:
             path.write_bytes(data)
             result = subprocess.run([inspector, str(path)], capture_output=True, check=True, timeout=10)
             decoded = json.loads(result.stdout)
             if (decoded["actorFormat"] != "LPDF" or decoded["inboxVersion"] != version or
                     decoded["actors"] or decoded["pendingReceipts"] != receipts or
-                    decoded["nutritionSelection"] != selection):
+                    decoded["nutritionSelection"] != selection or decoded["actorScope"] != scope):
                 raise RuntimeError(f"Valid envelope did not decode: {decoded}")
         for label, data in cases.items():
             path.write_bytes(data)

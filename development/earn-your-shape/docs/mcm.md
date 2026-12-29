@@ -1,4 +1,4 @@
-# Optional three-choice SkyUI menu
+# Optional SkyUI menu
 
 SkyUI lists the mod as **Earn Your Shape**. The script sets ModName on
 initialization and again before SkyUI handles a reload. The quest, plugin
@@ -6,20 +6,36 @@ filename, form ID and script name are stable across the change of title.
 
 LivingPhysiqueMCM is an optional regular ESP and authored PEX component. It has
 one start-game-enabled quest, one vanilla player alias using SkyUI's existing
-SKI_PlayerLoadGameAlias, one page, and one three-choice menu:
+SKI_PlayerLoadGameAlias and a General page with two separate selectors.
+
+**Mode** selects how nutrition works.
 
 1. Muscle only (`off`).
 2. Muscle and body fat (`standalone`).
 3. Muscle and body fat (Survival) (`survival`).
 
-Other numeric/activity/actor settings remain unchanged. The native DLL and JSON
+**Applies to** selects whose own activity and meals affect their body.
+
+| Index | Label | Player | Current teammates | Other eligible NPCs |
+| --- | --- | --- | --- | --- |
+| 0 | Player only | Yes | No | No |
+| 1 | Player and followers | Yes | Yes | No |
+| 2 | Player and all NPCs | Yes | Yes | Yes |
+
+The game supplies teammate status through `IsPlayerTeammate()`. Each actor
+has separate condition, quotas and reserve. Discovery still uses loaded
+high-process actors, supported bodies and the existing scheduling limits.
+Losing eligibility pauses progress and clears the mod's RaceMenu contribution.
+Returning to the selected group resumes that actor's saved progress.
+
+The native DLL and JSON
 configuration work without SkyUI or this component. The menu component requires
 SkyUI's runtime scripts; leave its ESP disabled when SkyUI is absent. Its plugin
 has only Skyrim.esm as a master and no ESM/ESL flag. No VR ESL support dependency
 is introduced. Compilation and record checks do not qualify an SE/AE/VR menu.
 
 In 0.3.0 the FOMOD installs one starting mode with or without the menu.
-The default action on **Mode** reloads the settings file. See the
+In that version the default action reloaded the file. See the
 [SE checks](../src/test/release/0.3.0.md) and the [0.2.0 report](release-0.2.0.md).
 The following run describes the earlier November pair.
 
@@ -32,7 +48,18 @@ attempts remain failed. This is menu/persistence evidence, not active Survival
 hunger timing, physiological balance, or AE/VR acceptance. See
 [release readiness](release-readiness-20261111.md) for the private package pins.
 
-The native DLL stores an applied explicit choice in the per-save LPNM record.
+## Save and reset
+
+A menu selection is local to the current save. Default on either selector
+restores just that field from the last successfully loaded file. Explicit
+`ReloadConfiguration()` reads the file again and resets both selectors.
+The new LPSC record stores one byte (0, 1 or 2, version 1). Without LPSC
+the installed actor flags apply, including on older saves. A custom combination
+displays **Custom (settings.json)** and reads as 3. Opening the list leaves it
+intact. An invalid, repeated or unsupported LPSC follows the existing corrupt
+co-save handling. The LPAS numerical state and older LPNM format are unchanged.
+
+The native DLL stores an applied nutrition choice in the per-save LPNM record.
 It applies that mode before the first safe game task admits observations or
 advances restored actor state. A new game uses the current JSON configuration.
 Successful JSON reload clears the choice and stores file authority for future
@@ -59,8 +86,9 @@ replacement, time boundary and projection token path. An equal explicit choice
 records its authority without adding a time boundary. JSON reload
 uses that same existing replacement body. Earlier accepted actions retain their
 rules, and old result tokens cannot publish against the new configuration.
-GetNutritionMode is applied readback; a true setter result means queued, not a
-synchronous game-thread acknowledgement. No VM thread accesses actors or SKEE.
+Actor selection uses the same replacement path, including the batch admission
+boundary. A true setter result means queued. Read back the applied values
+through GetActorScope and GetNutritionMode. No VM thread accesses actors or SKEE.
 
 Fitness continues under the existing enabled/actor selection rules. Off hides
 nutrition contributions and preserves reserve. Standalone selects only LP's

@@ -49,6 +49,12 @@ has one game day of grace. Longer inactivity can lower it below the starting
 shape. Waiting, sleeping and fast travel advance game time without granting
 exercise. This system models condition, independent of character age.
 
+In **General → Applies to**, choose **Player only**, **Player and followers**
+or **Player and all NPCs**. The last option includes followers. Every actor
+trains independently. Excluding one pauses their progress and clears only
+this mod's RaceMenu contribution. A custom JSON combination appears as
+**Custom (settings.json)** until you select a preset.
+
 The `actors` switches `player`, `companions` and `otherNPCs` are independent.
 Initially only `player` is on. Companions are eligible living humanoids marked
 as player teammates by the game or a follower mod. Other eligible NPCs belong
@@ -68,10 +74,9 @@ Configuration → Earn Your Shape → General → Mode** after SkyUI registers i
 | Muscle and body fat | `standalone` | Food replenishes reserves. Time and exercise spend them. |
 | Muscle and body fat (Survival) | `survival` | Official Survival Mode controls the player's hunger. |
 
-A manual menu choice belongs to the save and overrides the JSON mode.
-Use SkyUI's default action on **Mode** to reload your installed settings.
-A successful `ReloadConfiguration()` returns control to the file. Changing
-unrelated JSON and loading the same save keeps an explicit menu choice.
+Both menu choices belong to the save. Use SkyUI's default action on one
+selector to restore that setting from the last loaded file. A successful
+`ReloadConfiguration()` reloads the file and resets both selectors.
 
 Standalone starts with three portions per day for maintenance, before
 exercise. Ordinary food adds one abstract portion per consumption event.

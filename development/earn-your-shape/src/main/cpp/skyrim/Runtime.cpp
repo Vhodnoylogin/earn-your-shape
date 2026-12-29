@@ -127,7 +127,7 @@ bool Runtime::configure() {
         std::scoped_lock lock(impl_->mutex);
         if (!impl_->replaceConfiguration(candidate)) return false;
         impl_->fileConfig = std::move(candidate);
-        impl_->nutritionSelection.useFile();
+        impl_->menu.useFile();
         return true;
     } catch (const std::exception& e) {
         SKSE::log::error("Configuration rejected; previous retained: {}", e.what()); return false;

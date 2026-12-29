@@ -1,6 +1,6 @@
 #pragma once
 #include "living_physique/Runtime.hpp"
-#include "living_physique/ModeSelection.hpp"
+#include "living_physique/MenuChoices.hpp"
 #include "living_physique/Activity.hpp"
 #include "living_physique/ActorEligibility.hpp"
 #include "living_physique/MorphQueue.hpp"
@@ -63,7 +63,7 @@ struct Runtime::Impl {
     mutable std::mutex mutex;
     std::shared_ptr<const Configuration> fileConfig;
     std::shared_ptr<const Configuration> config;
-    NutritionSelection nutritionSelection;
+    MenuChoices menu;
     Deferred calculation{DeferredOptions{.reservePlayer = true, .reserveMovement = true}};
     Skee skee;
     MorphQueue applications{maxOrdinaryActors + 1};

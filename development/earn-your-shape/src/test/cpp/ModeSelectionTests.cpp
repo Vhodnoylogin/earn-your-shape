@@ -1,4 +1,4 @@
-#include "living_physique/ModeSelection.hpp"
+#include "living_physique/MenuChoices.hpp"
 #include <array>
 #include <iostream>
 #include <limits>
@@ -26,6 +26,57 @@ int main() {
         rules.mode = *lp::selectedNutritionMode(0);
         check(lp::nutritionSource(rules, {true, true, .5, .08}) == lp::NutritionSource::off, "Fitness-only disables nutrition independently of provider");
 
+        for (std::int32_t index = 0; index < 3; ++index) {
+            const auto scope = lp::selectedActorScope(index);
+            check(scope.has_value(), "Actor preset is available");
+            const auto flags = lp::actorsFor(*scope);
+            check(lp::scopeIndex(flags) == index && lp::selected(flags, true, false) &&
+                  lp::selected(flags, false, true) == (index >= 1) &&
+                  lp::selected(flags, false, false) == (index == 2), "Cumulative scope uses the same actor selection as runtime");
+            const auto value = static_cast<std::uint8_t>(index);
+            std::optional<lp::ActorScope> restored;
+            check(lp::readActorScope(restored, 1, {&value, 1}) && restored == scope &&
+                  !lp::readActorScope(restored, 1, {&value, 1}) && restored == scope,
+                  "Round-trip one explicit actor scope and reject duplicates");
+        }
+        for (int mask = 0; mask < 8; ++mask) {
+            const lp::ActorSelection flags{bool(mask & 1), bool(mask & 2), bool(mask & 4)};
+            const int index = mask == 1 ? 0 : mask == 3 ? 1 : mask == 7 ? 2 : 3;
+            check(lp::scopeIndex(flags) == index, "Custom actor flags cannot be mislabelled as a preset");
+        }
+        for (const auto invalid : {-1, 3, 4, 255, 256, 65537})
+            check(!lp::selectedActorScope(invalid), "Invalid scope must not be truncated to a byte");
+        auto custom = std::make_shared<lp::Configuration>();
+        custom->settings.actors = {false, true, false};
+        custom->settings.nutrition.mode = lp::NutritionMode::automatic;
+        const std::shared_ptr<const lp::Configuration> file = custom;
+        lp::MenuChoices menu;
+        check(menu.resolve(file, file) == file, "Old saves leave custom JSON untouched");
+        for (int mode = 0; mode <= 2; ++mode) {
+            for (int scope = 0; scope <= 2; ++scope) {
+                menu.nutrition.choose(*lp::selectedNutritionMode(mode));
+                menu.scope = lp::selectedActorScope(scope);
+                const auto both = menu.resolve(file, file);
+                check(both->settings.nutrition.mode == *lp::selectedNutritionMode(mode) &&
+                      lp::scopeIndex(both->settings.actors) == scope && menu.resolve(both, file) == both,
+                      "Every pair of menu settings is stable on load and repeated requests");
+                auto resetMode = menu;
+                resetMode.nutrition.useFile();
+                const auto scopeOnly = resetMode.resolve(both, file);
+                check(scopeOnly->settings.nutrition.mode == lp::NutritionMode::automatic &&
+                      lp::scopeIndex(scopeOnly->settings.actors) == scope, "Reset mode keeps scope");
+                auto resetScope = menu;
+                resetScope.scope.reset();
+                const auto modeOnly = resetScope.resolve(both, file);
+                check(modeOnly->settings.nutrition.mode == *lp::selectedNutritionMode(mode) &&
+                      !modeOnly->settings.actors.player && modeOnly->settings.actors.companions &&
+                      !modeOnly->settings.actors.otherNPCs, "Reset scope restores exact custom flags and keeps mode");
+                check(menu.resolve(both, file) == both && file->settings.nutrition.mode == lp::NutritionMode::automatic,
+                      "A staged change does not mutate the live selection or file");
+                menu.useFile();
+                check(menu.resolve(both, file) == file, "Reload restores file authority for both settings");
+            }
+        }
         lp::NutritionSelection current;
         check(current.needsLegacyRestore() && !current.overrideMode() && !current.recordValue() &&
               current.overrideMode().value_or(lp::NutritionMode::automatic) == lp::NutritionMode::automatic,
