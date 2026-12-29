@@ -33,7 +33,8 @@ def scenario():
 
     def apply_scope(scope):
         setting("Set scope", "SetActorScope", True, scope)
-        q.call("Check applied scope", "LivingPhysique", "GetActorScope", [], scope, poll=True)
+        q.wait("scope application", 1.)
+        setting("Check applied scope", "GetActorScope", scope)
 
     setting("Reset mode only", "ResetNutritionMode", True)
     q.await_value("File nutrition", "Source", "off")
@@ -41,13 +42,15 @@ def scenario():
     setting("Set mode independently", "SetNutritionMode", True, 1)
     q.await_value("Standalone", "Source", "standalone")
     setting("Reset scope only", "ResetActorScope", True)
-    q.call("File scope", "LivingPhysique", "GetActorScope", [], 0, poll=True)
+    q.wait("scope reset", 1.)
+    setting("File scope", "GetActorScope", 0)
     setting("Mode survived scope reset", "GetNutritionMode", 1)
     setting("Reset mode", "ResetNutritionMode", True)
     q.await_value("Back to muscle only", "Source", "off")
     q.call("Bring volunteer to QASmoke", "ObjectReference", "MoveTo",
            [dict(form=PLAYER), 100., 0., 0., True], subject=NPC)
-    q.call("Volunteer visible", "ObjectReference", "Is3DLoaded", [], True, subject=NPC, poll=True)
+    q.wait("volunteer arrival", 2.)
+    q.call("Volunteer visible", "ObjectReference", "Is3DLoaded", [], True, subject=NPC)
     q.call("Keep stationary", "Actor", "SetRestrained", [True], subject=NPC)
     q.call("Not a teammate", "Actor", "IsPlayerTeammate", [], False, subject=NPC)
     setting("Player-only rejects NPC exercise", "SubmitActivityFor", False, dict(form=NPC), "swim", 600.)

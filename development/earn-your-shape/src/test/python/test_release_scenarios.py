@@ -100,6 +100,15 @@ class ReleaseScenarios(unittest.TestCase):
         self.assertGreater(bounds("Surplus only once fed")[0], 0.)
         self.assertEqual([returned(by_name[f"Stock after {i}"]) for i in range(1, 7)], [5, 4, 3, 2, 1, 0])
 
+    def test_meals_and_survival_from_the_same_mcm_installation(self):
+        for mode in (1, 2):
+            steps = modes.scenario(mode, via_menu=True)["steps"]
+            self.assertEqual(returned(steps[5]), 0)
+            self.assertEqual([returned(q) for q in steps if q["name"] == "After choice native mode"], [mode])
+            names = [q["name"] for q in steps]
+            self.assertLess(names.index("After choice rendered label"), names.index("Stock test food"))
+            self.assertFalse(any(q["args"].get("function") == "SetNutritionMode" for q in steps))
+
     def test_actor_scope_mcm_and_disposable_follower(self):
         scenario = actor_scope.scenario()
         self.assertTrue(scenario["requireSaveCustody"])

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from steps import PLAYER, Sequence
-from skyui import round_trip
+from skyui import page, round_trip
 
 
 def swim(q):
@@ -46,7 +46,7 @@ def standalone(q):
     q.call("Exercise beyond daily cap", "LivingPhysique", "SubmitActivity", ["swim", 8000.], True)
     q.await_value("Exercise cost exceeds the meal credit", "Reserve", {"min": -.021, "max": -.008})
     q.await_value("Bounded growth", "ArmCondition", {"min": .113, "max": .1132})
-    q.call("Mode retained without menu", "LivingPhysique", "GetNutritionMode", [], 1)
+    q.call("Mode retained after load", "LivingPhysique", "GetNutritionMode", [], 1)
     for day in range(2, 17, 2):
         q.day(day)
     q.await_value("Natural deficit reaches lower limit", "Reserve", {"max": -.999})
@@ -119,7 +119,7 @@ def activate(q, message):
     q.call("Official mode stays on", probe, "Delegated", [], True)
 
 
-def scenario(mode, prompt=None):
+def scenario(mode, prompt=None, *, via_menu=False):
     if mode not in (0, 1, 2) or (prompt is not None and mode != 2):
         raise ValueError("The Survival prompt only belongs to mode 2")
     q = Sequence("mode" + str(mode))
@@ -127,9 +127,12 @@ def scenario(mode, prompt=None):
     q.save_and_reload("begin")
     q.await_value("Tracked player", "Tracked", True)
     q.call("Ready", "LivingPhysique", "IsReady", [], True)
-    q.call("Installed FOMOD mode", "LivingPhysique", "GetNutritionMode", [], mode)
+    q.call("Installed FOMOD mode", "LivingPhysique", "GetNutritionMode", [], 0 if via_menu else mode)
     q.call("Installer menu selection", "Game", "GetModByName", ["LivingPhysiqueMCM.esp"],
-           255 if mode == 1 else {"max": 253})
+           255 if mode == 1 and not via_menu else {"max": 253})
+    if via_menu:
+        q.wait("SkyUI registration", 4.)
+        page(q, 0, (mode,))
     (muscle, standalone, survival)[mode](q)
     if prompt is not None:
         activate(q, prompt)
@@ -142,8 +145,10 @@ if __name__ == "__main__":
     parser.add_argument("mode", type=int, choices=(0, 1, 2))
     parser.add_argument("output", type=Path)
     parser.add_argument("--survival-prompt", type=Path)
+    parser.add_argument("--via-menu", action="store_true",
+                        help="Start from the default muscle-only profile and select this mode via the SkyUI menu.")
     args = parser.parse_args()
     prompt = json.loads(args.survival_prompt.read_bytes()) if args.survival_prompt else None
-    doc = scenario(args.mode, prompt)
+    doc = scenario(args.mode, prompt, via_menu=args.via_menu)
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump(doc, stream, indent=2, ensure_ascii=False)
