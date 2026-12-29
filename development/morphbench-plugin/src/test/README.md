@@ -32,7 +32,7 @@ Use the regular catalog for `offline.cjs`. For a paired regional preview run
 `node src/test/node/regional-editor.cjs <built-editor-directory>` in addition.
 Use `--models <file.json> --screenshots off` on both browser runners with an
 installed reference catalog. Add `--regional required` to `run.cjs` for the
-[three calibrated families](../../../src/test/regional/README.md). This
+[three calibrated families](../../../earn-your-shape/src/test/regional/README.md). This
 drives full UI workouts, then compares isolated limb channels on a disposable
 SDK preview. The test records counts and maximum displacement, without
 saving vertex arrays. Use the supplied preview to reproduce the measurements.
@@ -133,6 +133,27 @@ The matrix download contained exactly five native JSON files. The native CLI
 accepted it both by itself and over the stock catalogue. All 1503 paired
 native/WASM queries passed with zero observed numeric difference. These
 checks did not start Skyrim or change game profiles.
+
+## Check the minimum in the installed editor
+
+Use a private MorphBench 0.12.0 host with the built editor enabled, the
+Russian interface and the [BodySlide test output](../../../earn-your-shape/src/test/bodyslide/README.md)
+as its model root. Both `original-zero-<family>` and `variant-zero-<family>`
+must be available. For each training mode, use a directory containing the
+three [local generator](../../../earn-your-shape/tools/bodyslide/prepare.py)
+outputs in subdirectories named `himbo`, `cbbe` and `3ba`. Only the JSON
+profiles are imported. Point `$native` at the matching workbench CLI.
+
+```powershell
+node src/test/browser/minimum.cjs $url $native $standardRoot $regionalRoot
+```
+
+Use a loopback URL such as `http://127.0.0.1:55572`. The script drives
+24 simulations through the editor, covering two weights, both project
+types and both training modes on all three bodies. After 1,200 inactive
+days without food, it compares the editor with the native CLI and checks
+the unchanged left preview, the right preview's TRI names and values, and
+actual vertex motion. It requires no Skyrim installation or game session.
 
 ## Visual calibration
 
