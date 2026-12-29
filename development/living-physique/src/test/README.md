@@ -1,5 +1,8 @@
 # Verification inputs
 
+The [BodySlide comparison](bodyslide/README.md) verifies the optional EYS
+body projects with stock presets and individual detail sliders.
+
 ## Release checks on SE
 
 For a fresh native build run `python -B development/living-physique/src/test/python/run_suite.py
