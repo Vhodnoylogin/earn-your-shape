@@ -37,7 +37,7 @@ or copy it when creating a fresh checkout.
 $env:CLAW_COMMON = (Resolve-Path -LiteralPath 'external/claw/development/common part').Path
 python -B development/earn-your-shape/tools/build_dependencies.py --skee-header "<SKEE>/IPluginInterface.h"
 Copy-Item -LiteralPath target/deps/build.local.json -Destination build.local.json -ErrorAction Stop
-python -B development/earn-your-shape/tools/build.py all --source-sdk --offline --reproducible --jobs 4 --build-dir target/native
+python -B development/earn-your-shape/tools/build.py all --source-sdk --offline --reproducible --jobs 1 --build-dir target/native
 ```
 
 In a Git checkout use the neighboring `claw` repository at
