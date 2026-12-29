@@ -1,7 +1,7 @@
 # Morph profiles
 
 For the optional [local BodySlide projects](bodyslide.ru.md), the EYS
-profile overlay supplies the six extra channels and revised endpoints.
+profile overlay supplies ten extra channels and revised endpoints.
 The standard profiles below also work without that overlay.
 
 The current source uses the prospective [two-layer schema](matrix-layers.md)
@@ -57,7 +57,11 @@ approximations, not an anatomically isolated muscle. CBBE `Back` changes back
 thickness without using `BackArch` to force posture. 3BA/BHUNP wing targets expand
 back volume while keeping the existing muscle-detail limits. `LegsGlutes`,
 `MuscleButt` and conservative `Butt` contributions supply glute development and
-loss in proportion to the thighs; no breast, genital or posture slider is added.
+loss in proportion to the thighs. The 0.4 CBBE and 3BA profiles drive
+`BreastsSmall` and `BreastFlatness` only from negative reserve. The equivalent
+HIMBO changes to pec volume and shape use both fitness and nutrition.
+See the [shape and amplitude changes](bodyslide.ru.md) and the
+[low-condition tests](../src/test/bodyslide/README.md).
 
 The preceding calibration increased limb and chest mass contributions visibly,
 with independently enlarged reverse contributions for loss of form. It preserves

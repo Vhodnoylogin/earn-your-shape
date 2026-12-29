@@ -61,8 +61,10 @@ def forearm(points, male):
     # HIMBO leaves the bulge towards the wrist. The two female projects
     # instead hold on to the volume just below the elbow.
     if male:
-        belt = ramp(along, .45, 4.5) * (1 - ramp(along, 5.4, 11.7))
-        taper = .128 * belt
+        # The same TRI is used at both weights. The low-weight forearm
+        # is already narrow, so stop the taper well before the elbow.
+        belt = ramp(along, .45, 4.4) * (1 - ramp(along, 5.6, 11.45))
+        taper = .146 * belt
     else:
         belt = ramp(along, .8, 6.1) * (1 - ramp(along, 13, 16.8))
         taper = (.035 + .051 * band(along, 12.7, 5.5)) * belt
@@ -78,7 +80,7 @@ def contours(points, male):
     u = np.abs(x)
     # Thin the trapezius and ease the transition to the fixed head ring.
     neck = band(u, 5.7 if male else 4.5, 6.0) * band(y, -1.5, 8.0) * band(z, 110, 6.7)
-    strength = 1. if male else .58
+    strength = 1.12 if male else .67
     collar = np.zeros_like(points)
     collar[:, 0] = -.070 * x * neck * strength
     collar[:, 1] = -.044 * (y + 1.7) * neck * strength
@@ -93,7 +95,7 @@ def contours(points, male):
     groove = band(z, clavicle - 2., 2.6) * band(u, 5.7, 5.7)
     ridge = band(z, clavicle, 1.5) * band(u, 5.5, 5.)
     shelf = band(z, 97.1, 3.9) * band(u, 5.9, 5.4) if male else 0.
-    chest[:, 1] = ramp(y, -.4, 2.9) * (.17 * ridge - .28 * groove - .45 * shelf)
+    chest[:, 1] = ramp(y, -.4, 2.9) * (.17 * ridge - .33 * groove - .54 * shelf)
 
     # Model one costal margin and the hollow beneath it, not another row
     # of abdominal blocks. Midline, pelvis and spine keep their anchors.
@@ -107,7 +109,7 @@ def contours(points, male):
     # them out before the sternum and before the armpit.
     ribs = (band(z, arch + 2.9, 1.4) + .7 * band(z, arch + 5.3, 1.4))
     ribs *= band(u, 7.5, 4.8) * band(z, 92, 5.6)
-    abdomen[:, 1] = front * (.39 * sides * margin - .26 * sides * bottom - .51 * hollow + .14 * ribs)
+    abdomen[:, 1] = front * (.39 * sides * margin - .30 * sides * bottom - .58 * hollow + .14 * ribs)
     abdomen[:, 0] = np.sign(x) * ramp(y, -4.3, 2.) * (
         sides * (.23 * margin - .11 * bottom) + .16 * ribs)
     if not male:

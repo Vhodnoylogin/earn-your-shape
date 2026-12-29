@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 import subprocess
 
-from profiles import EXTRA
+if __package__:
+    from .profiles import EXTRA
+else:
+    from profiles import EXTRA
 
 
 HERE = Path(__file__).resolve().parent

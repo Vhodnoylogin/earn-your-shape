@@ -21,17 +21,17 @@ SELECTION = {
         {"ArmsBiceps", "ArmsBicepsBack", "ArmsFore", "TorsoBackSize",
          "LegsCalfSize", "LegsGlutes", "ArmsDeltsUpper"},
         set(),
-        "591a300628e415b238921d114c52d7522a8f5d44bca27094ee9c4f9fdfde5069",
+        "19ce8c492cf3d65fd7181018d66ecc6f23e95d7727f7f98a558f349efdeb565d",
     ),
     "cbbe": (
         {"Arms", "ForearmSize", "MuscleButt", "Back"},
         set(),
-        "d6c2d8921d97e9944e60994805fff7b8eec21b37517eeb97e87dae6c0fd33fdd",
+        "02559bd12ae3e435020b0bbf0b93654ad3deb8f2fc75aef0770df350afd9dd30",
     ),
     "3ba": (
         {"Arms", "MuscleArms", "ForearmSize", "BackWing_v2", "MuscleBack_v2", "CalfSize", "MuscleButt"},
         {"Arms", "MuscleArms"},
-        "058636a938783342ceb0c3bcad1dda8e6e4f38bf1e135f0efc78a8f64e865fd3",
+        "6ce43bc166c714c2dadd1fcd37863874d1f9fa81cde0f2579df0e04e8b4a4d9e",
     ),
 }
 

@@ -10,13 +10,35 @@ eight stock fields and added ten independent controls.
 
 | Project | Body vertices | Original → EYS TRIP controls | Stock preset | Moved at weight 0 / 100 | Max component error |
 |---|---:|---:|---|---:|---:|
-| HIMBO 5.8 HP | 11,712 | 124 → 134 | HIMBO Five | 5,512 / 3,692 | 0.000107 |
-| CBBE 2.0.3 | 13,554 | 121 → 131 | CBBE Strong | 1,791 / 1,410 | 0.000116 |
-| 3BA 2.48 | 16,277 | 132 → 142 | CBBE Strong | 1,800 / 1,422 | 0.000116 |
+| HIMBO 5.8 HP | 11,712 | 124 → 134 | HIMBO Five | 5,512 / 3,692 | 0.000114 |
+| CBBE 2.0.3 | 13,554 | 121 → 131 | CBBE Strong | 1,791 / 1,410 | 0.000112 |
+| 3BA 2.48 | 16,277 | 132 → 142 | CBBE Strong | 1,800 / 1,422 | 0.000114 |
 
 These are local BodySlide measurements. They cover body projects with
 integral underwear. The run did not modify external outfits or test new
 TRI files in RaceMenu or OBody.
+
+### Minimum muscle and energy reserve
+
+The second tuning pass uses the same reference meshes. The table gives
+mean left and right forearm circumferences in model units at 25%, 50%
+and 75% of the reference axis from wrist to elbow. Both sources are at
+−1. The three sections must increase towards the elbow on each arm.
+
+| EYS project | Actor weight 0 | Actor weight 100 |
+|---|---|---|
+| HIMBO | 13.728 / 14.873 / 17.033 | 16.598 / 17.041 / 17.170 |
+| CBBE | 13.165 / 14.155 / 14.806 | 13.556 / 14.164 / 14.806 |
+| 3BA | 13.165 / 14.159 / 14.809 | 13.556 / 14.168 / 14.809 |
+
+The [minimum check](minimum.py) evaluates the six-region profiles in
+the native CLI and the extracted editor. Prolonged inactivity without
+food must reach the same endpoint as setting the seven inputs to −1.
+It also isolates detraining and low reserves. All 128 signed corners
+and both isolated cases kept positive projected triangle area on the
+tested body and integral underwear shapes. This samples the static
+profiles at two weights. It cannot rule out clipping, different
+presets, texture detail or animation artefacts.
 
 ## Earlier six-control prototype
 
@@ -81,6 +103,9 @@ Use fresh destinations. The group for the original project is
 ```powershell
 & $python -B "$test/check.py" --host $mb --body-slide $bs --results $results
 if ($LASTEXITCODE) { throw 'BodySlide comparison failed' }
+# Set $native to the workbench CLI and $editor to the unpacked plugin directory.
+& $python -B "$test/minimum.py" --host $mb --results $results --native $native --editor $editor
+if ($LASTEXITCODE) { throw 'Minimum projection or geometry check failed' }
 ```
 
 The checker reads both BODYTRI references and compares actual vertices

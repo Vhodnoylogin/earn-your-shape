@@ -89,6 +89,32 @@ class ContourTests(unittest.TestCase):
                 self.assertEqual(row.get("above", {}).keys(), regional[name].get("above", {}).keys())
             self.assertEqual(regional["EYS_BicepsPeak"]["above"], {"biceps": DETAILS["EYS_BicepsPeak"][2]})
 
+    def test_stock_masks_change_local_gain_without_extending_support(self):
+        probes = np.array([(18., -3., 94.), (14.5, -2., 105.), (10., 4., 50.),
+                           (5.5, 6., 101.), (2., 6., 85.), (6.5, 5., 89.),
+                           (1., 6., 80.), (8.5, 1., 83.), (22., -4., 88.),
+                           (0., 0., 8.)])
+        for male in (True, False):
+            names = channels(male)
+            arm, shoulder, *_, forearm = names
+            delta = np.tile([.13, -.2, .04], (len(probes), 1))
+            points = np.vstack([probes, probes])
+            fields = {k: np.vstack([delta, np.zeros_like(delta)]) for k in names}
+            edited, _ = sculpt(points, fields, male)
+            self.assertEqual(edited.keys(), fields.keys())
+            for name, result in edited.items():
+                supported, still = np.split(result, 2)
+                self.assertFalse(still.any(), name)
+                ratios = supported / delta
+                np.testing.assert_allclose(ratios, np.tile(ratios[:, :1], (1, 3)))
+                self.assertTrue((ratios > 0).all(), name)
+                np.testing.assert_array_equal(ratios[-1], np.ones(3))
+            self.assertGreater(edited[arm][0, 0], delta[0, 0])
+            self.assertLess(edited[arm][1, 0], delta[1, 0])
+            self.assertLess(edited[shoulder][0, 0], delta[0, 0])
+            self.assertGreater(edited[shoulder][1, 0], delta[1, 0])
+            self.assertLess(edited[forearm][8, 0], delta[8, 0])
+
     def test_training_and_reserve_share_only_the_intended_channels(self):
         for family in ("himbo", "cbbe", "3ba"):
             base = json.loads((PROFILES / (family + ".json")).read_bytes())
