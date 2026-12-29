@@ -115,6 +115,8 @@ def main():
     parser.add_argument("trial", type=Path)
     parser.add_argument("--host", type=Path, required=True)
     parser.add_argument("--native", type=Path, help="Matching native workbench, required for workout")
+    parser.add_argument("--settle-mode", action="store_true",
+                        help="Allow the 0.3.1 NPC eligibility refresh before the first meal")
     args = parser.parse_args()
     sys.path.insert(0, str(args.host / "launcher/vendor"))
     trial = args.trial
@@ -126,7 +128,7 @@ def main():
         if not args.native:
             parser.error("workout needs --native")
         indices, values = predict(args.native, config, shape)
-    doc = scenario(indices, values, diet=diet)
+    doc = scenario(indices, values, diet=diet, settle_mode=args.settle_mode)
     if args.action == "prepare":
         require(not (trial / "managed.json").exists(), "Use a fresh trial")
         with (trial / "scenario.json").open("x", encoding="utf-8") as stream:

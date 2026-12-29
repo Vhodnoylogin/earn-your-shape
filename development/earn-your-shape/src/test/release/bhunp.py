@@ -49,7 +49,7 @@ class Trial(Sequence):
         self.wait("last clear", 1.5)
         self.call("Scope restored", LP, "GetActorScope", [], 0)
 
-    def diet(self, names):
+    def diet(self, names, settle_mode):
         def inventory(stage):
             self.call("Apple count " + stage, "ObjectReference", "GetItemCount", [apple], subject=NPC)
 
@@ -64,6 +64,8 @@ class Trial(Sequence):
         self.sample("neutral")
         self.call("Enable standalone", LP, "SetNutritionMode", [1], True)
         self.call("NPC has nutrition", "LPReleaseRead", "Source", [ACTOR], "standalone", poll=True)
+        if settle_mode:
+            self.wait("0.3.1 NPC eligibility after mode change", 2.5)
         self.call("Neutral reserve", "LPReleaseRead", "Reserve", [ACTOR], {"max": .001, "min": -.003})
         apple = {"form": APPLE}
         inventory("before")
@@ -93,7 +95,7 @@ class Trial(Sequence):
         self.await_value("Reset confirmed", "Source", "off")
 
 
-def scenario(indices, expected, *, diet):
+def scenario(indices, expected, *, diet, settle_mode=False):
     q = Trial(indices)
     q.step("Disposable world", "inspect", {"kind": "scene"}, {"playerLoaded": True, "cell.editorId": "QASmoke"})
     q.save_and_reload("begin")
@@ -113,7 +115,7 @@ def scenario(indices, expected, *, diet):
     q.wait("activation", 2.)
     q.call("Initial condition", "LPReleaseRead", "ArmCondition", [ACTOR], 0.)
     if diet:
-        q.diet(expected)
+        q.diet(expected, settle_mode)
     else:
         q.workout(expected)
     name = "Earn Your Shape SE BHUNP " + ("nutrition" if diet else "NPC")
