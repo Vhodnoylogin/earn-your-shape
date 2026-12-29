@@ -1,0 +1,52 @@
+На создание [b]Earn Your Shape[/b] меня вдохновили [url=https://www.nexusmods.com/skyrimspecialedition/mods/13434]Pumping Iron - Dynamic Muscle Growth[/url] и [url=https://www.nexusmods.com/skyrimspecialedition/mods/50371]Stay In Shape - A Pumping Iron Addon[/url]. Тренировки помогают персонажам набирать мышечную массу, а избыток еды увеличивает жировые запасы. Долгое бездействие ослабляет мышцы. При длительном голоде персонаж теряет и жир, и мышцы.
+
+Мод рассчитан на тела с морфами [b]HIMBO[/b] и [b]CBBE[/b], включая CBBE 3BA.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]Выбор режима[/b][/color][/size]
+
+Откройте в SkyUI раздел [b]Mod Configuration → Earn Your Shape → General[/b]. Список [b]Mode[/b] позволяет менять режим в любой момент. Игра запоминает настройки для каждого сохранения.
+
+[b]Muscle only[/b] — Только мышцы. При нагрузке мышцы растут, а без тренировок постепенно уменьшаются. Еда на фигуру не влияет.
+
+[b]Muscle and body fat[/b] — Мышцы и жир. Еда пополняет запас энергии, а время и физическая нагрузка расходуют его. При нехватке питания сложнее сохранить мышечную массу. Когда еды больше, чем нужно, накапливается жир и сглаживается рельеф мышц.
+
+[b]Muscle and body fat (Survival)[/b] — Мышцы и жир с режимом выживания Bethesda. За голод игрока отвечает сама игра. Когда персонаж сыт, лишняя еда идёт в запас. Если режим выживания выключен, учёт питания приостанавливается.
+
+В списке [b]Applies to[/b] выберите, кого затронут изменения. [b]Player only[/b] — только игрок. [b]Player and followers[/b] — игрок и его напарники. [b]Player and all NPCs[/b] — игрок, напарники и остальные подходящие НПЦ по мере их появления рядом с игроком. Каждый тренируется независимо.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]Что развивает мышцы[/b][/color][/size]
+
+[list]
+[*][b]Ходьба и передвижение крадучись[/b] развивают ноги и мышцы корпуса.[/*]
+[*][b]Бег и спринт[/b] нагружают ноги, корпус и спину.[/*]
+[*][b]Плавание[/b] тренирует все шесть групп мышц — руки, плечи, грудь, корпус, спину и ноги.[/*]
+[*][b]Попадания в ближнем бою[/b] укрепляют верхнюю часть тела и корпус. Силовые атаки дают больше нагрузки. Учитываются также удары без оружия и удары плашмя.[/*]
+[*][b]Попадания из лука и арбалета[/b] тренируют спину, плечи, руки и корпус.[/*]
+[*][b]Успешное блокирование удара[/b] нагружает руки, плечи, грудь и корпус.[/*]
+[/list]
+
+У каждой группы мышц свой дневной предел нагрузки. После игровых суток без тренировок эта группа начинает терять форму.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]Зависимости[/b][/color][/size]
+
+[list]
+[*][url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] и [url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url].[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] с включённым BodyMorph. Версии SKSE, Address Library и RaceMenu должны подходить к вашей версии игры.[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] для настройки в игре.[/*]
+[*]Тело с морфами — [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] для мужчин, [url=https://www.nexusmods.com/skyrimspecialedition/mods/198]CBBE[/url] или CBBE [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]3BA[/url] для женщин. В комплекте есть и профиль [url=https://www.nexusmods.com/skyrimspecialedition/mods/31126]BHUNP[/url].[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] с опцией [b]Build Morphs[/b] для тела и одежды, если они ещё не содержат нужных морфов.[/*]
+[*]Официальный режим выживания Bethesda требуется только для третьего режима.[/*]
+[/list]
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+[size=4][color=#D0B17A][b]Благодарности и исходный код[/b][/color][/size]
+Спасибо [url=https://www.nexusmods.com/skyrimspecialedition/users/38219]Gopher[/url] за Pumping Iron, а [url=https://www.nexusmods.com/skyrimspecialedition/users/5201727]JaySerpa[/url] и [url=https://www.nexusmods.com/skyrimspecialedition/users/2129870]Tsaxaman[/url] за Stay In Shape. Оба мода вдохновили меня на создание Earn Your Shape. Отдельное спасибо [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] за вопрос, с которого начался этот проект.
+
+[url=https://github.com/Vhodnoylogin/earn-your-shape]Исходный код и воспроизводимая сборка на GitHub[/url]
+[img]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img]

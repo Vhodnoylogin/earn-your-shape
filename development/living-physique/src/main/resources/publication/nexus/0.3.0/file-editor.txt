@@ -1,1 +1,0 @@
-Optional add-on for Morphbench 0.11. Preview workouts, adjust body profiles and export settings. Load this ZIP in Morphbench. It is a separate tool, independent of the Skyrim installation.

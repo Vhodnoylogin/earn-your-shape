@@ -1,0 +1,1 @@
+Optional add-on for MorphBench 0.11.0. Queue actions and rest, compare the starting and final body, then edit and export matrices. Load this ZIP in MorphBench. Skyrim does not need the editor.

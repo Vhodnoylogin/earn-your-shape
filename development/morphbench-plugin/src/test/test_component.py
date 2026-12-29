@@ -22,7 +22,7 @@ class IntegratedEditor(unittest.TestCase):
 
     def test_native_files_belong_to_this_tree(self):
         source = build.native_root(None)
-        self.assertEqual(source, EDITOR.parent / "living-physique")
+        self.assertEqual(source, EDITOR.parent / "earn-your-shape")
         self.assertEqual(build.native_root(str(EDITOR.parents[1])), source)
         self.assertEqual(build.native_root(str(source)), source)
         self.assertEqual(build.native_root(str(source.parent)), source)

@@ -1,12 +1,12 @@
 {
   "schema": 3,
-  "repository": "living-physique",
+  "repository": "earn-your-shape",
   "projection": {
     "include/Projection.h": "2282d90131e6ab335154987b0ca6c432506af0eda9002361e9412014562b4fab",
     "src/Projection.inl": "d8ebb46b868509bc3491754d6c2815a018a263666fd919786876d3e15cb8adb4",
     "src/CMakeLists.txt": "100277b5266768e8376029a3283c6c7d7b2397bb1101d962d4bd84151607335d"
   },
-  "revision": "8bc9a60f9d13efeabd62867b71b8ba53f9dbd0fb",
+  "revision": "e14472454a448d28042cdd48a2d2aaba407eaded",
   "files": {
     "src/main/dependencies/projection-source.json": "96451ba4a174899ba5c8d48cd0a26813b6606539ebbb32270cfc71be9443077a",
     "src/main/python/projection.py": "497aef7b8bd5c5794a6a0c93d1d41411092c6b3543a4746cdb68de130c613221",
@@ -23,7 +23,7 @@
     "src/main/cpp/include/living_physique/Core.hpp": "e95709bd5caa96ebd732118f8bb39bc88cac5d3ad5157a07595790407e6fcc80",
     "src/main/cpp/include/living_physique/Config.hpp": "eccc943e00302bbb6fd77b464c44d2dd0862cd9061635fd0b5f81df58a6e263a",
     "src/main/cpp/include/living_physique/Simulation.hpp": "fa9ffa7222f369f787db68d4963822ff62397ddcc44a574cbe544fbf8188acb5",
-    "src/main/cpp/editor/Workbench.cpp": "96d0a05bb7af043f44c4e90e610385cdb9ad4c758d7db7928d7c01d15ba05a2c",
+    "src/main/cpp/editor/Workbench.cpp": "e58d144ee8733899d7ec6e925080658e526a26717891da0393f832fb59e8d8ed",
     "src/main/cpp/include/living_physique/Activity.hpp": "e1cb58da2e99d3fdf49d42f8ed3e107cb2c2bbf60bf164e7a2788ec379d582f5",
     "src/main/cpp/include/living_physique/Workbench.hpp": "825d634d422c14f6514befb2207d0a8db1102f5b4b3b785b5d02663063297e1b",
     "src/main/resources/settings.json": "dd6d39736614827614d2c5c8090f9428872e75ec63d57e8fe89b9a1f5b11a28d",

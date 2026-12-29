@@ -1,0 +1,5 @@
+Select muscle growth, nutrition or Bethesda Survival in SkyUI. Choose the player alone, the player and followers, or the player and all eligible NPCs. Both selections are saved per character.
+
+A prolonged food deficit slows growth and costs muscle. Training stops building muscle at minimum reserves. With Bethesda Survival active, official hunger replaces the standalone maintenance cost.
+
+A single FOMOD includes the SkyUI menu as the recommended choice. The optional MorphBench add-on has separate tabs for a paired simulation and matrix export.

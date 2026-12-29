@@ -1,0 +1,1 @@
+The game mod for Skyrim Special Edition. In SkyUI, open Earn Your Shape → General to choose a nutrition mode and who trains. The default is muscle only for the player. One FOMOD includes the menu and a no-menu option.

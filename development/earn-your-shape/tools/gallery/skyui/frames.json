@@ -1,0 +1,142 @@
+[
+  {
+    "file": "01-general.png",
+    "sha256": "e7a7015c558fd597999af2109138382f1ac100714423b93d6abee5b2f69294c8",
+    "en": [
+      "Overview",
+      "Starting choices",
+      "This character starts with muscle training enabled for the player alone."
+    ],
+    "ru": [
+      "Главная страница",
+      "Начальные настройки",
+      "В этом профиле активны только тренировки мышц. Изменения получает только игрок."
+    ]
+  },
+  {
+    "file": "02-mode-1.png",
+    "sha256": "2a80d41689c311a12b82631dfde35f248379b112a7da39aa389b508668142a6f",
+    "en": [
+      "Muscle only",
+      "Muscle only",
+      "Exercise builds the muscles you use. Long breaks let them shrink. Meals have no effect here."
+    ],
+    "ru": [
+      "Только мышцы",
+      "Muscle only",
+      "Тренировки помогают наращивать мышцы, а длительное бездействие снижает результат. Питание отключено."
+    ]
+  },
+  {
+    "file": "03-mode-2.png",
+    "sha256": "27befced4efd6de9c1fbd4e6e6862c0437a9454574d0b3c0fbb3719b13b8a3a6",
+    "en": [
+      "Muscle and body fat",
+      "Muscle and body fat",
+      "Food adds to your reserves. Eating more than you spend adds body fat. A prolonged deficit makes it harder to maintain muscle."
+    ],
+    "ru": [
+      "Мышцы и жир",
+      "Muscle and body fat",
+      "К тренировкам добавляется питание. Избыток еды увеличивает запас жира, а длительный дефицит мешает поддерживать мышцы."
+    ]
+  },
+  {
+    "file": "04-mode-3.png",
+    "sha256": "e49bfe516e37bed000748eb7022cf6f5ff8a4358adb448d7c89c53b759e073e3",
+    "en": [
+      "Survival",
+      "Muscle and body fat (Survival)",
+      "Bethesda’s Survival Mode supplies the player’s hunger. Enable it in Skyrim’s own settings."
+    ],
+    "ru": [
+      "Режим выживания",
+      "Muscle and body fat (Survival)",
+      "Для учёта голода используется официальный Survival Mode от Bethesda. Его нужно включить в настройках игры."
+    ]
+  },
+  {
+    "file": "05-general-survival.png",
+    "sha256": "320dc946c1aaf7e2fd77b19da38ec672eaef54f40879127012ce663c576233a7",
+    "en": [
+      "Survival selected",
+      "Survival selected",
+      "General shows the new choice. Choosing it here does not enable Survival in Skyrim."
+    ],
+    "ru": [
+      "После выбора Survival",
+      "Выбран режим Survival",
+      "Меню показывает выбранный режим. Эта настройка сама по себе не включает выживание в Skyrim."
+    ]
+  },
+  {
+    "file": "06-scope-1.png",
+    "sha256": "85a3367b7ce5d4a6a197147023968af8d99fd32c1719eeda914daa827feaf75a",
+    "en": [
+      "Player only",
+      "Player only",
+      "Only the player receives the effects of training and nutrition."
+    ],
+    "ru": [
+      "Только игрок",
+      "Player only",
+      "Тренировки и питание влияют только на персонажа игрока."
+    ]
+  },
+  {
+    "file": "07-scope-2.png",
+    "sha256": "8d98ed73c328ac729c40d8cbded27d5b0f2d3c6f4a56b8a34f4923782f301b97",
+    "en": [
+      "Player and followers",
+      "Player and followers",
+      "Followers train independently. Their progress is kept when they leave."
+    ],
+    "ru": [
+      "Игрок и напарники",
+      "Player and followers",
+      "Напарники тренируются независимо от игрока. Когда напарник уходит, его прогресс сохраняется."
+    ]
+  },
+  {
+    "file": "08-scope-3.png",
+    "sha256": "0573c222beea38e6912ff51d024b8d6bd56372ffec4200ea92e753c7627df970",
+    "en": [
+      "Player and all NPCs",
+      "Player and all NPCs",
+      "Each eligible character has individual progress, including the player and followers."
+    ],
+    "ru": [
+      "Игрок и все NPC",
+      "Player and all NPCs",
+      "Помимо игрока и напарников, мод учитывает остальных подходящих NPC. Прогресс у каждого свой."
+    ]
+  },
+  {
+    "file": "09-general-all.png",
+    "sha256": "cb2d9f1d9e00231b39319868338dbde9eda570f2d10d9ca9144be384a0eec933",
+    "en": [
+      "All NPCs selected",
+      "Nutrition for everyone",
+      "General shows both choices together. This character now uses the mod’s own nutrition system."
+    ],
+    "ru": [
+      "Все NPC выбраны",
+      "Питание для игрока и NPC",
+      "После подтверждения на странице General указаны оба значения. Для учёта питания выбрана собственная механика мода."
+    ]
+  },
+  {
+    "file": "10-general-applied.png",
+    "sha256": "0fc943906626a2d8f89a43581f4e736ab570c7bd2abe3177347cc6a058509c45",
+    "en": [
+      "Before saving",
+      "Player and followers",
+      "These choices persisted after reloading. Both the menu and the plugin reported the same values."
+    ],
+    "ru": [
+      "Перед сохранением",
+      "Игрок и напарники",
+      "Эта комбинация сохранилась после повторной загрузки. Оба значения проверены в меню и в самом моде."
+    ]
+  }
+]

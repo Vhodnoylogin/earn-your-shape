@@ -75,7 +75,7 @@ async function run() {
     page.on("pageerror", error => report.pageErrors.push(error.stack || String(error)));
     page.on("requestfailed", request => report.failedRequests.push({url: request.url(), error: request.failure()?.errorText}));
     page.on("response", response => {if(response.status() >= 400)report.failedResponses.push({url: response.url(), status: response.status()});});
-    await page.goto(host + "/", {waitUntil: "networkidle"});
+    await page.goto(host + "/", {waitUntil: "domcontentloaded"});
     await page.locator("#addon-tab-living-physique").click();
     const iframe = page.locator("iframe.addon-frame");
     await iframe.waitFor({state: "visible"});
@@ -92,21 +92,12 @@ async function run() {
     const sdk = (method, params = {}) => frame.evaluate(async ({method, params}) => MorphbenchAddon.request(method, params), {method, params});
     report.hostInfo = await sdk("host.info");
     const mainBefore = {scene: await sdk("scene.get"), morphs: await sdk("morphs.get")};
-    async function idle(allowError = false) {
-      await frame.waitForFunction(() => {
-        const status = document.getElementById("status"), open = document.getElementById("open");
-        return status && open && !open.disabled && !status.textContent.startsWith("Выполняется");
-      }, null, {timeout: 30000});
-      const status = await frame.locator("#status").textContent();
-      if (!allowError) assert.equal(await frame.locator("#status").evaluate(item => item.classList.contains("error")), false, status);
-      return status;
-    }
-    async function click(id, allowError = false) {await frame.locator("#" + id).click(); return idle(allowError);}
-    async function select(id, value) {await frame.locator("#" + id).selectOption(value); await idle();}
+    const ui = require("./controls.cjs")(frame);
+    const {click, select, list, simulate, geometry} = ui;
     async function snapshot(filename) {
-      await click("export");
-      const data = JSON.parse(await frame.locator("#report").inputValue());
-      write(filename, data); return data;
+      const data = await ui.snapshot();
+      write(filename, data);
+      return data;
     }
     async function geometrySignature(preview) {
       return frame.evaluate(async preview => {
@@ -126,23 +117,20 @@ async function run() {
     }
     // Use catalog references to the installed BodySlide output. The test
     // never needs its own copies of a body mesh, TRI or skin texture.
-    const catalog = args.models ? JSON.parse(fs.readFileSync(args.models, "utf8")) : {
-      himbo:"HIMBO-5.8/malebody_1.nif", cbbe:"CBBE-2.0.3/femalebody_1.nif",
-      "3ba":"3BA-2.48/femalebody_1.nif", bhunp:"BHUNP-3.34-NeverNude/femalebody_1.nif"
-    };
+    const catalog = require("./paths.cjs").models(args);
+    const training = [["wait/days", 1], ["activity/swim", 600]];
+    await ui.mode("off");
     assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
     for (const [profile, model] of Object.entries(catalog)) {
-      await select("profile", profile); await select("model", model); await click("reset");
+      await select("profile", profile); await select("model", model); await list(training, 30);
       await click("open");
       const previews = (await sdk("previews.list")).previews;
       assert.equal(previews.length, 2);
       const left = previews[0].preview, right = previews[1].preview;
       const baselineBefore = await geometrySignature(left);
       assert.ok(baselineBefore.every(shape => shape.maxFromRest === 0));
-      await frame.locator("#activity").selectOption("swim");
-      await frame.locator("#units").fill("600"); await frame.locator("#trainingDays").fill("30");
-      await click("repeat");
-      await click("geometry");
+      await simulate();
+      await geometry();
       const trained = await snapshot(profile + "-trained.json");
       assert.equal(trained.model, model);
       assert.equal(trained.geometry.resource, model);
@@ -168,12 +156,15 @@ async function run() {
       const actualRight = (await sdk("previews.morphs.get", {preview: right})).values;
       for (const [name, value] of Object.entries(trained.result.morphs)) assert.equal(actualRight[name] || 0, value);
       if (args.screenshots !== "off") await page.screenshot({path: path.join(output, profile + "-trained.png"), fullPage: false});
-      await click("roundtrip");
+      await ui.importFile(trained);
       const roundtrip = await snapshot(profile + "-roundtrip.json");
       assert.deepEqual(roundtrip.state, trained.state);
-      await frame.locator("#restDays").fill("60"); await click("rest"); await click("geometry");
+      await list([...Array.from({length: 30}, () => training).flat(), ["wait/days", 60]]);
+      await simulate(); await geometry();
       const rested = await snapshot(profile + "-rested.json");
       assert.equal(rested.model, model);
+      assert.equal(trained.result.day, 30);
+      assert.equal(rested.result.day, 90);
       assert.equal(rested.geometry.resource, model);
       if (args.snapshots === "required") {
         assert.ok(rested.geometry.revision > trained.geometry.revision);
@@ -199,7 +190,7 @@ async function run() {
       process.stdout.write(profile + ": trained, geometry, unchanged baseline, exact state roundtrip, below-baseline rest, closed\n");
     }
     await select("profile", "himbo"); await select("model", catalog.himbo);
-    await click("open"); await click("geometry");
+    await click("open"); await geometry();
     const previousGeometry = await snapshot("geometry-before-model-change.json");
     assert.equal(previousGeometry.geometry.resource, catalog.himbo);
     await select("model", catalog.cbbe);
@@ -209,7 +200,7 @@ async function run() {
     await select("model", catalog.himbo); await click("open");
     const reopened = await snapshot("geometry-after-reopen.json");
     assert.equal(reopened.geometry, null); assert.equal(reopened.model, catalog.himbo);
-    await click("geometry");
+    await geometry();
     const fresh = await snapshot("geometry-fresh-after-reopen.json");
     assert.equal(fresh.geometry.resource, catalog.himbo);
     assert.notEqual(fresh.geometry.epoch, previousGeometry.geometry.epoch);

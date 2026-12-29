@@ -1,7 +1,0 @@
-One FOMOD game installer replaces the separate Core and With MCM downloads. Choose your starting mode and whether to install the SkyUI menu independently.
-
-A prolonged food deficit now slows muscle gain and contributes to muscle loss. Exercise stops building muscle at minimum reserves. Meals restore energy. Training builds the muscle back.
-
-Bethesda Survival supplies player hunger in the third mode. No second maintenance clock runs alongside it. Nutrition pauses if the selected provider is unavailable.
-
-The optional Morphbench editor supports synchronized geometry readings on hosts with previews.snapshot. Older SDK v1 hosts retain the previous read path. Both the game and editor use the shared CLAW 0.14.0 numerical projection.

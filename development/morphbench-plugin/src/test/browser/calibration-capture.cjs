@@ -80,7 +80,7 @@ async function run(){
  const context=await playwright.chromium.launchPersistentContext(path.join(output,"chromium-profile"),{executablePath:chrome,headless:true,viewport:{width:Number(args.width||3000),height:Number(args.height||1164)},args:["--enable-unsafe-swiftshader"]});
  try{
   report.browser=context.browser()?.version();const page=context.pages()[0]||await context.newPage();page.on("pageerror",e=>report.pageErrors.push(e.stack||String(e)));
-  await page.goto(host+"/",{waitUntil:"networkidle"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});
+  await page.goto(host+"/",{waitUntil:"domcontentloaded"});await page.locator("#addon-tab-living-physique").click();const iframe=page.locator("iframe.addon-frame");await iframe.waitFor({state:"visible"});
   const frame=await(await iframe.elementHandle()).contentFrame();await frame.waitForFunction(()=>document.getElementById("status")?.textContent.includes("WebAssembly готово"),null,{timeout:30000});
   const sdk=(method,params={})=>frame.evaluate(({method,params})=>MorphbenchAddon.request(method,params),{method,params});
   report.hostInfo=await sdk("host.info");report.frameUrl=frame.url();

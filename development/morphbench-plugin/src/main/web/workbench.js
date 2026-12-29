@@ -3,6 +3,8 @@
   "use strict";
   const geometryApi = global.LivingPhysiqueGeometry ||
     (typeof module === "object" && module.exports && require("./preview-geometry.js"));
+  const PairedCamera = global.LivingPhysiqueCamera ||
+    (typeof module === "object" && module.exports && require("./preview-camera.js"));
   const clone = value => JSON.parse(JSON.stringify(value));
   const morphIdentity = name => name.replace(/[A-Z]/g, value => value.toLowerCase());
   function morphNameIndex(names){
@@ -70,16 +72,39 @@
       if(this.result.nutrition)event.nutrition=clone(this.result.nutrition);
       this.trace.push(event);if(this.trace.length>2048)this.trace.shift();
     }
-    act(op,extra={}){
-      if(op!=="initial"&&this.scenario.steps.length>=2048)throw new Error("Сценарий достиг 2048 шагов. Начните заново или сохраните отчёт.");
-      const fromDay=this.result.day,candidate=this.call(op,extra);
-      this.result=candidate;if(op==="initial"){this.trace=[];this.scenario={origin:{op:"initial",...clone(extra)},steps:[]};}else this.scenario.steps.push({op,...clone(extra)});this.record(op,extra,fromDay);return candidate;
+    accept(op, extra, candidate) {
+      const fromDay = this.result.day;
+      this.result = candidate;
+      if (op === "initial") {
+        this.trace = [];
+        this.scenario = {origin: {op: "initial", ...clone(extra)}, steps: []};
+      } else this.scenario.steps.push({op, ...clone(extra)});
+      this.record(op, extra, fromDay);
+      return candidate;
+    }
+    act(op, extra = {}) {
+      if (op !== "initial" && this.scenario.steps.length >= 2048) throw new Error("Сценарий достиг 2048 шагов.");
+      return this.accept(op, extra, this.call(op, extra));
+    }
+    *groups(steps) {
+      if (this.scenario.steps.length + steps.length > 2048) throw new Error("Сценарий превышает 2048 шагов.");
+      for (let i = 0; i < steps.length; i += 16) {
+        const group = steps.slice(i, i + 16);
+        const {results} = this.call("sequence", {steps: group});
+        if (results?.length !== group.length) throw new Error("Ядро вернуло неполную последовательность.");
+        for (const [j, {op, ...args}] of group.entries()) this.accept(op, args, results[j]);
+        yield results;
+      }
+    }
+    replay(steps) {
+      // The iterator also lets interactive callers yield between groups.
+      for (const _ of this.groups(steps)) { /* consumed */ }
+      return this;
     }
     reconfigured(config){
       const next=new Simulation(this.kernel,config,this.profile),origin=clone(this.scenario.origin);
       next.result=next.call(origin.op,origin);next.trace=[];next.scenario={origin,steps:[]};next.record(origin.op==="decode"?"import":"initial");
-      for(const step of this.scenario.steps){const {op,...extra}=step;next.act(op,extra);}
-      return next;
+      return next.replay(this.scenario.steps);
     }
     setProfile(profile){const survival=this.scenario.steps.at(-1)?.survival||this.scenario.origin.survival;const candidate=this.call("evaluate",{profile,...(survival?{survival}:{} )});this.profile=profile;this.result=candidate;this.record("profile");}
     import(data){
@@ -99,9 +124,12 @@
       this.batch=capabilities.includes("previews.morphs.batch");
       this.canSnapshot=capabilities.includes("previews.snapshot");
       this.inputRevision=0;
-      this.sdk=sdk;this.handles=[];this.names=[];this.epoch=0;this.queue=Promise.resolve();this.applied=null;this.resource=null;}
+      this.paired=false;
+      this.sdk=sdk;this.handles=[];this.names=[];this.epoch=0;this.queue=Promise.resolve();this.applied=null;this.resource=null;
+      this.camera=new PairedCamera(this);}
     serialize(operation){const next=this.queue.then(operation);this.queue=next.catch(()=>{});return next;}
     async closeOwned(){
+      this.camera.reset();
       const failed=[];
       for(const preview of this.handles){try{await this.sdk.request("previews.close",{preview});}catch(error){failed.push(preview);}}
       this.handles=failed;this.names=[];this.applied=null;this.resource=null;
@@ -203,13 +231,57 @@
             }
           }
         }catch(error){this.applied=null;try{await this.closeOwned();}catch(cleanup){throw new Error(error.message+" "+cleanup.message);}throw error;}
+        this.camera.reset();
         this.applied=detached;
+        this.paired=this.batch;
         return true;
+      });
+    }
+    // The reference stays untouched during playback. Read the resting sliders
+    // once, then await each patch before drawing the next frame. Full geometry
+    // and the paired input revision are re-established only at the endpoint.
+    async beginMotion(){
+      const epoch=this.epoch, preview=this.handles[1], names=this.names[1];
+      const available=this.validateNames(Object.keys(this.applied||{}));
+      const atRest=await this.serialize(async()=>{
+        if(epoch!==this.epoch||!this.applied)throw new Error("Сначала примените исходную форму.");
+        const reply=await this.sdk.request("previews.morphs.get",{preview});
+        if(epoch!==this.epoch)throw new Error("Пара была закрыта.");
+        return {...previewValues(reply,preview,names)};
+      });
+      let previous=this.applied;
+      this.camera.reset();
+      return values=>this.serialize(async()=>{
+        if(epoch!==this.epoch||this.handles[1]!==preview||previous!==this.applied){
+          throw new Error("Пара изменилась во время симуляции.");
+        }
+        const patch=Object.create(null);
+        for(const name of new Set([...Object.keys(previous),...Object.keys(values)])){
+          const value=values[name]??0;
+          if(!Number.isFinite(value))throw new Error("Некорректный морф: "+name);
+          const actual=available.get(morphIdentity(name));
+          if(!actual)throw new Error("Морф отсутствует в TRI: "+name);
+          if(value!==(previous[name]??0))patch[actual]=value;
+        }
+        if(!Object.keys(patch).length)return;
+        try{
+          const reply=await this.sdk.request("previews.morphs.set",{preview,values:patch});
+          if(epoch!==this.epoch)throw new Error("Пара была закрыта.");
+          Object.assign(atRest,patch);
+          verifyPreviewWrite(preview,names,reply,atRest);
+          previous=this.applied={...values};
+          this.paired=false;
+        }catch(error){
+          // A mismatched acknowledgement leaves an unknown partial map.
+          // Do not use it as the basis for a subsequent simulation.
+          try{await this.closeOwned();}catch(cleanup){throw new Error(error.message+" "+cleanup.message);}
+          throw error;
+        }
       });
     }
     async snapshot(epoch,includeBase){
       if(!this.canSnapshot)return null;
-      const revision=this.batch&&this.applied?this.inputRevision:null;
+      const revision=this.batch&&this.applied&&this.paired?this.inputRevision:null;
       const result=await geometryApi.snapshot(this.sdk,this.handles,this.resource,revision,includeBase);
       if(epoch!==this.epoch)throw new Error("Модель закрыта во время измерения.");
       for(const [index,row] of result.previews.entries()){
@@ -225,25 +297,29 @@
         const referenceView=snapshot?.previews[0].view??(await this.sdk.request("previews.view.get",{preview:this.handles[0]})).state;
         const yaw=options.yaw??referenceView.yaw,pitch=options.pitch??referenceView.pitch,zoom=options.zoom??referenceView.zoom,pan=options.pan??referenceView.pan;
         if(referenceView.focus||referenceView.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
-        const frames=[];
+        const frames=[],surfaces=[];
         for(const [index,preview] of this.handles.entries()){
           const row=snapshot?.previews[index];
           const view=row?.view??(index?(await this.sdk.request("previews.view.get",{preview})).state:referenceView);
           if(view.focus||view.colliders)throw new Error("Для выравнивания отключите фокус и коллизии в предпросмотре.");
           const shapes=row?.shapes??await geometryApi.readShapes(this.sdk,preview);
+          surfaces.push(shapes);
           frames.push(global.LivingPhysiqueFraming.geometryFrame(shapes,yaw,pitch));
         }
+        this.camera.reset();
         for(let i=0;i<this.handles.length;i++){
           if(epoch!==this.epoch)throw new Error("Модель закрыта во время выравнивания.");
           await this.sdk.request("previews.view.set",{preview:this.handles[i],yaw,pitch,...global.LivingPhysiqueFraming.normalizedCamera(frames[i],frames[0],zoom,pan)});
         }
+        if(epoch!==this.epoch)throw new Error("Модель закрыта во время выравнивания.");
+        this.camera.bind(surfaces,frames,yaw,pitch);
         return {reference:frames[0],yaw,pitch,zoom,pan:pan.slice()};
       });
     }
     measure(){
       const epoch=this.epoch;
       return this.serialize(async()=>{
-        if(this.handles.length!==2||!this.applied)throw new Error("Сначала примените форму к модели.");
+        if(this.handles.length!==2||!this.applied||(this.batch&&!this.paired))throw new Error("Сначала примените форму к модели.");
         const snapshot=await this.snapshot(epoch,true),row=snapshot?.previews[1];
         const preview=this.handles[1],before=row?.morphs??await this.sdk.request("previews.morphs.get",{preview});
         const geometry=row?.shapes??await geometryApi.readShapes(this.sdk,preview);

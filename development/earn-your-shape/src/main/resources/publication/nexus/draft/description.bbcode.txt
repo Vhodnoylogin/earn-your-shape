@@ -1,0 +1,52 @@
+Inspired by [url=https://www.nexusmods.com/skyrimspecialedition/mods/13434]Pumping Iron - Dynamic Muscle Growth[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/mods/50371]Stay In Shape - A Pumping Iron Addon[/url], [b]Earn Your Shape[/b] lets characters build muscle through training and gain body fat when they eat more than they burn. Long breaks cost muscle. Prolonged hunger burns fat and eventually muscle too.
+
+Designed for [b]HIMBO[/b] and [b]CBBE[/b] bodies with morphs, including CBBE 3BA.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]Choose your mode[/b][/color][/size]
+
+Open [b]Mod Configuration → Earn Your Shape → General[/b] in SkyUI. You can switch [b]Mode[/b] at any time. Your choices are saved with your character.
+
+[b]Muscle only[/b] — Train to build muscle. Muscles you stop using gradually shrink. Food has no effect.
+
+[b]Muscle and body fat[/b] — Meals replenish your energy reserves. Time and exercise use them up. Eat enough to maintain muscle. A surplus adds body fat and softens muscle definition.
+
+[b]Muscle and body fat (Survival)[/b] — Bethesda’s Survival Mode tracks the player’s hunger. Once you’re well fed, extra food adds to your reserves. If Survival Mode is off, nutrition pauses.
+
+Under [b]Applies to[/b], choose [b]Player only[/b], [b]Player and followers[/b] or [b]Player and all NPCs[/b]. Each character trains independently. The last option includes followers and other eligible NPCs as you encounter them.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]What builds muscle?[/b][/color][/size]
+
+[list]
+[*][b]Walking and sneaking[/b] train your legs and core.[/*]
+[*][b]Running and sprinting[/b] work your legs, core and back.[/*]
+[*][b]Swimming[/b] trains all six regions — arms, shoulders, chest, core, back and legs.[/*]
+[*][b]Melee hits[/b] build your upper body and core. Power attacks count more. Unarmed hits and bashes count too.[/*]
+[*][b]Bow and crossbow hits[/b] work your back, shoulders, arms and core.[/*]
+[*][b]Blocking a hit[/b] trains your arms, shoulders, chest and core.[/*]
+[/list]
+
+Each region has its own daily training limit. After one in-game day without training, that region starts to lose muscle.
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+
+[size=4][color=#D0B17A][b]Requirements[/b][/color][/size]
+
+[list]
+[*][url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] and the [url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url].[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] with BodyMorph enabled. Match SKSE, Address Library and RaceMenu to your game version.[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] for the in-game settings.[/*]
+[*]A matching body and morphs — [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] for men, [url=https://www.nexusmods.com/skyrimspecialedition/mods/198]CBBE[/url] or CBBE [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]3BA[/url] for women. A [url=https://www.nexusmods.com/skyrimspecialedition/mods/31126]BHUNP[/url] profile is also included.[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] with [b]Build Morphs[/b] for your body and outfits, unless they already have matching morphs.[/*]
+[*]Bethesda’s Survival Mode only for the third mode.[/*]
+[/list]
+
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+[size=4][color=#D0B17A][b]Credits & source[/b][/color][/size]
+Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/users/38219]Gopher[/url] for Pumping Iron and to [url=https://www.nexusmods.com/skyrimspecialedition/users/5201727]JaySerpa[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/users/2129870]Tsaxaman[/url] for Stay In Shape. Both mods inspired Earn Your Shape. Thanks also to [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] for the question that started this project.
+
+[url=https://github.com/Vhodnoylogin/earn-your-shape]Source and reproducible build on GitHub[/url]
+[img]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img]

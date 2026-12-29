@@ -21,9 +21,11 @@
       for(const index of [0,Math.floor(points.length/6)*3,points.length-3])landmarks.push(points.slice(index,index+3));
     }
     const centre=lo.map((value,i)=>(value+hi[i])/2);let halfSpan=0;
-    for(const shape of visible)for(let i=0;i<shape.vertices.length;i+=3){
-      const offset=shape.vertices.slice(i,i+3).map((v,j)=>v-centre[j]);
-      halfSpan=Math.max(halfSpan,Math.abs(dot(offset,axes.right)),Math.abs(dot(offset,axes.up)));
+    const {right,up}=axes;
+    for(const {vertices:v} of visible)for(let i=0;i<v.length;i+=3){
+      const x=v[i]-centre[0],y=v[i+1]-centre[1],z=v[i+2]-centre[2];
+      halfSpan=Math.max(halfSpan,Math.abs(x*right[0]+y*right[1]+z*right[2]),
+        Math.abs(x*up[0]+y*up[1]+z*up[2]));
     }
     if(!Number.isFinite(halfSpan)||halfSpan<=0)throw new Error("Нет видимой поверхности для сравнения.");
     return {centre,halfSpan,axes,landmarks};
