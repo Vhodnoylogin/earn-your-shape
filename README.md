@@ -47,7 +47,9 @@ Only the player is tracked by default.
 [Player guide](development/earn-your-shape/src/main/resources/USER.md) ·
 [Руководство на русском языке](development/earn-your-shape/docs/guide.ru.md) ·
 [SkyUI and NPC checks](development/earn-your-shape/src/test/release/actor-scope.md) ·
-[SE 1.7.104 verification](development/earn-your-shape/src/test/release/0.3.0.md) ·
+[SE package checks](development/earn-your-shape/src/test/release/0.3.0-refresh.md) ·
+[Skyrim VR checks](development/earn-your-shape/src/test/release/vr-gameplay.md) ·
+[Original SE tests and photos](development/earn-your-shape/src/test/release/0.3.0.md) ·
 [Previous releases](https://github.com/Vhodnoylogin/earn-your-shape/releases)
 
 ## Runtime and development
