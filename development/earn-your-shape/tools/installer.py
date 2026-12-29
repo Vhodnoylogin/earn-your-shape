@@ -26,7 +26,9 @@ def info(version: str) -> bytes:
         ("Version", version),
         ("Website", "https://www.nexusmods.com/skyrimspecialedition/mods/198750"),
         ("Id", "198750"),
-        ("Description", "Exercise, muscle loss and optional nutrition for Skyrim Special Edition."),
+        ("Description", "Training and optional nutrition for Skyrim SE, AE and VR. "
+         "Requires the matching SKSE, Address Library, RaceMenu BodyMorph and a body with morphs. "
+         "SkyUI enables the in-game menu. See 00 Runtime/USER.md for download links."),
     ):
         ET.SubElement(document, key).text = value
     ET.indent(document)

@@ -16,7 +16,7 @@ Earn Your Shape is free of charge and open source. The original code and
 documentation are available under the [MIT License](LICENSE). Third-party
 components retain their own licenses.
 
-## Skyrim Special Edition
+## Skyrim Special Edition, Anniversary Edition and VR
 
 Running trains your legs, melee works your upper body and swimming uses all
 six regions. Each region develops separately. Long breaks cost muscle.
@@ -38,10 +38,11 @@ Both choices are saved with the character. The menu is recommended.
 The no-menu option works without an ESP or SkyUI.
 If updating a save that already uses the menu, keep it installed.
 
-Use SKSE, Address Library, RaceMenu with BodyMorph and a matching BodySlide
-body and outfits built with **Build Morphs**. Install each dependency for
-your game version. The supported profiles are HIMBO, CBBE, CBBE 3BA and
-BHUNP. Only the player is tracked by default.
+The same FOMOD contains one multi-target DLL. Follow the
+[requirements for your edition](development/earn-your-shape/src/main/resources/USER.md#requirements)
+to choose SKSE, Address Library, RaceMenu and a body with working morphs.
+The supported profiles are HIMBO, CBBE, CBBE 3BA and BHUNP.
+Only the player is tracked by default.
 
 [Player guide](development/earn-your-shape/src/main/resources/USER.md) ·
 [Руководство на русском языке](development/earn-your-shape/docs/guide.ru.md) ·

@@ -4,5 +4,5 @@
   "version": "0.3.0",
   "apiVersion": 1,
   "entry": "index.html",
-  "description": "Сравните исходное тело и результат тренировок, отдыха и питания."
+  "description": "Requires MorphBench 0.11.0 (SDK v1). Preview training and nutrition on your local NIF and matching TRI. Skyrim and the game plugin are optional."
 }
