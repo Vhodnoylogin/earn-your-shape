@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>Earn Your Shape</moduleName>
+  <requiredInstallFiles>
+    <folder source="00 Runtime" destination="" />
+  </requiredInstallFiles>
+  <installSteps order="Explicit">
+    <installStep name="Choose your play style">
+      <optionalFileGroups order="Explicit">
+        <group name="Starting mode" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Muscle only">
+              <description>Movement and combat build the muscles you use. Inactive regions gradually lose condition. Food and hunger have no effect.</description>
+              <files>
+                <folder source="10 Modes\off" destination="" />
+              </files>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Muscle and body fat">
+              <description>Keep training and eat to maintain muscle. Meals add reserves. Time and exercise spend them. A sustained deficit costs muscle and excess food adds body fat. Earn Your Shape handles nutrition.</description>
+              <files>
+                <folder source="10 Modes\standalone" destination="" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Muscle and body fat (Survival)">
+              <description>Use the same body changes with hunger managed by Bethesda's Survival Mode. Enable the official Survival Mode in Skyrim. If it is inactive or unavailable, nutrition pauses. Hunger applies only to the player.</description>
+              <files>
+                <folder source="10 Modes\survival" destination="" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="In-game settings" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="No menu">
+              <description>Use your installer choice and settings.json. No ESP or SkyUI required. When updating a save that already uses the menu, keep it installed.</description>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="SkyUI configuration menu">
+              <description>Change the mode in game for each save. Requires SkyUI. Enable LivingPhysiqueMCM.esp after SkyUI. Keep this option if your save already uses the menu.</description>
+              <files>
+                <folder source="20 SkyUI" destination="" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+</config>

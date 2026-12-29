@@ -1,0 +1,25 @@
+Earn Your Shape
+
+The authored morph profiles contain identifiers and original calibrated
+coefficients. No body meshes, TRI files, textures, RaceMenu binaries or other
+third-party mod assets are included. The names of third-party mods identify
+external compatibility targets, not endorsement.
+
+CommonLibSSE-NG: built from the corresponding source kit, GPL version 3 with the upstream
+Modding Exception and GPL-3.0 Linking Exception (with Corresponding Source).
+https://github.com/CharmedBaryon/CommonLibSSE-NG
+This build uses source revision 0c95630c29ff98f64caeea83c29ca373cf93e58b
+(parent a898f469851c464d05137bb74b069dd234897643), included in the corresponding source kit. Exact licence and exception texts accompany this build.
+
+fmt, spdlog, DirectXTK, OpenVR and nlohmann/json are external build dependencies.
+Their notices accompany this package. The public SKEE
+API header is used externally. RaceMenu remains a separate installation.
+
+Earn Your Shape original code and documentation: MIT (NOTICES/EarnYourShape-MIT.txt).
+The compiled plugin includes CommonLibSSE-NG under its accompanying GPL v3
+terms and exceptions. Rebuild instructions and corresponding source are on GitHub.
+https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip
+
+CLAW Projection v1: MIT, copyright (c) 2026 CLAW contributors.
+https://github.com/Vhodnoylogin/claw
+The numerical evaluator is compiled into the plugin. No CLAW installation is needed.

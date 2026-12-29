@@ -1,7 +1,7 @@
 # Rebuild the workbench
 
 Run the commands here from the editor directory at development/morphbench-plugin.
-The build uses the enclosing Living Physique checkout. The native-source.json lock
+The build uses the enclosing Earn Your Shape checkout. The native-source.json lock
 covers 25 native inputs, the projection and the external JSON headers. The revision
 in this lock identifies the reviewed native baseline. Unrelated commits leave the
 input lock unchanged. The external build report identifies the packaging revision.
@@ -44,7 +44,7 @@ python build.py
 ```
 
 Native and WebAssembly builds use the same CLAW projection v1 snapshot.
-The [native build guide](../../../../docs/build.md) describes its origin
+The [native build guide](../../../../earn-your-shape/docs/build.md) describes its origin
 and required files. Use `python build.py --offline --projection-dir <directory>`
 or set `projectionDir` as shown above. Supply the directory containing
 `include/Projection.h`, `src/Projection.inl` and `src/CMakeLists.txt`.
@@ -59,7 +59,7 @@ files in the native repository advance. The builder verifies every shared input
 and JSON header before compilation, rejects changes to either or to authored UI
 assets during compilation, and records the compiler command/version, JSON headers,
 runtime asset hashes and final archive identity in `target/build-report.json`.
-The compiler maps the Living Physique source, JSON include and Projection roots
+The compiler maps the Earn Your Shape source, JSON include and Projection roots
 to stable diagnostic names. With the same toolchain and inputs, moving these
 trees to a different directory preserves the generated WebAssembly and ZIP.
 
@@ -77,6 +77,6 @@ the native worker, actor registry or deferred application queue into WebAssembly
 
 The package contains runtime HTML/CSS/JS/JSON only. It excludes source bundles,
 compilers, game assets and test inputs. `notices.json` retains exact dependency
-licence texts, including the MIT notices for Living Physique and CLAW. A successful build is not
+licence texts, including the MIT notices for Earn Your Shape and CLAW. A successful build is not
 native/WASM arithmetic equivalence or a browser/game qualification result; run the
 separate offline verification and actual Morphbench preview checks.

@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const {version} = require('../../main/web/addon.json');
-const archive = 'target/LivingPhysique-Morphbench-' + version + '.zip';
+const archive = 'target/EarnYourShape-MorphBench-' + version + '.zip';
 
 function checkEvidence(output) {
   const root = path.resolve(process.env.LP_EVIDENCE_ROOT || path.join(__dirname, '../../../target/evidence'));

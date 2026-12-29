@@ -14,9 +14,16 @@ SPEC.loader.exec_module(build)
 
 
 class IntegratedEditor(unittest.TestCase):
+    def test_rename_preserves_installed_addon_identity(self):
+        metadata = json.loads((EDITOR / "src/main/web/addon.json").read_bytes())
+        self.assertEqual(metadata["name"], "Earn Your Shape")
+        self.assertEqual(metadata["id"], "living-physique")
+        self.assertEqual(metadata["apiVersion"], 1)
+
     def test_native_files_belong_to_this_tree(self):
         source = build.native_root(None)
-        self.assertEqual(source / "morphbench-plugin", EDITOR)
+        self.assertEqual(source, EDITOR.parent / "earn-your-shape")
+        self.assertEqual(build.native_root(str(EDITOR.parents[1])), source)
         self.assertEqual(build.native_root(str(source)), source)
         self.assertEqual(build.native_root(str(source.parent)), source)
         lock = json.loads(build.LOCK.read_bytes())
@@ -33,7 +40,8 @@ class IntegratedEditor(unittest.TestCase):
 
     def test_output_stays_out_of_product_sources_and_game(self):
         self.assertEqual(build.output_path("target/plugin"), EDITOR / "target/plugin")
-        for directory in [EDITOR, build.PRODUCT, build.PRODUCT.parent, build.PRODUCT / "src",
+        self.assertEqual(build.output_path("../../target/editor"), build.REPOSITORY / "target/editor")
+        for directory in [EDITOR, build.REPOSITORY, build.REPOSITORY / "architecture", build.PRODUCT, build.PRODUCT.parent, build.PRODUCT / "src",
                           EDITOR / "target", EDITOR / "target/mods/output"]:
             with self.subTest(path=directory), self.assertRaises(ValueError):
                 build.output_path(str(directory))

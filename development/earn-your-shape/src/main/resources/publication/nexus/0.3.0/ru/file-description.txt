@@ -1,0 +1,2 @@
+Один FOMOD для трёх режимов и опционального меню SkyUI. Замените предыдущую установку. Исходный код и зависимости доступны на GitHub.
+https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip
