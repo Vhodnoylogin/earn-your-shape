@@ -13,6 +13,8 @@ from steps import PLAYER, Sequence
 from vr_gameplay import scenario as vr_gameplay
 
 LP = "LivingPhysique"
+ARCHERY, BLOCKS = 144, 210  # Both give 1.008 arm load before the common daily cap.
+ARM_KEYS = ("ArmsBiceps", "ArmsBicepsBack", "ArmsFore")
 
 
 def band(value, tolerance=.000021):
@@ -30,7 +32,8 @@ def simulate(installer, native, edition):
                     and p.endswith(".json")]
     if {p["id"] for p in profiles} != {"3ba", "himbo", "cbbe", "bhunp"} or len(profiles) != 4:
         raise ValueError("Expected four profiles in the regional install")
-    settings["femaleProfile"] = "cbbe"
+    if edition == "vr":
+        settings["femaleProfile"] = "cbbe"
     with kernel([str(native.resolve(strict=True))]) as run:
         def apply(profile, activity, units):
             base = dict(schema=1, day=0, config=dict(settings=settings, profiles=profiles), profile=profile)
@@ -40,7 +43,8 @@ def simulate(installer, native, edition):
             return run(dict(base, op="activity", state=state, activity=activity, units=units))
 
         if edition == "se":
-            return se(apply("himbo", "archery", 48), apply("himbo", "block", 70))
+            return se(apply("himbo", "archery", ARCHERY), apply("himbo", "block", BLOCKS),
+                      settings["morphEpsilon"])
         forearm = apply("himbo", "swim", 600)["morphs"]["ArmsFore"]
         upper_arm = apply("cbbe", "swim", 600)["morphs"]["MuscleArms"]
         doc = vr_gameplay(swim=(band(forearm, .0002), band(upper_arm, .0002)))
@@ -48,7 +52,14 @@ def simulate(installer, native, edition):
         return doc
 
 
-def se(archery, blocking):
+def se(archery, blocking, epsilon):
+    # SKEE keeps the old value when the requested change is below epsilon.
+    # Require every independently measured channel to clear that threshold.
+    for case in (archery, blocking):
+        for key in ARM_KEYS:
+            if not abs(case["morphs"][key]) > epsilon:
+                raise ValueError(f"{key} does not exceed morphEpsilon at the requested load")
+
     def compare(stage, trained):
         for subject, case in ((PLAYER, archery), (NPC, blocking)):
             actor = {"form": subject}
@@ -58,7 +69,7 @@ def se(archery, blocking):
             q.call(label + " arm condition", "LPReleaseRead", "ArmCondition", [actor], condition, poll=True)
             q.call(label + " RaceMenu active", "LPReleaseRead", "Forearm", [actor], forearm, poll=True)
             if trained:
-                for key in ("ArmsBiceps", "ArmsBicepsBack", "ArmsFore"):
+                for key in ARM_KEYS:
                     q.call(label + " " + key, "NiOverride", "GetBodyMorph",
                            [actor, key, "LivingPhysique.Morphs"], band(case["morphs"][key]))
 
@@ -83,8 +94,8 @@ def se(archery, blocking):
     q.call("Tracked NPC", "LPReleaseRead", "Tracked", [{"form": NPC}], True, poll=True)
     q.wait("eligibility", 1.5)
     compare("neutral", False)
-    q.call("48 archery events", LP, "SubmitActivity", ["archery", 48.], True)
-    q.call("70 blocking events", LP, "SubmitActivityFor", [{"form": NPC}, "block", 70.], True)
+    q.call(f"{ARCHERY} archery events", LP, "SubmitActivity", ["archery", float(ARCHERY)], True)
+    q.call(f"{BLOCKS} blocking events", LP, "SubmitActivityFor", [{"form": NPC}, "block", float(BLOCKS)], True)
     compare("trained", True)
     q.save_and_reload("training")
     q.await_value("Player restored", "Tracked", True)

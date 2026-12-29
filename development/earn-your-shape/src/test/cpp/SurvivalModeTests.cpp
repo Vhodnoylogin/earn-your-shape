@@ -20,11 +20,37 @@ void check(bool condition, const char* reason)
 {
     if (!condition) throw std::runtime_error(reason);
 }
+
+void checkSurvivalModeImproved()
+{
+    // SMI 1.7.1 overrides the values of the official globals. Test both
+    // sides of its stage boundary and a value below vanilla's threshold.
+    constexpr NutritionRules rules{NutritionMode::survival};
+    const auto smi = [](float hunger) {
+        return survival::sample(Globals{1.0F, hunger, 468.0F, 40.0F});
+    };
+    const auto start = smi(60.0F);
+    check(nutritionSource(rules, start) == NutritionSource::survival, "SMI provider");
+    check(start.hunger == 60.0F / 468.0F && start.wellFedThreshold == 40.0F / 468.0F,
+        "SMI values must be read from the installed globals");
+    for (float value : {60.0F, 40.0F}) {
+        check(feedNutrition({}, 0., 1., rules, smi(value)).reserve == 0., "premature surplus");
+    }
+    check(feedNutrition({}, 0., 1., rules, smi(39.0F)).reserve == 1. / 3. / 14.,
+        "SMI well-fed meal must count once");
+    check(advanceNutrition({}, 1., rules, smi(468.0F)).reserve == -1. / 14.,
+        "SMI maximum hunger must drive one day of deficit");
+    const auto off = survival::sample(Globals{0.0F, 0.0F, 468.0F, 40.0F});
+    check(nutritionSource(rules, off) == NutritionSource::unavailable &&
+              feedNutrition({}, 1., 1., rules, off).reserve == 0.,
+        "disabled Survival must pause the selected provider");
+}
 } // namespace
 
 int main()
 {
     check(survival::plugin == "ccQDRSSE001-SurvivalMode.esl", "wrong official master");
+    checkSurvivalModeImproved();
     const auto normal = survival::sample(Globals{});
     check(normal == SurvivalSample{true, true, 145.0f / 600.0f, 80.0f / 600.0f},
         "normalized official hunger changed");
