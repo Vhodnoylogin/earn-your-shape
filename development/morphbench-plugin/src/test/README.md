@@ -2,6 +2,10 @@
 
 Use Node.js with Playwright and its Chromium installation, or set LP_PLAYWRIGHT and LP_CHROME. Run from the editor folder. Browser output defaults to target/evidence. For an external destination set LP_EVIDENCE_ROOT to a dedicated folder and use a child of it for each run.
 
+The [Node runner](node/offline.cjs) orchestrates [native and WASM model checks](node/workbench/),
+[detached preview checks](node/preview/) and a [shared test harness](node/support/).
+Both entry modes use the same preview assertions.
+
 Run `python -B src/test/test_component.py` for the checkout, source-lock and output checks.
 Run `node src/test/node/offline.cjs --previews-only` to exercise the SDK
 boundary without WASM or a native build. The cases cover duplicated handles,
@@ -47,9 +51,10 @@ it never attaches to existing user tabs or starts Skyrim. Playwright and Chrome
 are external dependencies (`--playwright` and `--chrome` override local defaults).
 
 Point a private Morphbench host at the installed NeverNude BodySlide outputs
-through its catalog subdirectories. Pass `--models <file.json>` to
-`run.cjs`, `interaction-sequence.cjs`, `matrix-time-ui.cjs` and `editor-ui.cjs`
-with the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
+through its catalog subdirectories. The browser runners `run.cjs`,
+`editor-ui.cjs`, `matrix-time-ui.cjs`, `interaction-sequence.cjs` and
+`calibration-capture.cjs` share the same `--models <file.json>` option.
+Use the keys `himbo`, `cbbe`, `3ba`, `bhunp` set to each corresponding
 catalog-relative NIF path. Keep each matching TRI in the installed mod. No
 staging of game models is needed. Use `--screenshots off` for numerical
 verification and add `--snapshots required` when testing the RC3 or 0.11.0 snapshot
@@ -67,7 +72,7 @@ The matrix/time runner uses the already-installed plugin, without replacing it.
 It verifies matrix cells and rules against C++ `describe`, single-action predictions,
 daily-cap and fractional-clock behavior, exact grace boundary, below-baseline
 decline, action/time trace metadata, signed CBBE coefficients, equal-world camera
-framing and narrow inspector layout. Camera math in `src/main/web/preview-framing.js`
+framing and narrow inspector layout. Camera math in `src/main/web/preview/framing.js`
 is shared by the product and capture helper; the offline suite also checks a
 synthetic shifted/scaled-cloud counterexample to equal raw camera zoom.
 
@@ -206,3 +211,11 @@ checks the actual browser DOM editor against its packaged C++/WASM parser and
 scenario replay: both authoring layers, common bounds, inherited/row responses,
 sparse export, transient all-zero edits, active-config isolation and legacy format.
 It opens no Morphbench host or game and accepts no model/physics appearance.
+
+For a paired comparison of two trusted unpacked editor packages, run
+`node src/test/browser/compare-editor.cjs <reference-folder> <candidate-folder>`.
+It checks the same HIMBO draft and complete day 31 report on both builds,
+alternating the order and discarding two warm-up pairs. It prints the median
+of 11 pairs for a draft read, appending one day to 30 prior sessions and the
+associated kernel call count. Times depend on the machine and browser. The
+comparison checks exact outputs without imposing a timing threshold.

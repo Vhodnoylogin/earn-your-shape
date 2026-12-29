@@ -129,11 +129,12 @@ separates those source groups, though much less. The verified `ThighThicker` and
 general soft volume, rather than using unsafe broad leg sliders. No source asset
 is patched to hide these differences.
 
-The external calibration evidence retains original and trial configurations,
-actual front/side/back renders, shared-C++ generated states, camera/lighting data,
-and geometry diagnostics. The plugin's `development/earn-your-shape/src/test/browser/calibration-capture.cjs`
-and `calibration-gallery.cjs` reproduce the comparison on a private Morphbench
-host. Diagnostics can reveal local folds or coincident-vertex separation; visual
+The [body and outfit experiments](testing/morph-fit.ru.md) document measured
+changes, rejected adjustments and independent camera checks. For a new comparison
+on a private Morphbench host, see the editor's
+[capture](../../morphbench-plugin/src/test/browser/calibration-capture.cjs) and
+[gallery](../../morphbench-plugin/src/test/browser/calibration-gallery.cjs) tools.
+Diagnostics can reveal local folds or coincident-vertex separation. Visual
 inspection still decides whether the silhouette looks appropriate. The stronger
 calibration has actual shared-C++ scenario renders and an additional static
 coefficient-corner probe. The whole-body/nutrition revision extends this to all

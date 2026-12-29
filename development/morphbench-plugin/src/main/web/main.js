@@ -139,7 +139,7 @@
       await action(async () => {
         if (selected === current.profile) return;
         const candidate = definition ? sequence.replay(current.kernel, current.config, selected, definition)
-          : current.reconfigured(current.config);
+          : current.forAppend();
         if (!definition) candidate.setProfile(selected);
         await pair.close();
         current = candidate;

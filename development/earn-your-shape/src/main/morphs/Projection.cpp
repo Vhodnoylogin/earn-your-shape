@@ -1,27 +1,12 @@
 #include "morphs/Projection.hpp"
-#include "common/Ascii.hpp"
 #include "common/Validation.hpp"
-#include <algorithm>
+#include <array>
 #include <limits>
 #include "Projection.h"
 
 static_assert(morph_matrix::interfaceVersion == 1);
 namespace lp {
 using detail::require;
-bool sameMorphIdentity(std::string_view left, std::string_view right) noexcept
-{
-    return sameAsciiName(left, right);
-}
-
-std::string_view responseName(Response response) noexcept
-{
-    switch (response) {
-    case Response::linear: return "linear";
-    case Response::signedSmoothstep: return "signedSmoothstep";
-    }
-    return "invalid";
-}
-
 struct CompiledProjection {
     std::vector<MorphRule> source;
     bool supported{};
@@ -30,41 +15,9 @@ struct CompiledProjection {
     std::vector<morph_matrix::Edge> edges;
     std::vector<morph_matrix::Target> targets;
 };
-bool valid(const Profile& profile) noexcept
-{
-    if (profile.id.empty() || profile.id.find('\0') != std::string::npos ||
-        (!profile.supported && !profile.morphs.empty()) ||
-        (profile.schemaVersion != 1 && profile.schemaVersion != 2) ||
-        responseName(profile.athleticResponse) == "invalid" || responseName(profile.nutritionResponse) == "invalid") {
-        return false;
-    }
-    constexpr double floatLimit = static_cast<double>(std::numeric_limits<float>::max());
-    for (std::size_t index = 0; index < profile.morphs.size(); ++index) {
-        const auto& morph = profile.morphs[index];
-        if (morph.name.empty() || morph.name.find('\0') != std::string::npos ||
-            !std::isfinite(morph.minimum) || !std::isfinite(morph.maximum) ||
-            morph.minimum > 0.0 || morph.maximum < 0.0 ||
-            morph.minimum > morph.maximum || morph.minimum < -floatLimit || morph.maximum > floatLimit ||
-            !std::isfinite(morph.nutritionBelow) || !std::isfinite(morph.nutritionAbove) ||
-            (morph.athleticResponse && responseName(*morph.athleticResponse) == "invalid") ||
-            (morph.nutritionResponse && responseName(*morph.nutritionResponse) == "invalid")) {
-            return false;
-        }
-        for (std::size_t previous = 0; previous < index; ++previous) {
-            if (sameMorphIdentity(profile.morphs[previous].name, morph.name)) {
-                return false;
-            }
-        }
-        for (std::size_t i = 0; i < regionCount; ++i) {
-            if (!std::isfinite(morph.below[i]) || !std::isfinite(morph.above[i])) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
 
-void compileProfile(Profile& profile)
+namespace {
+std::shared_ptr<const CompiledProjection> buildProjection(const Profile& profile)
 {
     require(valid(profile), "invalid morph profile");
     auto plan = std::make_shared<CompiledProjection>();
@@ -93,21 +46,25 @@ void compileProfile(Profile& profile)
                 .gain = gain, .negativeGain = negativeGain});
         }
     }
-    profile.projection = std::move(plan);
+    return plan;
+}
+} // namespace
+
+void compileProfile(Profile& profile)
+{
+    profile.projection = buildProjection(profile);
 }
 
 std::shared_ptr<const CompiledProjection> bindProjection(const Profile& profile)
 {
-    require(valid(profile), "invalid morph profile");
-    auto plan = profile.projection;
-    if (!plan || plan->source != profile.morphs || plan->athleticResponse != profile.athleticResponse ||
-        plan->nutritionResponse != profile.nutritionResponse || plan->supported != profile.supported ||
-        plan->schemaVersion != profile.schemaVersion) {
-        Profile bound = profile;
-        compileProfile(bound);
-        plan = std::move(bound.projection);
-    }
-    return plan;
+    // The plan holds a validated, immutable snapshot. Check every field that
+    // affects its meaning before reusing it. Only the id is validated separately.
+    const auto& plan = profile.projection;
+    if (plan && detail::validName(profile.id) && plan->supported == profile.supported &&
+        plan->schemaVersion == profile.schemaVersion && plan->athleticResponse == profile.athleticResponse &&
+        plan->nutritionResponse == profile.nutritionResponse && plan->source == profile.morphs)
+        return plan;
+    return buildProjection(profile);
 }
 
 MorphValues evaluate(const State& state, const Profile& profile, bool includeNutrition)
@@ -127,8 +84,16 @@ MorphValues evaluate(const State& state, const CompiledProjection& projection, b
     for (std::size_t index = 0; index < regionCount; ++index)
         inputs[index] = state.regions[index].condition;
     if (includeNutrition) inputs[regionCount] = state.nutrition.reserve;
-    std::vector<morph_matrix::Workspace> work(projection.targets.size());
-    std::vector<double> outputs(projection.targets.size());
+    // Stock profiles fit on the caller's stack. Larger custom profiles keep
+    // the same evaluator and per-call ownership without a large fixed frame.
+    constexpr std::size_t localCount = 32;
+    std::array<morph_matrix::Workspace, localCount> localWork;
+    std::array<double, localCount> localOutputs;
+    const auto size = projection.targets.size();
+    std::vector<morph_matrix::Workspace> extraWork(size > localCount ? size : 0);
+    std::vector<double> extraOutputs(extraWork.size());
+    auto* work = size > localCount ? extraWork.data() : localWork.data();
+    auto* outputs = size > localCount ? extraOutputs.data() : localOutputs.data();
     const morph_matrix::NumericPolicy policy{
         .reduction = morph_matrix::Reduction::scaledCompensated,
         .result = morph_matrix::Precision::binary32};
@@ -142,7 +107,7 @@ MorphValues evaluate(const State& state, const CompiledProjection& projection, b
         },
         [&](std::size_t index) noexcept {
             return projection.targets[index];
-        }, work.data(), policy,
+        }, work, policy,
         [&](std::size_t index, double value) noexcept { outputs[index] = value; });
     require(status == morph_matrix::EvaluationStatus::ok, "invalid numerical projection");
     for (std::size_t index = 0; index < projection.source.size(); ++index) {

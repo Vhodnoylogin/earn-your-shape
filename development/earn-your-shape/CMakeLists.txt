@@ -14,9 +14,14 @@ set(LP_SKEE_HEADER "" CACHE FILEPATH "Pinned official RaceMenu IPluginInterface.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 set(lp_main src/main)
-# One portable source list feeds the native library and the Morphbench build.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${lp_main}/model-sources.txt")
-file(STRINGS "${lp_main}/model-sources.txt" model_sources)
+# Both native and WebAssembly builds read the same manifests.
+function(eys_sources file output)
+    set(path "${lp_main}/${file}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    file(STRINGS "${path}" sources)
+    set(${output} "${sources}" PARENT_SCOPE)
+endfunction()
+eys_sources(model-sources.txt model_sources)
 # Compile the same manifest as the WASM editor, with explicit link boundaries.
 # Gameplay modules must not pull in SKSE, JSON or the projection API.
 add_library(earn-your-shape-common INTERFACE)
@@ -87,7 +92,9 @@ if(MSVC)
 endif()
 
 if(LP_BUILD_WORKBENCH OR LP_BUILD_TESTS)
-    add_library(earn-your-shape-workbench STATIC ${lp_main}/workbench/Workbench.cpp)
+    eys_sources(workbench/workbench-sources.txt workbench_sources)
+    list(TRANSFORM workbench_sources PREPEND "${lp_main}/")
+    add_library(earn-your-shape-workbench STATIC ${workbench_sources})
     target_link_libraries(earn-your-shape-workbench PUBLIC earn-your-shape-core)
     if(MSVC)
         target_compile_options(earn-your-shape-workbench PRIVATE /W4 /permissive- /utf-8)
@@ -99,52 +106,7 @@ if(LP_BUILD_WORKBENCH)
 endif()
 
 if(LP_BUILD_TESTS)
-    add_test(NAME earn-your-shape-projection-dependency COMMAND "${Python3_EXECUTABLE}" -I
-        -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python"
-        -p test_projection_dependency.py -v)
-    function(eys_test test module)
-        string(TOLOWER "${test}" name)
-        add_executable(earn-your-shape-${name}-tests src/test/cpp/${test}Tests.cpp)
-        target_link_libraries(earn-your-shape-${name}-tests PRIVATE earn-your-shape-${module})
-        if(MSVC)
-            target_compile_options(earn-your-shape-${name}-tests PRIVATE /W4 /permissive- /utf-8)
-        endif()
-        add_test(NAME earn-your-shape-${name} COMMAND earn-your-shape-${name}-tests)
-    endfunction()
-    eys_test(Fitness fitness)
-    eys_test(Hunger hunger)
-    eys_test(SurvivalMode hunger)
-    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation VRStartup)
-        eys_test(${test} core)
-    endforeach()
-    target_link_libraries(earn-your-shape-layers-tests PRIVATE Threads::Threads)
-    add_executable(earn-your-shape-workbench-tests src/test/cpp/WorkbenchTests.cpp)
-    target_link_libraries(earn-your-shape-workbench-tests PRIVATE earn-your-shape-workbench)
-    add_test(NAME earn-your-shape-workbench COMMAND earn-your-shape-workbench-tests)
-    add_executable(earn-your-shape-deferred-tests src/test/cpp/DeferredTests.cpp)
-    target_link_libraries(earn-your-shape-deferred-tests PRIVATE earn-your-shape-deferred)
-    add_test(NAME earn-your-shape-deferred COMMAND earn-your-shape-deferred-tests)
-    add_executable(earn-your-shape-worker-fault-tests src/test/cpp/WorkerFaultTests.cpp)
-    target_link_libraries(earn-your-shape-worker-fault-tests PRIVATE earn-your-shape-deferred)
-    if(MSVC)
-        target_compile_options(earn-your-shape-worker-fault-tests PRIVATE /W4 /permissive- /utf-8)
-    endif()
-    foreach(fault IN ITEMS sustained parallel cancellation publication take-results application-queue)
-        add_test(NAME earn-your-shape-worker-fault-${fault} COMMAND earn-your-shape-worker-fault-tests ${fault})
-        set_tests_properties(earn-your-shape-worker-fault-${fault} PROPERTIES TIMEOUT 25)
-    endforeach()
-    add_executable(earn-your-shape-cosave-inspect src/test/cpp/CosaveInspect.cpp)
-    target_link_libraries(earn-your-shape-cosave-inspect PRIVATE earn-your-shape-deferred)
-    add_test(NAME earn-your-shape-cosave-envelope COMMAND "${Python3_EXECUTABLE}" -I
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python/check_cosave_inspect.py" "$<TARGET_FILE:earn-your-shape-cosave-inspect>")
-    add_test(NAME earn-your-shape-live-evidence COMMAND "${Python3_EXECUTABLE}" -I
-        -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python" -p "test_compare_*.py" -v)
-    foreach(test IN ITEMS Observation Scheduling)
-        string(TOLOWER "${test}" name)
-        add_executable(earn-your-shape-${name}-tests src/test/cpp/${test}Tests.cpp)
-        target_link_libraries(earn-your-shape-${name}-tests PRIVATE earn-your-shape-deferred)
-        add_test(NAME earn-your-shape-${name} COMMAND earn-your-shape-${name}-tests)
-    endforeach()
+    include(src/test/cpp/Tests.cmake)
 endif()
 
 if(LP_BUILD_PLUGIN)
@@ -230,6 +192,7 @@ if(LP_BUILD_PLUGIN)
         ${lp_main}/adapters/skyrim/Runtime.cpp
         ${lp_main}/adapters/skyrim/Engine.cpp
         ${lp_main}/adapters/skyrim/ActorTracking.cpp
+        ${lp_main}/adapters/skyrim/Sampling.cpp
         ${lp_main}/adapters/skyrim/Activity.cpp
         ${lp_main}/adapters/skyrim/Events.cpp
         ${lp_main}/adapters/skyrim/Api.cpp
@@ -265,7 +228,9 @@ if(LP_REPRODUCIBLE_RELEASE)
     if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19.51)
         message(FATAL_ERROR "LP_REPRODUCIBLE_RELEASE requires MSVC 19.51 or later")
     endif()
-    set(lp_release_options "$<$<CONFIG:Release>:/experimental:deterministic>" "$<$<CONFIG:Release>:/Brepro>")
+    # Pin code generation parallelism inside MSVC as well as the external job count.
+    set(lp_release_options "$<$<CONFIG:Release>:/experimental:deterministic>"
+        "$<$<CONFIG:Release>:/Brepro>" "$<$<CONFIG:Release>:/cgthreads1>")
 
     function(lp_map_release_path directory label)
         cmake_path(ABSOLUTE_PATH directory NORMALIZE OUTPUT_VARIABLE forward)

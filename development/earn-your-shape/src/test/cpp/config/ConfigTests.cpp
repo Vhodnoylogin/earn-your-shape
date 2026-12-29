@@ -1,4 +1,7 @@
+#include "actors/Selection.hpp"
 #include "morphs/Projection.hpp"
+#include "support/Checks.hpp"
+#include "support/Resources.hpp"
 #include "fitness/Activity.hpp"
 #include "actors/ActorEligibility.hpp"
 #include "config/Config.hpp"
@@ -11,10 +14,9 @@
 #include <stdexcept>
 
 namespace {
-void check(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+using lp::test::check;
 nlohmann::json legacyHimbo() {
-    const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
-    std::ifstream file(root / "src/test/resources/legacy-schema1-3cfc8c8/profiles/himbo.json");
+    std::ifstream file(lp::test::testResources / "legacy-schema1-3cfc8c8/profiles/himbo.json");
     nlohmann::json data; file >> data; return data;
 }
 struct Fixture {
@@ -23,8 +25,7 @@ struct Fixture {
         path = std::filesystem::current_path() / ("lp-config-test-" +
             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         check(std::filesystem::create_directory(path), "Fresh test directory");
-        const auto source = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path() /
-            "src/main/resources";
+        const auto& source = lp::test::mainResources;
         std::filesystem::copy_file(source / "settings.json", path / "settings.json");
         std::filesystem::copy(source / "profiles", path / "profiles", std::filesystem::copy_options::recursive);
     }

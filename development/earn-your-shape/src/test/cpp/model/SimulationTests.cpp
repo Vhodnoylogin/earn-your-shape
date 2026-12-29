@@ -1,4 +1,5 @@
 #include "serialization/State.hpp"
+#include "support/Checks.hpp"
 #include "simulation/Simulation.hpp"
 #include <cmath>
 #include <iostream>
@@ -12,10 +13,7 @@ constexpr SurvivalSample hungry{true, true, 1};
 constexpr SurvivalSample fed{true, true, 0};
 constexpr Exercise arms{Activity{{1, 0, 0, 0, 0, 0}, 1, 0.5}, 1};
 
-void check(bool ok, const char* reason)
-{
-    if (!ok) throw std::runtime_error(reason);
-}
+using lp::test::check;
 void near(double left, double right)
 {
     if (!std::isfinite(left) || std::abs(left - right) > 2e-12)
@@ -110,6 +108,35 @@ void authority()
     near(partial.nutrition.reserve, exact.nutrition.reserve);
     near(partial.regions[0].condition, exact.regions[0].condition);
 }
+// Compare the fused simulation path to the public, independently stepped
+// reserve API across source transitions, including a lagging nutrition clock.
+void intervalAndActionSources()
+{
+    constexpr SurvivalSample samples[]{
+        {}, hungry, fed, {true, true, .08}, {false, true, 0}, {false, false, 0, .08, false}
+    };
+    for (const auto mode : {NutritionMode::off, NutritionMode::standalone,
+                            NutritionMode::survival, NutritionMode::automatic}) {
+        const NutritionRules rules{mode};
+        for (const auto& previous : samples) for (const auto& current : samples) {
+            auto state = initialState(4);
+            state.nutrition = {-.1, 1};
+            const auto elapsed = advanceNutrition(state.nutrition, 7, rules, previous);
+            StepEffects effects;
+            const auto meal = simulate(state, 7, {}, rules, previous, current, Meal{2}, &effects);
+            const auto expectedMeal = feedNutrition(elapsed, 7, 2, rules, current);
+            check(effects.beforeAction.nutrition.reserve == elapsed.reserve &&
+                  meal.nutrition.reserve == expectedMeal.reserve && meal.nutrition.day == 7,
+                  "Meal used the current sample for elapsed time or the past sample for credit");
+            const auto exercise = simulate(state, 7, {}, rules, previous, current, arms, &effects);
+            const auto expectedExercise = expendNutrition(elapsed, 7, .5, rules, current);
+            check(effects.beforeAction.nutrition.reserve == elapsed.reserve &&
+                  exercise.nutrition.reserve == expectedExercise.reserve && exercise.nutrition.day == 7,
+                  "Exercise charged reserve twice or used the wrong sample");
+            near(effects.energyPortions, nutritionActive(nutritionSource(rules, current)) ? .5 : 0);
+        }
+    }
+}
 } // namespace
 
 int main()
@@ -119,6 +146,7 @@ int main()
         integratedLoss();
         portions();
         authority();
+        intervalAndActionSources();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

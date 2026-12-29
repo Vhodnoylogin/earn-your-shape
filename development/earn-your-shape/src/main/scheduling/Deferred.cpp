@@ -41,9 +41,10 @@ bool Deferred::setServiceClass(ActorId id, ServiceClass service) {
 std::vector<DeferredResult> Deferred::takeResults(std::size_t maximumChecks) {
     static_assert(std::is_nothrow_move_assignable_v<DeferredResult>);
     std::vector<DeferredResult> result;
-    try { result.reserve(std::min(maximumChecks, impl_->actorSlots())); }
-    catch (const std::bad_alloc&) { return result; }
     std::scoped_lock lock(impl_->mutex);
+    if (!maximumChecks || impl_->ready.empty()) return result;
+    try { result.reserve(std::min(maximumChecks, impl_->ready.size())); }
+    catch (const std::bad_alloc&) { return result; }
     for (std::size_t checked = 0; checked < maximumChecks && !impl_->ready.empty(); ++checked) {
         const auto next = *impl_->ready.front();
         const auto found = impl_->actors.find(next.id);

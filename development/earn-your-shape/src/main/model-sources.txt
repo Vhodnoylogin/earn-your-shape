@@ -11,9 +11,13 @@ simulation/Simulation.hpp
 simulation/Simulation.cpp
 actors/Selection.hpp
 morphs/Projection.hpp
+morphs/Profile.cpp
 morphs/Projection.cpp
 config/Config.hpp
 config/Config.cpp
+config/Parsing.hpp
+config/Profiles.cpp
+config/Settings.cpp
 serialization/Record.hpp
 serialization/State.hpp
 serialization/State.cpp

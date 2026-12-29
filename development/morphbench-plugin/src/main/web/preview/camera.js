@@ -4,7 +4,7 @@
 ;(function(global) {
   "use strict";
   const framing = global.LivingPhysiqueFraming ||
-    (typeof module === "object" && module.exports && require("./preview-framing.js"));
+    (typeof module === "object" && module.exports && require("./framing.js"));
   const near = (x, y) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= 1e-8;
   function matches(a, b) {
     return near(a?.zoom, b?.zoom) && near(a?.pan?.[0], b?.pan?.[0]) && near(a?.pan?.[1], b?.pan?.[1]);

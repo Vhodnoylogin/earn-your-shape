@@ -526,6 +526,31 @@ separately.
 
 ## C. Admission pressure and form provenance
 
+### Save on each side of numerical admission
+
+In the controlled `lp-runtime-meal-phases` and `lp-runtime-meal-recovery`
+experiments at `7cf73b6`, reserve started at 0.25. Use one portion on the
+same day with maximum hunger 1000 and stage one at 80. Freeze the first
+eligible sample, force two refusals and change the provider. With 60 → 145
+the final reserve was 0.2738095238. With 100 → 70 or 80 → 79 it stayed at
+0.25. If identity preparation first failed at 145 and succeeded at 75,
+the meal earned credit. A pending raw count alone cannot reveal which
+sample was frozen.
+
+| Save point | What survives load | Expected new-session admission count |
+| --- | --- | --- |
+| Refused after the sample froze | LPIN owns the meal. Free the blocked queue and retry. | 0 → 1 |
+| Accepted before the worker committed | LPAS owns one pending meal. LPIN has none. | 0 throughout |
+
+Both paths must match the uninterrupted state after draining, with no second
+credit on an empty retry. The diagnostic count resets on load. It records
+admission, so a committed meal can coexist with a count of zero. The original
+tests used a controlled provider and serialization interface. Repeat against
+the [current record formats](../deferred-runtime.md) when changing either
+boundary. Include a short LPAS read and partial LPIN write as failure controls.
+
+### Observation scope
+
 Offline production inbox/core tests cover first hungry/fed/unavailable/disabled/
 unknown snapshots, refused admission, changed provider, LPIN-3 save/load, exactly
 one meal and invalidated origins. A game pressure case needs a factual witness

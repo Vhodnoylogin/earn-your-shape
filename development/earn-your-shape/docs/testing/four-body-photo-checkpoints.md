@@ -36,6 +36,9 @@ before/after readbacks and camera/HUD restoration.
 
 ## Reviewing the result
 
+Use the [static fit experiments](morph-fit.ru.md) to choose additional
+angles and distinguish an open garment edge from a skin or fabric intersection.
+
 For each of the two angles, present the original neutral, trained and rested
 frames as a group. Keep their scale fixed and use the verified group for
 the pose, camera and sampled lighting. Inspect the silhouette of the torso,

@@ -1,3 +1,4 @@
+#include "actors/Selection.hpp"
 #include "config/Config.hpp"
 #include "mcm/MenuChoices.hpp"
 #include <array>

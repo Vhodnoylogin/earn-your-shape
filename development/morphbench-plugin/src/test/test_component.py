@@ -1,6 +1,7 @@
 """Run with Python unittest. No SDK, native library, game, or web server is needed."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import re
 import tempfile
@@ -32,20 +33,22 @@ class IntegratedEditor(unittest.TestCase):
         for name, expected in lock["files"].items():
             self.assertEqual(build.sha(source / name), expected, name)
 
-    def test_portable_headers_are_in_the_shared_source_lock(self):
-        # A newly extracted header changes the WASM binary too. The editor
-        # must notice it even if no existing translation unit has changed.
-        source = build.native_root(None)
-        shared = set(build.SHARED_FILES)
-        self.assertEqual(len(build.SHARED_FILES), len(shared))
-        for name in sorted(shared):
-            if not name.endswith((".cpp", ".hpp")):
+    def test_portable_source_lists_cover_local_includes(self):
+        files = build.SHARED_FILES
+        self.assertEqual(len(files), len(set(files)))
+        shared = {build.PRODUCT / name for name in files}
+        public = build.PRODUCT / "src/main"
+        for source in shared:
+            if source.suffix not in {".cpp", ".hpp"}:
                 continue
-            text = (source / name).read_text(encoding="utf-8")
-            for header in re.findall(r'^\s*#include\s+"([^"]+)"', text, re.MULTILINE):
-                if header == "Projection.h":  # CLAW has its own external pin.
+            includes = re.findall(r'^\s*#include\s+"([^"]+)"', source.read_text(encoding="utf-8"), re.M)
+            for name in includes:
+                if name == "Projection.h":  # Pinned separately in the CLAW checkout.
                     continue
-                self.assertIn("src/main/" + header, shared, f"{name} uses {header}")
+                path = (source.parent / name).resolve()
+                if not path.is_file():
+                    path = (public / name).resolve()
+                self.assertIn(path, shared, f"{source.name} uses an unpinned header")
 
     def test_reject_foreign_source_in_either_setting(self):
         here = str(build.PRODUCT)

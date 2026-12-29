@@ -19,7 +19,7 @@ if(customScenario){
 }
 const playwright=require(args.playwright||process.env.LP_PLAYWRIGHT||"playwright");
 const chrome=args.chrome||process.env.LP_CHROME;
-const models={himbo:"HIMBO-5.8/malebody_1.nif",cbbe:"CBBE-2.0.3/femalebody_1.nif","3ba":"3BA-2.48/femalebody_1.nif",bhunp:"BHUNP-3.34-NeverNude/femalebody_1.nif"};
+const models=require("./paths.cjs").models(args.models);
 const sha=data=>crypto.createHash("sha256").update(data).digest("hex");
 const fixtureBytes=args.fixtures?fs.readFileSync(path.resolve(args.fixtures)):null;
 const fixtures=fixtureBytes?JSON.parse(fixtureBytes.toString("utf8")):Object.fromEntries(
@@ -45,7 +45,7 @@ assert.ok(Number.isFinite(scenario.units)&&scenario.units>0&&scenario.units<=100
 const report={schema:1,kind:"actual-morphbench-calibration-captures",host,started:new Date().toISOString(),configOverride:args.config||null,configOverrideSha256:configBytes?sha(configBytes):null,scenario,customScenario,customScenarioSha256:scenarioBytes?sha(scenarioBytes):null,gameLaunched:false,profiles:[],pageErrors:[]};
 if(fixtureBytes)report.fixtureSha256=sha(fixtureBytes);
 const write=(name,data)=>fs.writeFileSync(path.join(output,name),JSON.stringify(data,null,2)+"\n");
-const {dot,geometryFrame,normalizedCamera}=require("../../main/web/preview-framing.js");
+const {dot,geometryFrame,normalizedCamera}=require("../../main/web/preview/framing.js");
 function verifyProjection(current,reference,camera,zoom,pan){
  const idealPan=normalizedCamera(current,reference,zoom,pan).pan;
  const storedPan=idealPan.map(Math.fround);

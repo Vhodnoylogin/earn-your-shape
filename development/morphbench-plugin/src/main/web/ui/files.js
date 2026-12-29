@@ -74,8 +74,7 @@
       const simulation = definition ? replay(config, current.profile, definition) : current.reconfigured(config);
       return {simulation, definition, keep: true};
     }
-    let simulation = new global.LivingPhysiqueWorkbench.Simulation(kernel, current.config, current.profile);
-    simulation.import(data);
+    let simulation = global.LivingPhysiqueWorkbench.Simulation.fromReport(kernel, current.profile, data);
     if (data.previewMode === "sequence" && !data.interactionSequence) {
       throw new Error("В отчёте нет показанной последовательности.");
     }

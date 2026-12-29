@@ -18,7 +18,6 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 
 using namespace winrt;
 using winrt::Windows::Graphics::SizeInt32;
@@ -54,7 +53,7 @@ BOOL CALLBACK collect(HWND hwnd, LPARAM param)
     return TRUE;
 }
 
-BitmapBounds clientArea(HWND window, SizeInt32 size, bool full)
+BitmapBounds clientArea(HWND window, SizeInt32 size)
 {
     RECT client{}, surface{};
     POINT origin{};
@@ -67,9 +66,6 @@ BitmapBounds clientArea(HWND window, SizeInt32 size, bool full)
     const auto x = origin.x - surface.left, y = origin.y - surface.top;
     require(x >= 0 && y >= 0 && x + client.right <= size.Width && y + client.bottom <= size.Height,
         "client area outside window");
-    if (full)
-        return {static_cast<unsigned>(x), static_cast<unsigned>(y),
-            static_cast<unsigned>(client.right), static_cast<unsigned>(client.bottom)};
     // The same central 4:5 viewport for every state, without desktop borders
     // or corner counters. Keep one client pixel per output pixel.
     const auto unit = (client.bottom - 8) / 5;
@@ -84,9 +80,7 @@ BitmapBounds clientArea(HWND window, SizeInt32 size, bool full)
 int wmain(int argc, wchar_t** argv) try {
     init_apartment(apartment_type::multi_threaded);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const bool full = argc == 6 && std::wstring_view(argv[5]) == L"--full-client";
-    require((argc == 5 || full) && GraphicsCaptureSession::IsSupported(),
-        "expected pid birth game.exe output.png [--full-client]");
+    require(argc == 5 && GraphicsCaptureSession::IsSupported(), "expected pid birth game.exe output.png");
     Window target{std::stoul(argv[1])};
     const auto birth = std::stoull(argv[2]);
     const auto game = fs::canonical(argv[3]);
@@ -108,7 +102,7 @@ int wmain(int argc, wchar_t** argv) try {
     check_hresult(interop->CreateForWindow(target.handle, guid_of<GraphicsCaptureItem>(), put_abi(item)));
     const auto size = item.Size();
     require(size.Width >= 960 && size.Height >= 540 && size.Width <= 8192 && size.Height <= 8192, "invalid capture area");
-    const auto area = clientArea(target.handle, size, full);
+    const auto area = clientArea(target.handle, size);
     com_ptr<ID3D11Device> d3d;
     check_hresult(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr, 0, D3D11_SDK_VERSION, d3d.put(), nullptr, nullptr));
@@ -132,7 +126,7 @@ int wmain(int argc, wchar_t** argv) try {
     pool.Close();
     DWORD still{};
     require(GetWindowThreadProcessId(target.handle, &still) && still == target.pid &&
-        WaitForSingleObject(process.get(), 0) == WAIT_TIMEOUT && clientArea(target.handle, size, full) == area,
+        WaitForSingleObject(process.get(), 0) == WAIT_TIMEOUT && clientArea(target.handle, size) == area,
         "window changed during capture");
     auto folder = StorageFolder::GetFolderFromPathAsync(dest.parent_path().c_str()).get();
     auto file = folder.CreateFileAsync(dest.filename().c_str(), CreationCollisionOption::FailIfExists).get();
