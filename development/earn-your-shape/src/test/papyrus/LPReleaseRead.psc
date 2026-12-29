@@ -39,3 +39,7 @@ EndFunction
 Float Function Speed(Actor subject) Global
     Return subject.GetActorValue("SpeedMult")
 EndFunction
+
+Float Function CbbeArm(Actor subject) Global
+    Return NiOverride.GetBodyMorph(subject, "MuscleArms", "LivingPhysique.Morphs")
+EndFunction

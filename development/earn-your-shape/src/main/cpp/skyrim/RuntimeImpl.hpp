@@ -9,6 +9,7 @@
 #include "living_physique/PapyrusActivity.hpp"
 #include "living_physique/Readback.hpp"
 #include "living_physique/SessionClock.hpp"
+#include "living_physique/VRStartup.hpp"
 #include "living_physique/Skee.hpp"
 #include <algorithm>
 #include <array>
@@ -77,6 +78,12 @@ struct Runtime::Impl {
     ActorId companionCursor{};
     std::optional<DeferredCheckpoint> loaded;
     std::vector<OpaqueRecord> loadedRecords;
+    struct VRMenus final : RE::BSTEventSink<RE::MenuOpenCloseEvent> {
+        VRStartup startup;
+        RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent*,
+            RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
+    } vrMenus;
+    bool tryInitialVRWorld(std::uint64_t epoch);
     std::atomic<bool> ready{}, starting{}, pending{}, timerStarted{};
     std::atomic<std::uint64_t> generation{};
     std::jthread timer;
