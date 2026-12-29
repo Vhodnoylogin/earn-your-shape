@@ -1,0 +1,55 @@
+#include "adapters/skyrim/RuntimeImpl.hpp"
+
+namespace lp {
+std::int32_t Runtime::nutritionMode() const {
+    std::scoped_lock lock(impl_->mutex);
+    return impl_->config ? static_cast<std::int32_t>(impl_->config->settings.nutrition.mode) : -1;
+}
+std::int32_t Runtime::actorScope() const {
+    std::scoped_lock lock(impl_->mutex);
+    return impl_->config ? scopeIndex(impl_->config->settings.actors) : -1;
+}
+bool Runtime::queueNutritionMode(std::optional<std::int32_t> choice, bool legacyRestore) {
+    if (choice && !selectedNutritionMode(*choice)) return false;
+    return queueMenuChoice(MenuSetting::nutrition, choice, legacyRestore);
+}
+bool Runtime::queueActorScope(std::optional<std::int32_t> choice) {
+    if (choice && !selectedActorScope(*choice)) return false;
+    return queueMenuChoice(MenuSetting::actors, choice, false);
+}
+bool Runtime::queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore) {
+    auto* tasks = SKSE::GetTaskInterface();
+    if (!tasks) return false;
+    const auto epoch = impl_->generation.load();
+    try {
+        tasks->AddTask([this, epoch, setting, choice, legacyRestore] {
+            std::scoped_lock lock(impl_->mutex);
+            if (epoch != impl_->generation || !impl_->config || !impl_->fileConfig ||
+                (!impl_->ready && !impl_->starting)) return;
+            if (legacyRestore && !impl_->menu.nutrition.needsLegacyRestore()) return;
+            try {
+                // Reset only the requested field. Keep changes to the other
+                // setting even if it was queued in the same menu session.
+                auto next = impl_->menu;
+                if (setting == MenuSetting::nutrition) {
+                    if (choice) next.nutrition.choose(*selectedNutritionMode(*choice));
+                    else next.nutrition.useFile();
+                } else {
+                    next.scope = choice ? selectedActorScope(*choice) : std::nullopt;
+                }
+                auto candidate = next.resolve(impl_->config, impl_->fileConfig);
+                // Commit only after the old configuration's observations and
+                // the pause/resume boundary have been admitted in order.
+                if (candidate != impl_->config && !impl_->replaceConfiguration(std::move(candidate))) {
+                    SKSE::log::warn("Menu choice was not applied; current configuration retained");
+                    return;
+                }
+                impl_->menu = next;
+            } catch (const std::exception& e) {
+                SKSE::log::error("Menu choice rejected; current configuration retained: {}", e.what());
+            }
+        });
+        return true;
+    } catch (...) { return false; }
+}
+} // namespace lp

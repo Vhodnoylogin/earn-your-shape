@@ -60,7 +60,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_nexus_copy_uses_real_skyui_labels_and_game_dependencies(self):
         root = RESOURCES / "publication/nexus/draft"
-        script = (RESOURCES.parent / "papyrus/LivingPhysiqueMCM.psc").read_text(encoding="utf-8")
+        script = (RESOURCES.parent / "mcm/LivingPhysiqueMCM.psc").read_text(encoding="utf-8")
         for lang in (root, root / "ru"):
             description = (lang / "description.bbcode.txt").read_text(encoding="utf-8")
             for key in ("_choices", "_scopeChoices"):

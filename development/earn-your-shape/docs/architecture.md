@@ -6,16 +6,37 @@ The installer selects a starting mode. All three modes use the same SKSE
 plugin, save format and RaceMenu contribution. SkyUI can change that choice
 for a save. Installing two copies would process the same events twice.
 
-| Responsibility | Implementation |
+| Module | Responsibility |
 | --- | --- |
-| Time, state and projection | [Simulation](../src/main/cpp/model/Simulation.cpp) advances a character once and [projection](../src/main/cpp/model/Projection.cpp) combines the resulting contributions. |
-| Muscle condition | [Training](../src/main/cpp/model/Training.cpp) applies exercise, regional limits, inactivity and loss from a deficit. |
-| Body fat and energy | [Nutrition](../src/main/cpp/model/Nutrition.cpp) manages meals, expenditure and reserves. Simulation integrates the effect of a deficit on condition. |
-| Bethesda Survival Mode | [Engine](../src/main/cpp/skyrim/Engine.cpp) reads the player's hunger globals. The portable model consumes a sample and can be exercised without the game. |
+| [common](../src/main/common/) | Clock bounds, validation and ASCII identifier comparison. |
+| [fitness](../src/main/fitness/) | Six muscle regions, activity classification, daily load limits, grace periods, gains and losses. |
+| [hunger](../src/main/hunger/) | Food, energy, fat reserve, exposure to a deficit and the gain multiplier. |
+| [simulation](../src/main/simulation/) | Advance one character, then apply one event. It alone coordinates fitness and hunger. |
+| [morphs](../src/main/morphs/) | Compile a profile and use CLAW Projection to map six muscle values and an optional reserve to named morphs. |
+| [actors](../src/main/actors/) | Player and NPC selection, eligibility, per-actor history and pending commands. |
+| [adapters/skyrim](../src/main/adapters/skyrim/) | SKSE entry points, actor sampling, movement, hits, meals and game session callbacks. |
+| [adapters/survival-mode](../src/main/adapters/survival-mode/) | Verify Bethesda globals and normalize the player's hunger. Distinguish an absent provider from an unreadable flag. |
+| [adapters/racemenu](../src/main/adapters/racemenu/) | Apply and clear this plugin's SKEE contributions. |
+| [mcm](../src/main/mcm/) | SkyUI selectors, choice validation and persistence, quest, and menu script. |
+| [papyrus](../src/main/papyrus/) | Bind the public script API to the runtime. |
+| [config](../src/main/config/) | Parse the settings, activity matrix and body profiles for both callers. |
+| [serialization](../src/main/serialization/) | Encode stable records and validate states, observations and pending work on load. |
+| [scheduling](../src/main/scheduling/) | Order observations, schedule worker jobs, and publish valid revisions. |
+| [workbench](../src/main/workbench/) | Native JSONL and WebAssembly transports for the same operations. |
+
+`fitness` and `hunger` are separate C++ libraries. Each builds and runs its
+own tests without linking the other. Neither reads game state, files or a
+clock. [Simulation](../src/main/simulation/Simulation.cpp) advances each
+clock once. The previous observation governs elapsed time. The current one
+governs the event. Only the game adapter touches Bethesda forms.
+
+Both CMake and the editor read [one portable source list](../src/main/model-sources.txt).
+[The editor](../../morphbench-plugin/) adds a UI and a WebAssembly transport.
+It uses the same numerical operations, configuration parser and state bytes.
 
 The backend still uses the existing LivingPhysique identifiers for saves,
 scripts, config paths, SKSE consumers and SKEE. Earn Your Shape is the
-display name of the retitled 0.3.0 package.
+display name introduced in 0.3.0. The 0.4.0 refactor retains the wire formats.
 
 ## Scope and boundaries
 
@@ -58,7 +79,7 @@ flowchart LR
 
 ## Domain core
 
-The [model](../src/main/cpp/model) has no Skyrim, filesystem, UI or wall-clock dependency. Given the
+The [model](../src/main/simulation/) has no Skyrim, filesystem, UI or wall-clock dependency. Given the
 same state, absolute game day, load and rules, it returns the same result. The
 Deferred owner folds complete state values outside the game thread and commits
 matching versioned results under a short mutex.
@@ -258,7 +279,7 @@ load. The game and workbench adapters share activity scaling rather than
 maintaining separate formulas. Both products perform source-to-target projection.
 CLAW's `Projection.h` and `Projection.inl` provide the shared numerical evaluator for transforms,
 products, reduction, target bounds, scaling and final precision conversion.
-`model/Projection.cpp` binds six region values and optional reserve to seven opaque numeric
+`morphs/Projection.cpp` binds six region values and optional reserve to seven opaque numeric
 indices, and maps target indices back to profile names after successful numeric
 evaluation. Its endpoint edges retain their seven-term order; a disabled reserve
 has an explicit positive-zero term. The caller selects binary64 coefficients,

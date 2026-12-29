@@ -1,12 +1,17 @@
 # Shared native and WebAssembly workbench boundary
 
-The [shared model sources](../src/main/cpp/model-sources.txt) and the activity classifiers are authoritative for
-both targets. The [Earn Your Shape editor](../../morphbench-plugin/README.md) compiles them
+CMake and Emscripten use the same lists of [model sources](../src/main/model-sources.txt)
+and [protocol sources](../src/main/workbench/workbench-sources.txt). The [Earn Your Shape editor](../../morphbench-plugin/README.md) compiles them
 with Emscripten, using its `native-source.json` SHA256 dependency lock. It does
 not load a Windows DLL into a browser or emulate SKSE/RaceMenu. Engine capture,
 lifecycle, provider scheduling and morph composition remain native-only.
 
-`Workbench.cpp` supplies a stateless JSON boundary. `LP_BUILD_WORKBENCH=ON`
+[Workbench.cpp](../src/main/workbench/Workbench.cpp) owns the stateless JSON boundary.
+[Requests](../src/main/workbench/protocol/Requests.cpp) pass an already parsed
+configuration to the [shared validator](../src/main/config/Config.cpp).
+[Description](../src/main/workbench/protocol/Description.cpp) exports both matrix layouts.
+
+`LP_BUILD_WORKBENCH=ON`
 (default) builds `earn-your-shape-workbench-cli`, reading one UTF-8 JSON request
 per stdin line and writing one response per stdout line. Emscripten exports
 `lp_request(pointer,size)` and `lp_response_size()`; the returned response pointer

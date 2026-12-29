@@ -1,4 +1,4 @@
-#include "living_physique/VRStartup.hpp"
+#include "adapters/skyrim/VRStartup.hpp"
 #include <stdexcept>
 
 namespace {

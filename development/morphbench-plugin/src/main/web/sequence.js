@@ -1,7 +1,8 @@
 ;(function (global) {
   "use strict";
 
-  const maxOperations = 2048;
+  const { Simulation } = global.LivingPhysiqueWorkbench || require("./workbench.js");
+  const maxOperations = Simulation.maxSteps;
   const minutesPerDay = 24 * 60;
   const example = [
     {kind: "wait", quantity: minutesPerDay},
@@ -44,8 +45,7 @@
     if (!Number.isSafeInteger(cycles) || cycles < 1 || cycles > maxOperations) {
       throw new Error("Укажите от 1 до 2048 целых повторений.");
     }
-    const simulation = new global.LivingPhysiqueWorkbench.Simulation(kernel, config, profile);
-    simulation.act("initial", {day: 0, survival: definition.survival});
+    const simulation = new Simulation(kernel, config, profile, {op: "initial", day: 0, survival: definition.survival});
     const descriptor = simulation.describe();
     const activities = new Map(descriptor.activityMatrix.rows.map(row => [row.activity, row]));
     const plan = [];

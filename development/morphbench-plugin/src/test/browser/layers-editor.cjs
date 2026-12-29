@@ -3,17 +3,14 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const [built,evidence]=process.argv.slice(2).map(value=>path.resolve(value));
 assert.ok(built&&evidence,"Usage: layers-editor.cjs <built plugin> <report.json>");
+const {editorPage}=require("./editor-page.cjs");
 const playwright=require(process.env.LP_PLAYWRIGHT||"playwright");
 const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 (async()=>{
   const browser=await playwright.chromium.launch({executablePath:process.env.LP_CHROME,headless:true});
   const errors=[];
   try{
-    const page=await browser.newPage();page.on("pageerror",error=>errors.push(String(error)));
-    const ids=["activityHead","activityMatrix","morphHead","morphMatrix","rules","globalRules","nutritionRules","rulesSummary","editorStatus"];
-    await page.setContent(ids.map(id=>'<div id="'+id+'"></div>').join("")+
-      '<select id="maleProfile"></select><select id="femaleProfile"></select><select id="nutritionMode"><option>off</option><option>standalone</option><option>survival</option><option>auto</option></select>');
-    for(const name of ["kernel.js","workbench.js","catalog.js","editor.js"])await page.addScriptTag({path:path.join(built,name)});
+    const {page,assets}=await editorPage(browser,built,errors);
     const result=await page.evaluate(async()=>{
       const copy=value=>JSON.parse(JSON.stringify(value)),checks=[];
       const check=(value,name)=>{if(!value)throw new Error(name);checks.push(name);};
@@ -57,6 +54,16 @@ const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest
       const inheritedEditor=mounted(inherited,"probe").editor;
       for(const input of document.querySelectorAll('[data-setting^="morph.Probe.nutrition"]'))input.value="0";
       check(inheritedEditor.draft().profiles[0].matrices.nutrition.rows.length===0,"empty inherited row omitted");
+      const absent=copy(config);absent.profiles[0].matrices.nutrition.rows=[];
+      const blank=mounted(absent,"probe").editor;
+      check(blank.draft().profiles[0].matrices.nutrition.rows.length===0,"zeros do not create a missing row");
+      document.querySelector('[data-setting="morph.Probe.nutritionAbove"]').value="0.25";
+      document.querySelector('[data-setting="morph.Probe.nutritionBelow"]').value="-0.35";
+      const fresh=blank.draft(),rows=fresh.profiles[0].matrices.nutrition.rows;
+      check(rows.length===1&&rows[0].output==="Probe","two edited coefficients share one new row with original spelling");
+      check(rows[0].above.reserve===.25&&rows[0].below.reserve===-.35,"both signs survive one draft");
+      check(absent.profiles[0].matrices.nutrition.rows.length===0,"the new row belongs only to the draft");
+      new LivingPhysiqueWorkbench.Simulation(kernel,fresh,"probe");
       const legacy={schema:1,id:"probe",description:"Legacy editor",supported:true,morphs:[{name:"Probe",above:{arms:.2},below:{arms:-.4},minimum:-2,maximum:2}]};
       const old=mounted({...config,profiles:[legacy]},"probe");
       document.querySelector('[data-setting="morph.Probe.above.arms"]').value="0.7";
@@ -65,7 +72,7 @@ const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest
       new LivingPhysiqueWorkbench.Simulation(kernel,oldDraft,"probe");
       return {checks,passed:true,scope:"Actual browser DOM editor plus compiled C++/WASM parser/replay; no model preview, host, engine or game qualification."};
     });
-    assert.deepEqual(errors,[]);const report={...result,browser:browser.version(),sources:Object.fromEntries(["kernel.js","workbench.js","catalog.js","editor.js"].map(name=>[name,sha(path.join(built,name))]))};
+    assert.deepEqual(errors,[]);const report={...result,browser:browser.version(),sources:Object.fromEntries(assets.map(name=>[name,sha(path.join(built,name))]))};
     fs.mkdirSync(path.dirname(evidence),{recursive:true});fs.writeFileSync(evidence,JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify({passed:true,checks:result.checks.length,report:evidence}));
   }finally{await browser.close();}
 })().catch(error=>{console.error(error.stack);process.exitCode=1;});

@@ -8,6 +8,8 @@ const {PreviewPair}=require(wb);
 const source={};
 function sha(file){return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}
 source.workbench=sha(wb);
+for (const file of ["morphs.js", "preview/catalog.js", "preview/camera.js", "preview/pair.js", "preview/framing.js", "preview/geometry.js"])
+  source[file] = sha(path.join(path.dirname(wb), file));
 // The host reads its helpers and translated strings from the common page
 // bootstrap. Feed real core.js an empty page payload like an isolated iframe.
 globalThis.document={getElementById(id){assert.equal(id,'mb-data');return {textContent:'{"texts":{},"settings":{},"names":{}}'};}};

@@ -117,7 +117,7 @@ async function run() {
     }
     // Use catalog references to the installed BodySlide output. The test
     // never needs its own copies of a body mesh, TRI or skin texture.
-    const catalog = require("./paths.cjs").models(args);
+    const catalog = require("./paths.cjs").models(args.models);
     const training = [["wait/days", 1], ["activity/swim", 600]];
     await ui.mode("off");
     assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
