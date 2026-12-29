@@ -2,6 +2,7 @@
 
 namespace lp {
 void Runtime::Impl::invalidate(bool discard) {
+    vrMenus.startup.cancel();
     ready = false;
     starting = false;
     ++generation;
@@ -114,6 +115,9 @@ bool Runtime::Impl::replaceConfiguration(std::shared_ptr<const Configuration> ca
         if (const auto state = calculation.state(id)) view.desired = state->active;
         if (!view.desired) requestClear(id);
     }
+    // A meal can follow a menu change before the next movement sample.
+    // Revalidate the player now, on this game task, under the new rules.
+    if (ready) (void)observeOrigin(RE::PlayerCharacter::GetSingleton());
     return true;
 }
 void Runtime::suspend() { std::scoped_lock lock(impl_->mutex); impl_->invalidate(true); }

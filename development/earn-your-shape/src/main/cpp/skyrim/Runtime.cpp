@@ -19,6 +19,7 @@ void Runtime::Impl::warnBackpressure() {
 }
 
 void Runtime::Impl::tick(std::uint64_t epoch, Clock::time_point queued) {
+    if (!ready && !starting && !tryInitialVRWorld(epoch)) return;
     std::scoped_lock lock(mutex);
     if (generation != epoch || (!ready && !starting) || !config) return;
     const auto now = Clock::now();
@@ -142,10 +143,14 @@ void Runtime::startTimer() {
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESHitEvent>(this);
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESEquipEvent>(this);
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESSwitchRaceCompleteEvent>(this);
+    if (REL::Module::IsVR()) {
+        if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(&impl_->vrMenus);
+    }
     impl_->timer = std::jthread([this](std::stop_token stop) {
         while (!stop.stop_requested()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
-            if ((!impl_->ready && !impl_->starting) || impl_->pending.exchange(true)) continue;
+            if ((!impl_->ready && !impl_->starting && !impl_->vrMenus.startup.pending()) ||
+                impl_->pending.exchange(true)) continue;
             const auto epoch = impl_->generation.load();
             const auto queued = Clock::now();
             SKSE::GetTaskInterface()->AddTask([this, epoch, queued] {

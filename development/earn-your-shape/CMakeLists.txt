@@ -83,7 +83,7 @@ if(LP_BUILD_TESTS)
     add_test(NAME earn-your-shape-projection-dependency COMMAND "${Python3_EXECUTABLE}" -I
         -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python"
         -p test_projection_dependency.py -v)
-    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation)
+    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation VRStartup)
         string(TOLOWER "${test}" name)
         add_executable(earn-your-shape-${name}-tests src/test/cpp/${test}Tests.cpp)
         target_link_libraries(earn-your-shape-${name}-tests PRIVATE earn-your-shape-core)
@@ -210,6 +210,7 @@ if(LP_BUILD_PLUGIN)
         ${lp_cpp}/skyrim/Api.cpp
         ${lp_cpp}/skyrim/Morphs.cpp
         ${lp_cpp}/skyrim/Session.cpp
+        ${lp_cpp}/skyrim/VRStartup.cpp
         ${lp_cpp}/skyrim/SaveGame.cpp
         ${lp_cpp}/skyrim/Skee.cpp)
     target_include_directories(LivingPhysique PRIVATE "${skee_include}")
