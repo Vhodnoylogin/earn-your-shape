@@ -1,21 +1,25 @@
 # Earn Your Shape
 
-Local copy for the unpublished [Nexus page](https://www.nexusmods.com/skyrimspecialedition/mods/198750).
-The [English](description.bbcode.txt) and [Russian](ru/description.bbcode.txt) text
-describe the two SkyUI selectors in the 0.3.0 candidate. Keep source archives and
-build dependencies on GitHub only. Only the two installable archives belong on Nexus.
-The GitHub release and Nexus candidate have different binary digests. When updating
-GitHub, pair each binary with its own source kit and checksums.
+Publication materials for the [Nexus page](https://www.nexusmods.com/skyrimspecialedition/mods/198750).
+The [English](description.bbcode.txt) and [Russian](ru/description.bbcode.txt) drafts
+describe the two SkyUI selectors introduced in 0.3.0. Only the installable
+archives belong on Nexus. Keep the matching source kit and build inputs on GitHub.
+
+The [0.3.1 update](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.1)
+replaced the game archive on both sites. Nexus file 870701 matched the
+[verified FOMOD](../../../../../test/release/0.3.1.md) by SHA-256.
+The optional editor stayed at 0.3.0.
 
 | Listing | Purpose |
 | --- | --- |
 | Earn Your Shape | One FOMOD for all three modes and the optional SkyUI menu |
-| Earn Your Shape - MorphBench Editor | Optional preview and configuration editor for MorphBench 0.11.0 |
+| Earn Your Shape - MorphBench Editor | Optional preview and configuration editor for MorphBench 0.11.0 and 0.12.0 |
 
 [File descriptions and changelog](../0.3.0/publication-notes.md) accompany the two downloads.
 
 The [cover illustration](Earn-Your-Shape-Split.png) was generated with OpenAI
-ImageGen from the owner's sketch. It shows one adventurer from the waist up,
+ImageGen from the owner's sketch. The Nexus version carries the game and mod
+titles. It shows one adventurer from the waist up,
 slim on the viewer's left and muscular on the right. Keep it separate from
 gameplay evidence and identify it as artwork when used.
 
