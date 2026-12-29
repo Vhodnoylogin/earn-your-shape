@@ -119,11 +119,16 @@ module.exports = async function replay({ Simulation, config, kernel, wasm, base,
   await test("the 2048 step boundary is identical for manual actions and saved reports", async () => {
     // This exercises the JS command budget independently of native simulation speed.
     let calls = 0;
+    const point = day => ({ state: [day], day, regions: {} });
+    let batches = 0;
     const transport = {
-      request({ day, state }) {
+      request({ op, day, state, steps }) {
         ++calls;
-        const time = day ?? state[0];
-        return { state: [time], day: time, regions: {} };
+        if (op !== "sequence") return point(day ?? state[0]);
+        ++batches;
+        equal(steps.length, 16, "Each batch uses the full protocol limit");
+        equal(state[0] + 1, steps[0].day, "Replay resumes at the previous endpoint");
+        return { results: steps.map(step => point(step.day)) };
       },
     };
     const simulation = new Simulation(transport, {}, "test");
@@ -132,6 +137,7 @@ module.exports = async function replay({ Simulation, config, kernel, wasm, base,
     const full = simulation.snapshot("limit");
     equal(full.trace.length, Simulation.maxSteps, "Trace and operation storage are both bounded");
     const next = Simulation.fromReport(transport, "test", full);
+    equal(batches, 128, "A full import uses one request per group of 16 steps");
     equal(next.result.state, [2048], "A full scenario can still be imported");
     const before = calls;
     ++report.assertions;
