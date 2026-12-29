@@ -244,18 +244,20 @@ if(LP_REPRODUCIBLE_RELEASE)
         set(lp_release_options "${lp_release_options}" PARENT_SCOPE)
     endfunction()
 
-    lp_map_release_path("${PROJECT_SOURCE_DIR}" "earn-your-shape")
-    lp_map_release_path("${PROJECT_BINARY_DIR}" "build")
+    # MSVC applies the first matching mapping. The offline kit puts the SDK
+    # under target/deps and CLAW under external/, both inside the source tree.
     lp_map_release_path("${projection_source}" "projection")
+    if(LP_BUILD_PLUGIN)
+        lp_map_release_path("${LP_COMMONLIB_DIR}" "commonlib")
+        lp_map_release_path("${skee_include}" "race-menu")
+    endif()
     set(prefix_index 0)
     foreach(prefix IN LISTS CMAKE_PREFIX_PATH)
         lp_map_release_path("${prefix}" "dependencies/${prefix_index}")
         math(EXPR prefix_index "${prefix_index} + 1")
     endforeach()
-    if(LP_BUILD_PLUGIN)
-        lp_map_release_path("${LP_COMMONLIB_DIR}" "commonlib")
-        lp_map_release_path("${skee_include}" "race-menu")
-    endif()
+    lp_map_release_path("${PROJECT_BINARY_DIR}" "build")
+    lp_map_release_path("${PROJECT_SOURCE_DIR}" "earn-your-shape")
 
     # The test executables use __FILE__ to locate their source-tree fixtures.
     foreach(target IN ITEMS earn-your-shape-core earn-your-shape-deferred earn-your-shape-workbench

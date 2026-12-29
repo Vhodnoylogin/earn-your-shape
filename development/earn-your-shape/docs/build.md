@@ -149,6 +149,9 @@ python development/earn-your-shape/tools/build.py all --reproducible --offline -
 The equivalent CMake option is `LP_REPRODUCIBLE_RELEASE=ON`. It maps diagnostic
 paths from the source and build directories and the configured dependencies to
 stable names, and enables deterministic compilation and linking for Release.
+Keep SDK and projection path mappings before the source root. Otherwise
+the offline kit embeds a different CommonLib diagnostic path for the same
+header when the SDK lives inside the checkout under `target/deps`.
 Run reference builds serially and compare the resulting DLL and archives by
 SHA-256. Packaging also requires identical compiled Papyrus and menu inputs.
 
