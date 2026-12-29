@@ -37,7 +37,9 @@ def main(path):
         raise RuntimeError("Missing SKSE identity or version")
     # Address Library, both structure layouts and Address Library v5 support.
     if meta.independence != 1 or meta.extended & 3 != 3 or any(meta.runtimes) or meta.minimum_skse:
-        raise RuntimeError("Expected Address Library discovery without a version list")
+        raise RuntimeError(f"Unexpected compatibility data: flags={meta.independence}, "
+                           f"extended={meta.extended}, versions={list(meta.runtimes)}, "
+                           f"minimum={meta.minimum_skse}")
 
     query = dll.SKSEPlugin_Query
     query.argtypes = (c.POINTER(Host), c.POINTER(PluginInfo))

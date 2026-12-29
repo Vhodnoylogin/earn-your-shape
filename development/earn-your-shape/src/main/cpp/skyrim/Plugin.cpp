@@ -72,20 +72,23 @@ void message(SKSE::MessagingInterface::Message* m) {
 }
 } // namespace
 
-// CommonLib selects the runtime layout. SKSE checks its matching Address Library.
-SKSE_EXPORT constinit SKSE::PluginDeclaration SKSEPlugin_Version({
-    .Version = {LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0},
-    .Name = "LivingPhysique",
-    .Author = "Vhodnoylogin",
-    .StructCompatibility = SKSE::StructCompatibility::Independent,
-    .RuntimeCompatibility = SKSE::VersionIndependence::AddressLibrary,
-});
+// PluginVersionData keeps the unused runtime list zeroed. CommonLib handles
+// both sides of the 1.6.629 layout change in this multi-target build.
+SKSE_PLUGIN_VERSION = [] {
+    SKSE::PluginVersionData version{};
+    version.PluginVersion({LP_VERSION_MAJOR, LP_VERSION_MINOR, LP_VERSION_PATCH, 0});
+    version.PluginName("LivingPhysique");
+    version.AuthorName("Vhodnoylogin");
+    version.UsesAddressLibrary();
+    version.UsesNoStructs();
+    return version;
+}();
 
 SKSE_PLUGIN_QUERY(const SKSE::QueryInterface* skse, SKSE::PluginInfo* info) {
     if (!info || !isGame(skse)) return false;
     info->infoVersion = SKSE::PluginInfo::kVersion;
-    info->name = SKSEPlugin_Version.GetName().data();
-    info->version = SKSEPlugin_Version.GetVersion().pack();
+    info->name = SKSEPlugin_Version.GetPluginName().data();
+    info->version = SKSEPlugin_Version.GetPluginVersion().pack();
     return true;
 }
 extern "C" __declspec(dllexport) std::uint32_t LP_CopyActorReadbackV1(
