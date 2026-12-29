@@ -109,11 +109,16 @@ bool Runtime::Impl::replaceConfiguration(std::shared_ptr<const Configuration> ca
         view.receiptOrigin = {}; // New configuration needs a safe collection witness.
         view.force = true; view.movement.reset(); view.resultToken = 0;
         if (const auto state = calculation.state(id)) view.desired = state->active;
-        if (!view.desired) requestClear(id);
+        if (!view.desired) {
+            requestClear(id);
+        } else if (ready && (id == playerID || view.handle)) {
+            // A meal or hit can precede the next actor scan. Recheck bound
+            // actors under the new rules here, while still on the game task.
+            auto* actor = id == playerID ? RE::PlayerCharacter::GetSingleton()
+                                         : RE::TESForm::LookupByID<RE::Actor>(id);
+            (void)observeOrigin(actor);
+        }
     }
-    // A meal can follow a menu change before the next movement sample.
-    // Revalidate the player now, on this game task, under the new rules.
-    if (ready) (void)observeOrigin(RE::PlayerCharacter::GetSingleton());
     return true;
 }
 void Runtime::suspend() { std::scoped_lock lock(impl_->mutex); impl_->invalidate(true); }
