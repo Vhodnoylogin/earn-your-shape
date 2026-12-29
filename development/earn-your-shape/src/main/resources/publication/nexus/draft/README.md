@@ -2,9 +2,10 @@
 
 Local copy for the unpublished [Nexus page](https://www.nexusmods.com/skyrimspecialedition/mods/198750).
 The [English](description.bbcode.txt) and [Russian](ru/description.bbcode.txt) text
-refer to the 0.3.0 illustrations and test results. Keep source archives and
-build dependencies on GitHub only. Link the matching GitHub source kit from
-the download description. Only the two installable archives belong on Nexus.
+describe the two SkyUI selectors in the 0.3.0 candidate. Keep source archives and
+build dependencies on GitHub only. Only the two installable archives belong on Nexus.
+The GitHub release and Nexus candidate have different binary digests. When updating
+GitHub, pair each binary with its own source kit and checksums.
 
 | Listing | Purpose |
 | --- | --- |

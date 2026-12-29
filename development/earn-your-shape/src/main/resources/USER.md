@@ -25,11 +25,11 @@ when continuing a save that already has the menu.
    NIF and matching TRI together in the winning mod. Earn Your Shape supplies
    profiles for HIMBO, CBBE, CBBE 3BA and BHUNP. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Open **EarnYourShape-0.3.0-SE.zip** in the mod manager. Select one starting
-   mode and choose whether to install the SkyUI configuration menu. With SkyUI,
+3. Open **EarnYourShape-0.3.0-SE.zip** in the mod manager. The installer sets an
+   initial mode. Keep the recommended SkyUI menu to change both options in game. To use it,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save
-   already uses it. Replace any older installation in full. CLAW and Morphbench are optional and run independently.
+   already uses it. Replace any older installation in full. CLAW and MorphBench are optional and run independently.
 4. Edit `SKSE/Plugins/LivingPhysique/settings.json` in your mod. Use `himbo`
    for `maleProfile`. Set `femaleProfile` to `3ba` (default), `cbbe` or `bhunp`
    to match your installed body. These are global selections by sex. For custom
@@ -65,7 +65,7 @@ over time. No unseen exercise or meals are invented.
 
 ## Nutrition and SkyUI
 
-The installer sets `nutrition.mode`. With the optional menu, open **Mod
+Open **Mod
 Configuration → Earn Your Shape → General → Mode** after SkyUI registers it.
 
 | Choice | JSON mode | Effect |
@@ -135,14 +135,14 @@ a supported form resumes the saved condition and excludes the transformed
 interval, including across save/load. Disabled scopes, death and an unsupported
 selected profile clear Earn Your Shape's contributions.
 
-## Optional Morphbench editor
+## Optional MorphBench editor
 
 Load the editor ZIP into MorphBench and select a compatible mesh with TRI
-morphs. In **Симуляция**, add actions with **+**, set the quantities and use
-pauses to advance game time. Select **Запуск симуляции** to compare the original
+morphs. In **Simulation** (**Симуляция**), add actions with **+**, set the quantities and use
+pauses to advance game time. Select **Run simulation** (**Запуск симуляции**) to compare the original
 body on the left with the simulated body on the right.
 
-Use **Матрица** to edit the activity and morph matrices, regional rates and
+Use **Matrix** (**Матрица**) to edit the activity and morph matrices, regional rates and
 nutrition rules. Check the nutrition mode and the in-game body profiles, then use
 **Экспорт матрицы для мода · ZIP** and download the prepared file in MorphBench.
 Install `EarnYourShape-Matrix.zip` as a separate higher-priority mod. It supplies

@@ -34,8 +34,8 @@ SkyUI's runtime scripts; leave its ESP disabled when SkyUI is absent. Its plugin
 has only Skyrim.esm as a master and no ESM/ESL flag. No VR ESL support dependency
 is introduced. Compilation and record checks do not qualify an SE/AE/VR menu.
 
-In 0.3.0 the FOMOD installs one starting mode with or without the menu.
-In that version the default action reloaded the file. See the
+The FOMOD recommends SkyUI and still allows a no-menu installation. An
+initial mode only seeds a save. See the [two-selector checks](../src/test/release/actor-scope.md), the previous
 [SE checks](../src/test/release/0.3.0.md) and the [0.2.0 report](release-0.2.0.md).
 The following run describes the earlier November pair.
 

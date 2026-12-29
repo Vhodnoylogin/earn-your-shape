@@ -25,6 +25,14 @@ registered mod and English labels, changes modes and verifies the native
 value and rendered text again after save/load. Use a clean profile where
 Earn Your Shape registers first. Unexpected entries fail the scenario.
 
+For a single installation with SkyUI and the default muscle-only configuration,
+use the `--via-menu` option for modes 1 and 2. This checks the in-game selectors
+before testing meals. Register only the read-only actor getters of LPReleaseRead
+in Autotest subject_reads. Never poll Settle, mode or scope changes, movement
+or inventory commands. For Survival, also provide the read-only LPReleaseSurvival
+helper and the verified localized text and ordered choices from Survival_StartPrompt.
+See the [actual SE checks](release/actor-scope.md).
+
 The [actor scope scenario](release/actor_scope.py) requires the menu, default
 player-only settings, HIMBO with ArmsFore, LPReleaseRead and a clean QASmoke
 world. Generate its JSON with one output path. Use only a managed, disposable

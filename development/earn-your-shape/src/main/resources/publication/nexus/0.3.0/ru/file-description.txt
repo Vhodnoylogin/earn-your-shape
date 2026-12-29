@@ -1,2 +1,1 @@
-Один FOMOD для трёх режимов и опционального меню SkyUI. Замените предыдущую установку. Исходный код и зависимости доступны на GitHub.
-https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip
+Мод для Skyrim Special Edition. В SkyUI откройте Earn Your Shape → General и выберите режим питания и персонажей. По умолчанию меняются только мышцы игрока. Один FOMOD включает варианты с меню и без него.

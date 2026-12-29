@@ -24,6 +24,6 @@ original PNG files as comparison pairs with the same view suffix.
 | neutral | rested | Change from starting shape after the full ninety days |
 | balanced | surplus | Waist and abdomen at the same training level |
 
-The page describes accelerated, scripted tests. Keep original screenshots
+The demonstration videos use accelerated, scripted tests. Keep original screenshots
 and the public measurements separate from logs, saves, body assets and
 machine configuration.

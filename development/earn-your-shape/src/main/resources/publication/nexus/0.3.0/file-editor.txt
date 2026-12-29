@@ -1,1 +1,1 @@
-Optional add-on for Morphbench 0.11. Preview workouts, adjust body profiles and export settings. Load this ZIP in Morphbench. It is a separate tool, independent of the Skyrim installation.
+Optional add-on for MorphBench 0.11.0. Queue actions and rest, compare the starting and final body, then edit and export matrices. Load this ZIP in MorphBench. Skyrim does not need the editor.

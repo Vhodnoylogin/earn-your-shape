@@ -1,2 +1,1 @@
-One FOMOD for all three modes and optional SkyUI. Replace your previous installation. Source and build dependencies are on GitHub.
-https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip
+The game mod for Skyrim Special Edition. In SkyUI, open Earn Your Shape → General to choose a nutrition mode and who trains. The default is muscle only for the player. One FOMOD includes the menu and a no-menu option.

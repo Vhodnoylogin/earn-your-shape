@@ -1,60 +1,47 @@
-[size=5][b]Earn Your Shape[/b][/size]
+Inspired by [url=https://www.nexusmods.com/skyrimspecialedition/mods/13434]Pumping Iron - Dynamic Muscle Growth[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/mods/50371]Stay In Shape - A Pumping Iron Addon[/url], [b]Earn Your Shape[/b] lets characters build muscle through training and gain body fat when they eat more than they burn. Long breaks cost muscle. Prolonged hunger burns fat and eventually muscle too.
 
-You can tell a swimmer from a swordsman. Run between holds and you build up your legs. Fight in melee and you work your arms, shoulders and chest. Swim regularly and all six regions get a workout. Take a long break and the change gradually fades.
+Designed for [b]HIMBO[/b] and [b]CBBE[/b] bodies with morphs, including CBBE 3BA.
 
-Earn Your Shape uses RaceMenu to change your physique. Your skills, health, stamina and base weight stay the same.
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
 
-[url=https://github.com/Vhodnoylogin/earn-your-shape/blob/main/development/earn-your-shape/docs/guide.ru.md]Руководство по установке на русском языке[/url]
+[size=4][color=#D0B17A][b]Choose your mode[/b][/color][/size]
 
-[size=4][b]Choose a mode at installation[/b][/size]
+Open [b]Mod Configuration → Earn Your Shape → General[/b] in SkyUI. You can switch [b]Mode[/b] at any time. Your choices are saved with your character.
 
-[b]1. Muscle only[/b]
-Build muscle through activity and lose it through inactivity. Food has no effect.
+[b]Muscle only[/b] — Train to build muscle. Muscles you stop using gradually shrink. Food has no effect.
 
-[b]2. Muscle and body fat[/b]
-Ordinary meals refill an energy reserve. Time and exercise spend it. A surplus softens muscle definition and adds body fat. A sustained deficit slows growth and costs muscle, even with regular exercise. At minimum reserve, muscle gain stops. Food restores energy and training rebuilds the muscle.
+[b]Muscle and body fat[/b] — Meals replenish your energy reserves. Time and exercise use them up. Eat enough to maintain muscle. A surplus adds body fat and softens muscle definition.
 
-By default the character uses three portions per game day at rest. A food item counts as one portion regardless of type. Potions do not count. Exercise costs extra even after reaching the daily training cap. Ten minutes of swimming cost another 0.48 portions.
+[b]Muscle and body fat (Survival)[/b] — Bethesda’s Survival Mode tracks the player’s hunger. Once you’re well fed, extra food adds to your reserves. If Survival Mode is off, nutrition pauses.
 
-[b]3. Muscle and body fat (Survival)[/b]
-Enable Bethesda's Survival Mode separately. Earn Your Shape reads its hunger level for the player and leaves the official system in control. There is no second daily maintenance charge. Food adds reserves only when hunger is below the first hunger stage. If Survival is off or unavailable, nutrition pauses. You can still train.
+Under [b]Applies to[/b], choose [b]Player only[/b], [b]Player and followers[/b] or [b]Player and all NPCs[/b]. Each character trains independently. The last option includes followers and other eligible NPCs as you encounter them.
 
-[size=4][b]What counts as exercise?[/b][/size]
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
 
-Walking, running, sprinting, sneaking and swimming count time spent moving. Melee and archery hits count on contact. Blocking an incoming hit counts too.
+[size=4][color=#D0B17A][b]What builds muscle?[/b][/color][/size]
 
-Arms, shoulders, chest, core, back and legs progress separately. Each has its own daily limit and a day of grace after the last workout. A long break can take you below your starting shape. Waiting, sleeping and fast travel advance time without adding exercise.
-
-Only the player is active by default. You can enable companions and other NPCs separately in the settings. Each character's progress is stored in the SKSE co-save.
-
-[size=4][b]Installation and updates[/b][/size]
-[list=1]
-[*]Back up your save and its matching SKSE co-save. Install [url=https://skse.silverlock.org/]SKSE[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library[/url], RaceMenu with BodyMorph enabled and the Microsoft Visual C++ x64 runtime. Match the plugins to your game version.
-[*]Install your body and its requirements. In [url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] enable [b]Build Morphs[/b] for the body and outfits. The matching NIF and TRI files must win conflicts together.
-[*]Open the main ZIP in MO2 or Vortex. Select one starting mode and choose whether to install the SkyUI menu. Replace the previous installation, including versions named Living Physique. Keep just one copy. The script names, ESP, settings folder and RaceMenu key are unchanged. Keep the menu if your save already uses it.
-[*]For the menu, install [url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] and enable LivingPhysiqueMCM.esp after it. Without the menu, Earn Your Shape adds no ESP.
-[*]Open [font=Courier New]SKSE/Plugins/LivingPhysique/settings.json[/font]. The default male profile is [b]himbo[/b]. Set femaleProfile to [b]3ba[/b] (default), [b]cbbe[/b] or [b]bhunp[/b] to match the installed body. Save custom settings in a higher priority mod.
-[*]Launch through SKSE. Compare the same outfit and pose after several game days. Early changes can be subtle.
+[list]
+[*][b]Walking and sneaking[/b] train your legs and core.[/*]
+[*][b]Running and sprinting[/b] work your legs, core and back.[/*]
+[*][b]Swimming[/b] trains all six regions — arms, shoulders, chest, core, back and legs.[/*]
+[*][b]Melee hits[/b] build your upper body and core. Power attacks count more. Unarmed hits and bashes count too.[/*]
+[*][b]Bow and crossbow hits[/b] work your back, shoulders, arms and core.[/*]
+[*][b]Blocking a hit[/b] trains your arms, shoulders, chest and core.[/*]
 [/list]
 
-With SkyUI, open [b]Mod Configuration → Earn Your Shape → General → Mode[/b]. The choice is saved with that character and overrides the installer setting. Use the default action on Mode to return to your installed configuration.
+Each region has its own daily training limit. After one in-game day without training, that region starts to lose muscle.
 
-[size=4][b]Reading the comparisons[/b][/size]
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
 
-The comparison sliders show the same [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] character with [url=https://www.nexusmods.com/skyrimspecialedition/mods/65402]BnP[/url] skin and a covered BodySlide build. A test script reported ten minutes of swimming a day for 30 days, followed by 60 days off. The calendar was accelerated. The food comparison uses the trained character and 42 separate apple consumption events to show a full energy reserve. Each pair uses a fixed camera and base weight. Look at the side view to see the change in the abdomen. The skin textures stay the same, so some muscle definition remains visible. Idle animations continue during capture.
+[size=4][color=#D0B17A][b]Requirements[/b][/color][/size]
 
-[url=https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.0]Interactive gallery from 0.3.0 in English and Russian[/url] — download the Gallery ZIP, extract it and open index.html.
+[list]
+[*][url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] and the [url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url].[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] with BodyMorph enabled. Match SKSE, Address Library and RaceMenu to your game version.[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] for the in-game settings.[/*]
+[*]A matching body and morphs — [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] for men, [url=https://www.nexusmods.com/skyrimspecialedition/mods/198]CBBE[/url] or CBBE [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]3BA[/url] for women. A [url=https://www.nexusmods.com/skyrimspecialedition/mods/31126]BHUNP[/url] profile is also included.[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] with [b]Build Morphs[/b] for your body and outfits, unless they already have matching morphs.[/*]
+[*]Bethesda’s Survival Mode only for the third mode.[/*]
+[/list]
 
-[size=4][b]Compatibility[/b][/size]
-
-The [url=https://github.com/Vhodnoylogin/earn-your-shape/blob/main/development/earn-your-shape/src/test/release/0.3.0.md]game checks and known startup issues[/url] cover Skyrim SE 1.7.104 for Windows x64. Other game versions, VR and every combination of outfits and presets have not been tested. Vanilla bodies and plain UNP Renewal lack matching profiles. Meshes, textures and presets are separate downloads.
-
-Earn Your Shape writes its own [font=Courier New]LivingPhysique.Morphs[/font] key. Other keys are preserved. RaceMenu's aggregation setting affects how morphs combine. If a change is missing, check the selected profile, the winning TRI file and LivingPhysique.log.
-
-The optional [url=https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0]MorphBench 0.11.0[/url] editor lets you preview workouts and export profiles. You can play without installing Morphbench or CLAW.
-
-Free and open source. The original code is licensed under MIT. Third-party dependencies have their own terms. [url=https://github.com/Vhodnoylogin/earn-your-shape]Player guides on GitHub[/url] · [url=https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.0/EarnYourShape-0.3.0-source.zip]Corresponding source and build dependencies[/url]
-
-[size=4][b]Inspiration[/b][/size]
-
-Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] for asking about [url=https://www.nexusmods.com/skyrimspecialedition/mods/13434]Pumping Iron[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/mods/50371]Stay In Shape[/url] on the CLAW discussion page. That question inspired Earn Your Shape. All three mods are optional.
+Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] for the question that started this project.   ·   [url=https://github.com/Vhodnoylogin/earn-your-shape]GitHub[/url]
