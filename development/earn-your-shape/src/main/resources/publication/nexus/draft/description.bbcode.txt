@@ -44,4 +44,9 @@ Each region has its own daily training limit. After one in-game day without trai
 [*]Bethesda’s Survival Mode only for the third mode.[/*]
 [/list]
 
-Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] for the question that started this project.   ·   [url=https://github.com/Vhodnoylogin/earn-your-shape]GitHub[/url]
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+[size=4][color=#D0B17A][b]Credits & source[/b][/color][/size]
+Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/users/38219]Gopher[/url] for Pumping Iron and to [url=https://www.nexusmods.com/skyrimspecialedition/users/5201727]JaySerpa[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/users/2129870]Tsaxaman[/url] for Stay In Shape. Both mods inspired Earn Your Shape. Thanks also to [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] for the question that started this project.
+
+[url=https://github.com/Vhodnoylogin/earn-your-shape]Source and reproducible build on GitHub[/url]
+[img]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img]

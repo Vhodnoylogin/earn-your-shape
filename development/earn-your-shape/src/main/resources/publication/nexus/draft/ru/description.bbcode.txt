@@ -44,4 +44,9 @@
 [*]Официальный режим выживания Bethesda требуется только для третьего режима.[/*]
 [/list]
 
-Спасибо [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] за вопрос, с которого начался этот проект.   ·   [url=https://github.com/Vhodnoylogin/earn-your-shape]GitHub[/url]
+[center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
+[size=4][color=#D0B17A][b]Благодарности и исходный код[/b][/color][/size]
+Спасибо [url=https://www.nexusmods.com/skyrimspecialedition/users/38219]Gopher[/url] за Pumping Iron, а [url=https://www.nexusmods.com/skyrimspecialedition/users/5201727]JaySerpa[/url] и [url=https://www.nexusmods.com/skyrimspecialedition/users/2129870]Tsaxaman[/url] за Stay In Shape. Оба мода вдохновили меня на создание Earn Your Shape. Отдельное спасибо [url=https://www.nexusmods.com/skyrimspecialedition/mods/194798?tab=posts&comment_id=178770588#comment-178770588]Krou705[/url] за вопрос, с которого начался этот проект.
+
+[url=https://github.com/Vhodnoylogin/earn-your-shape]Исходный код и воспроизводимая сборка на GitHub[/url]
+[img]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img]

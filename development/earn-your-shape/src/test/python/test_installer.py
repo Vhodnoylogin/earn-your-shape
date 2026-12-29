@@ -71,6 +71,9 @@ class InstallerTests(unittest.TestCase):
                 self.assertIn(f"/mods/{mod}]", description)
             self.assertNotIn("Living Physique", description)
             self.assertNotIn("-source.zip", description)
+            footer = description.rstrip().splitlines()
+            self.assertTrue(footer[-2].startswith("[url=https://github.com/Vhodnoylogin/earn-your-shape]"))
+            self.assertRegex(footer[-1], r"^\[img\]https://staticdelivery\.nexusmods\.com/[^\[]+\[/img\]$")
             self.assertLessEqual(len((lang / "summary.txt").read_text(encoding="utf-8").strip()), 350)
 
     def test_require_complete_inputs(self):
