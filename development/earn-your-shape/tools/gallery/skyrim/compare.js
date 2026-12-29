@@ -83,6 +83,10 @@ function render(){
    b.setAttribute("aria-pressed",String(b.dataset.pair===pair));
  });
  setViews();
+ if ($("menu-link")) {
+   text("menu-link", t("SkyUI screenshots →", "Меню SkyUI →"));
+   $("menu-link").href = "Menu/index.html?" + new URLSearchParams({lang:ru?"ru":"en", pair, view});
+ }
  [...pair].forEach(showFrame);
  divider();
 }
