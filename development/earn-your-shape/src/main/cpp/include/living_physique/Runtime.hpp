@@ -2,6 +2,7 @@
 #include <RE/Skyrim.h>
 #include <SKSE/SKSE.h>
 #include <memory>
+#include <optional>
 
 namespace lp {
 struct ReadbackV1;
@@ -24,7 +25,9 @@ public:
     float nutritionReserve(RE::FormID actor = 0x14);
     std::string nutritionStatus(RE::FormID actor = 0x14);
     std::int32_t nutritionMode() const;
-    bool queueNutritionMode(std::int32_t choice, bool legacyRestore = false);
+    std::int32_t actorScope() const;
+    bool queueNutritionMode(std::optional<std::int32_t> choice, bool legacyRestore = false);
+    bool queueActorScope(std::optional<std::int32_t> choice);
     bool hasState(RE::FormID actor) const;
     bool isReady() const;
     bool copyReadback(RE::FormID actor, ReadbackV1& output) const;
@@ -33,6 +36,8 @@ public:
     RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent*, RE::BSTEventSource<RE::TESEquipEvent>*) override;
     RE::BSEventNotifyControl ProcessEvent(const RE::TESSwitchRaceCompleteEvent*, RE::BSTEventSource<RE::TESSwitchRaceCompleteEvent>*) override;
 private:
+    enum class MenuSetting { nutrition, actors };
+    bool queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore);
     Runtime();
     ~Runtime();
     struct Impl;

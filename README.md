@@ -22,7 +22,7 @@ Running trains your legs, melee works your upper body and swimming uses all
 six regions. Each region develops separately. Long breaks cost muscle.
 Your skills, stats and base weight stay the same.
 
-Open the game installer in MO2 or Vortex and choose one starting mode.
+Choose a mode in the SkyUI menu. The installer provides its initial value.
 
 | Mode | What changes |
 | --- | --- |
@@ -30,8 +30,12 @@ Open the game installer in MO2 or Vortex and choose one starting mode.
 | Muscle and body fat | Exercise and time spend reserves. Eating replenishes them. A sustained deficit costs muscle. A surplus adds body fat. |
 | Muscle and body fat (Survival) | Bethesda's Survival Mode supplies hunger. With Survival disabled, nutrition pauses. |
 
-The [SkyUI menu](development/earn-your-shape/docs/mcm.md) is a separate installer choice.
-It lets you switch modes for a save. Without the menu, no ESP is required.
+Open **Mod Configuration → Earn Your Shape → General** in the
+[SkyUI menu](development/earn-your-shape/docs/mcm.md). **Mode** controls nutrition.
+**Applies to** includes only the player, the player and current followers,
+or the player and all eligible NPCs. Each actor has independent progress.
+Both choices are saved with the character. The menu is recommended.
+The no-menu option works without an ESP or SkyUI.
 If updating a save that already uses the menu, keep it installed.
 
 Use SKSE, Address Library, RaceMenu with BodyMorph and a matching BodySlide

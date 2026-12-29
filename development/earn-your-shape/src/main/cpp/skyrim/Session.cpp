@@ -16,19 +16,15 @@ void Runtime::Impl::invalidate(bool discard) {
     companions.clear(); companionCursor = 0;
     if (discard) {
         calculation.clear(); inbox.clear(); loaded.reset(); loadedRecords.clear();
-        sessionClock = {}; nutritionSelection = {}; corrupt = runtimeFault = false;
+        sessionClock = {}; menu = {}; corrupt = runtimeFault = false;
     }
 }
 
 void Runtime::Impl::startSession() {
-    if (const auto mode = nutritionSelection.overrideMode(); mode && *mode != config->settings.nutrition.mode) {
-        try {
-            auto resolved = std::make_shared<Configuration>(*config);
-            resolved->settings.nutrition.mode = *mode;
-            config = std::move(resolved);
-        } catch (const std::bad_alloc&) {
-            return; // Retry startup before accepting observations under any mode.
-        }
+    try {
+        config = menu.resolve(config, fileConfig);
+    } catch (const std::bad_alloc&) {
+        return; // Retry before any observations can enter under the wrong scope.
     }
     starting = false;
     auto checkpointDay = sessionClock.day();
@@ -121,7 +117,7 @@ void Runtime::revert() { suspend(); }
 void Runtime::beginSession(bool fresh) {
     std::scoped_lock lock(impl_->mutex);
     impl_->invalidate(fresh);
-    if (fresh) impl_->nutritionSelection.useFile();
+    if (fresh) impl_->menu.useFile();
     // The first safe startup applies the staged override before the queue runs.
     impl_->config = impl_->fileConfig;
     impl_->starting = !impl_->corrupt;
