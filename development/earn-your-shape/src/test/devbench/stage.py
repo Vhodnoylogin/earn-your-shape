@@ -41,7 +41,7 @@ def stage(source, tools_pin, apply):
     payload = {source / "src" / path.name: path.read_bytes() for path in
                (RECIPE / "LivingPhysiqueReadback.h", RECIPE / "LivingPhysiqueReadback.cpp",
                 RECIPE / "ReadbackSnapshot.hpp",
-                ROOT / "src/main/cpp/include/living_physique/Readback.hpp")}
+                ROOT / "src/main/adapters/skyrim/Readback.hpp")}
     temporary = tools.with_name("Tools.cpp.lp-readback.tmp")
     if any(path.exists() for path in (*payload, temporary)):
         raise ValueError("Already staged or colliding source files in external checkout")

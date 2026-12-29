@@ -1,6 +1,7 @@
-#include "living_physique/Deferred.hpp"
-#include "living_physique/Observation.hpp"
-#include "living_physique/PapyrusActivity.hpp"
+#include "config/Config.hpp"
+#include "scheduling/Deferred.hpp"
+#include "scheduling/Observation.hpp"
+#include "papyrus/PapyrusActivity.hpp"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>

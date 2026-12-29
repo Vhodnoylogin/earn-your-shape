@@ -13,13 +13,33 @@ set(LP_SKEE_HEADER "" CACHE FILEPATH "Pinned official RaceMenu IPluginInterface.
 
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(Threads REQUIRED)
-set(lp_cpp src/main/cpp)
+set(lp_main src/main)
 # One portable source list feeds the native library and the Morphbench build.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${lp_cpp}/model-sources.txt")
-file(STRINGS "${lp_cpp}/model-sources.txt" model_sources)
-list(TRANSFORM model_sources PREPEND "${lp_cpp}/")
-add_library(earn-your-shape-core STATIC ${model_sources})
-target_include_directories(earn-your-shape-core PUBLIC src/main/cpp/include)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${lp_main}/model-sources.txt")
+file(STRINGS "${lp_main}/model-sources.txt" model_sources)
+# Compile the same manifest as the WASM editor, with explicit link boundaries.
+# Gameplay modules must not pull in SKSE, JSON or the projection API.
+add_library(earn-your-shape-common INTERFACE)
+target_include_directories(earn-your-shape-common INTERFACE ${lp_main})
+function(eys_model_module name directories)
+    set(sources ${model_sources})
+    list(FILTER sources INCLUDE REGEX "^(${directories})/")
+    list(TRANSFORM sources PREPEND "${lp_main}/")
+    add_library(earn-your-shape-${name} STATIC ${sources})
+    target_link_libraries(earn-your-shape-${name} PUBLIC earn-your-shape-common ${ARGN})
+    if(MSVC)
+        target_compile_options(earn-your-shape-${name} PRIVATE /W4 /permissive- /utf-8 /fp:strict)
+    else()
+        target_compile_options(earn-your-shape-${name} PRIVATE -fno-fast-math -ffp-contract=off)
+    endif()
+endfunction()
+eys_model_module(fitness fitness)
+eys_model_module(hunger hunger)
+eys_model_module(simulation simulation earn-your-shape-fitness earn-your-shape-hunger)
+eys_model_module(morphs morphs earn-your-shape-simulation)
+eys_model_module(serialization serialization earn-your-shape-simulation)
+eys_model_module(core "actors|config" earn-your-shape-morphs earn-your-shape-serialization)
+
 set(CLAW_COMMON "" CACHE PATH "CLAW development/common part (defaults to the sibling checkout)")
 option(LP_DEPENDENCIES_OFFLINE "Forbid fetching build dependencies" OFF)
 if(LP_DEPENDENCIES_OFFLINE)
@@ -50,32 +70,31 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 file(READ "${PROJECT_BINARY_DIR}/projection-inputs.json" projection_inputs)
 string(JSON MORPH_MATRIX_PROJECTION_HEADER_SHA256 GET "${projection_inputs}" files "include/Projection.h")
 add_subdirectory("${projection_source}/src" "${CMAKE_CURRENT_BINARY_DIR}/projection")
-target_link_libraries(earn-your-shape-core PRIVATE morph-matrix-projection)
+target_link_libraries(earn-your-shape-morphs PRIVATE morph-matrix-projection)
 
 target_link_libraries(earn-your-shape-core PUBLIC nlohmann_json::nlohmann_json)
 add_library(earn-your-shape-deferred STATIC
-    ${lp_cpp}/scheduling/Admission.cpp
-    ${lp_cpp}/scheduling/Checkpoint.cpp
-    ${lp_cpp}/scheduling/Deferred.cpp
-    ${lp_cpp}/scheduling/Observation.cpp
-    ${lp_cpp}/scheduling/Worker.cpp
-    ${lp_cpp}/serialization/DeferredSave.cpp
-    ${lp_cpp}/serialization/Observations.cpp)
+    ${lp_main}/scheduling/Admission.cpp
+    ${lp_main}/scheduling/Checkpoint.cpp
+    ${lp_main}/scheduling/Deferred.cpp
+    ${lp_main}/scheduling/Observation.cpp
+    ${lp_main}/scheduling/Worker.cpp
+    ${lp_main}/serialization/DeferredSave.cpp
+    ${lp_main}/serialization/Observations.cpp)
 target_link_libraries(earn-your-shape-deferred PUBLIC earn-your-shape-core Threads::Threads)
 if(MSVC)
     target_compile_options(earn-your-shape-deferred PRIVATE /W4 /permissive- /utf-8)
-    target_compile_options(earn-your-shape-core PRIVATE /W4 /permissive- /utf-8)
 endif()
 
 if(LP_BUILD_WORKBENCH OR LP_BUILD_TESTS)
-    add_library(earn-your-shape-workbench STATIC ${lp_cpp}/editor/Workbench.cpp)
+    add_library(earn-your-shape-workbench STATIC ${lp_main}/workbench/Workbench.cpp)
     target_link_libraries(earn-your-shape-workbench PUBLIC earn-your-shape-core)
     if(MSVC)
         target_compile_options(earn-your-shape-workbench PRIVATE /W4 /permissive- /utf-8)
     endif()
 endif()
 if(LP_BUILD_WORKBENCH)
-    add_executable(earn-your-shape-workbench-cli ${lp_cpp}/editor/WorkbenchCli.cpp)
+    add_executable(earn-your-shape-workbench-cli ${lp_main}/workbench/WorkbenchCli.cpp)
     target_link_libraries(earn-your-shape-workbench-cli PRIVATE earn-your-shape-workbench)
 endif()
 
@@ -83,14 +102,20 @@ if(LP_BUILD_TESTS)
     add_test(NAME earn-your-shape-projection-dependency COMMAND "${Python3_EXECUTABLE}" -I
         -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python"
         -p test_projection_dependency.py -v)
-    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation VRStartup)
+    function(eys_test test module)
         string(TOLOWER "${test}" name)
         add_executable(earn-your-shape-${name}-tests src/test/cpp/${test}Tests.cpp)
-        target_link_libraries(earn-your-shape-${name}-tests PRIVATE earn-your-shape-core)
+        target_link_libraries(earn-your-shape-${name}-tests PRIVATE earn-your-shape-${module})
         if(MSVC)
             target_compile_options(earn-your-shape-${name}-tests PRIVATE /W4 /permissive- /utf-8)
         endif()
         add_test(NAME earn-your-shape-${name} COMMAND earn-your-shape-${name}-tests)
+    endfunction()
+    eys_test(Fitness fitness)
+    eys_test(Hunger hunger)
+    eys_test(SurvivalMode hunger)
+    foreach(test IN ITEMS Core Config Layers ModeSelection Simulation VRStartup)
+        eys_test(${test} core)
     endforeach()
     target_link_libraries(earn-your-shape-layers-tests PRIVATE Threads::Threads)
     add_executable(earn-your-shape-workbench-tests src/test/cpp/WorkbenchTests.cpp)
@@ -201,18 +226,21 @@ if(LP_BUILD_PLUGIN)
     get_filename_component(skee_include "${LP_SKEE_HEADER}" DIRECTORY)
     # Keep Plugin.obj first so MSVC links its stable formatter instantiation.
     add_library(LivingPhysique SHARED
-        ${lp_cpp}/skyrim/Plugin.cpp
-        ${lp_cpp}/skyrim/Runtime.cpp
-        ${lp_cpp}/skyrim/Engine.cpp
-        ${lp_cpp}/skyrim/ActorTracking.cpp
-        ${lp_cpp}/skyrim/Activity.cpp
-        ${lp_cpp}/skyrim/Events.cpp
-        ${lp_cpp}/skyrim/Api.cpp
-        ${lp_cpp}/skyrim/Morphs.cpp
-        ${lp_cpp}/skyrim/Session.cpp
-        ${lp_cpp}/skyrim/VRStartup.cpp
-        ${lp_cpp}/skyrim/SaveGame.cpp
-        ${lp_cpp}/skyrim/Skee.cpp)
+        ${lp_main}/adapters/skyrim/Plugin.cpp
+        ${lp_main}/adapters/skyrim/Runtime.cpp
+        ${lp_main}/adapters/skyrim/Engine.cpp
+        ${lp_main}/adapters/skyrim/ActorTracking.cpp
+        ${lp_main}/adapters/skyrim/Activity.cpp
+        ${lp_main}/adapters/skyrim/Events.cpp
+        ${lp_main}/adapters/skyrim/Api.cpp
+        ${lp_main}/adapters/skyrim/Morphs.cpp
+        ${lp_main}/adapters/skyrim/Session.cpp
+        ${lp_main}/adapters/skyrim/VRStartup.cpp
+        ${lp_main}/adapters/skyrim/SaveGame.cpp
+        ${lp_main}/adapters/racemenu/Skee.cpp
+        ${lp_main}/adapters/survival-mode/Skyrim.cpp
+        ${lp_main}/papyrus/Bindings.cpp
+        ${lp_main}/mcm/Menu.cpp)
     target_include_directories(LivingPhysique PRIVATE "${skee_include}")
     target_link_libraries(LivingPhysique PRIVATE earn-your-shape-deferred CommonLibSSE::CommonLibSSE)
     target_precompile_headers(LivingPhysique PRIVATE <RE/Skyrim.h> <SKSE/SKSE.h>)
@@ -264,7 +292,9 @@ if(LP_REPRODUCIBLE_RELEASE)
     lp_map_release_path("${PROJECT_SOURCE_DIR}" "earn-your-shape")
 
     # The test executables use __FILE__ to locate their source-tree fixtures.
-    foreach(target IN ITEMS earn-your-shape-core earn-your-shape-deferred earn-your-shape-workbench
+    foreach(target IN ITEMS earn-your-shape-fitness earn-your-shape-hunger earn-your-shape-simulation
+            earn-your-shape-morphs earn-your-shape-serialization earn-your-shape-core
+            earn-your-shape-deferred earn-your-shape-workbench
                             earn-your-shape-workbench-cli earn-your-shape-cosave-inspect LivingPhysique)
         if(TARGET ${target})
             target_compile_options(${target} PRIVATE ${lp_release_options})

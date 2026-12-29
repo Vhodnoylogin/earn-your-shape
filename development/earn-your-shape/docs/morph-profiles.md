@@ -30,7 +30,7 @@ at condition +1. Each layer/row chooses the response magnitude between endpoints
 (legacy schema 1 is linear). Zero condition
 produces zero contribution. Only the profile's named regions contribute, and the
 result is clamped to each rule's `minimum` and `maximum`. The names `arms`,
-`shoulders`, `chest`, `core`, `back`, and `legs` match `Core.hpp` exactly.
+`shoulders`, `chest`, `core`, `back`, and `legs` match [Training.hpp](../src/main/fitness/Training.hpp) exactly.
 In legacy schema 1, `nutritionAbove`/`nutritionBelow` are the signed contributions
 at reserve +1/-1. Schema 2 authors them as the nutrition matrix's reserve column.
 Missing nutrition coefficients mean zero. These scalar columns share the

@@ -1,6 +1,6 @@
 #pragma once
-#include "living_physique/Deferred.hpp"
-#include "living_physique/Simulation.hpp"
+#include "scheduling/Deferred.hpp"
+#include "simulation/Simulation.hpp"
 
 namespace lp::test {
 // Synchronous model for scheduling tests. No queue, checkpoint, thread or

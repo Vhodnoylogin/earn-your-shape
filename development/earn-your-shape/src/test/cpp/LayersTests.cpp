@@ -1,5 +1,7 @@
-#include "living_physique/Config.hpp"
-#include "living_physique/Workbench.hpp"
+#include "morphs/Projection.hpp"
+#include "serialization/State.hpp"
+#include "config/Config.hpp"
+#include "workbench/Workbench.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <bit>

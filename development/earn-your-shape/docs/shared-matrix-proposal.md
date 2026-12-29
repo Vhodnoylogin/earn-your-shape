@@ -37,7 +37,7 @@ ordinary compensated evaluation can clamp an unrepresentable sum safely.
 
 ## Earn Your Shape adapter
 
-`model/Projection.cpp` binds six conditions in `regionNames` order and optional reserve to
+`morphs/Projection.cpp` binds six conditions in `regionNames` order and optional reserve to
 seven indices. Every profile morph binds one output index to its authored name,
 seven ordered endpoint edges and its signed bounds. Disabled reserve supplies
 an explicit positive-zero term. The adapter selects binary64 parameters, no

@@ -1,8 +1,9 @@
-#include "living_physique/Deferred.hpp"
-#include "living_physique/ModeSelection.hpp"
-#include "living_physique/ActorScope.hpp"
-#include "living_physique/Observation.hpp"
-#include "living_physique/SessionClock.hpp"
+#include "serialization/State.hpp"
+#include "scheduling/Deferred.hpp"
+#include "mcm/ModeSelection.hpp"
+#include "mcm/ActorScope.hpp"
+#include "scheduling/Observation.hpp"
+#include "common/SessionClock.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <bit>

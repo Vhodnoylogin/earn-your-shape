@@ -330,7 +330,7 @@ evaluator is compiled in place by both products and preserves their separate
 numerical settings. Current small numeric maps remain on the worker.
 Defaults stay player-only, with no estimated offscreen activity.
 
-Local primary sources: LP `Core.hpp`, `Core.cpp` (`advance`, `train`,
+Historical primary sources at the revisions above include LP `Core.hpp`, `Core.cpp` (`advance`, `train`,
 `valid(Profile)`, `evaluate`), `Config.cpp` (`trainActivity`), `Runtime.cpp`,
 `Deferred.cpp` and `Skee.cpp`; CLAW `shared/MatrixKernel.{h,cpp}`,
 `include/claw/MorphLink.h`, `include/claw/Preset.h`, `src/Plugin.cpp` and

@@ -1,8 +1,11 @@
+#include "morphs/Projection.hpp"
+#include "serialization/State.hpp"
 #include "Sequential.hpp"
-#include "living_physique/MorphQueue.hpp"
-#include "living_physique/ActorEligibility.hpp"
-#include "living_physique/Observation.hpp"
-#include "living_physique/SessionClock.hpp"
+#include "scheduling/MorphQueue.hpp"
+#include "actors/ActorEligibility.hpp"
+#include "actors/Selection.hpp"
+#include "scheduling/Observation.hpp"
+#include "common/SessionClock.hpp"
 #include <algorithm>
 #include <iostream>
 #include <set>

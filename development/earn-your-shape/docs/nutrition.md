@@ -44,7 +44,7 @@ provider has its own meal values.
 
 ### Muscle maintenance
 
-Both native and WebAssembly builds call [simulate](../src/main/cpp/model/Simulation.cpp).
+Both native and WebAssembly builds call [simulate](../src/main/simulation/Simulation.cpp).
 It advances inactivity and reserve using the previous sample before admitting
 the next meal or exercise. At reserve −0.15 the buffer ends (2.1 days at rest
 with default standalone settings). Severity then increases linearly to 1 at
@@ -60,8 +60,10 @@ time between worker ticks or across a save preserves the result. A meal
 changes future exposure without restoring lost muscle. At full standalone
 deficit exercise cannot increase condition until the actor eats.
 
-The shared model calls `advanceNutrition`, `feedNutrition` and
-`expendNutrition` in [Nutrition.cpp](../src/main/cpp/model/Nutrition.cpp).
+The shared model calls `hunger::advanceInterval` once per step in
+[Nutrition.cpp](../src/main/hunger/Nutrition.cpp). Then `applyMeal` or
+`applyEnergy` changes the reserve at that exact instant. A new Survival
+sample can therefore affect a meal without applying a second maintenance cost.
 Profile morph rows add scalar
 `nutritionAbove` and `nutritionBelow`. Projection sums them with regional terms
 before the existing finite signed clamp. Nutrition contributions are hidden

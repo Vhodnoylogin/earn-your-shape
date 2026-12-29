@@ -157,7 +157,10 @@ SHA-256. Packaging also requires identical compiled Papyrus and menu inputs.
 
 The `papyrus` command does not require CMake. It invokes the configured compiler
 with `LivingPhysique.psc`, `-f=<flags>`, `-i=<source directory>` and
-`-o=<target/papyrus>` as separate arguments, from `development/earn-your-shape/src/main/papyrus`. It creates
+`-o=<target/papyrus>` as separate arguments, from `development/earn-your-shape/src/main/papyrus`.
+The MCM target also compiles `src/main/mcm/LivingPhysiqueMCM.psc` from its
+own directory and deserializes the adjacent `LivingPhysiqueMCM/` project.
+Both scripts retain their original names and the plugin keeps its original forms. The build creates
 the output directory and verifies that the compiler produced a refreshed Skyrim
 PEX. The compiler's account, host and timestamp fields are blanked in our
 Skyrim 3.2 PEX metadata. This keeps the source basename, indexed strings,
@@ -198,7 +201,7 @@ in `target/native`, run the following.
 ```powershell
 python -B development/earn-your-shape/tools/build.py mcm --build-dir target/native
 python -B development/earn-your-shape/tools/package.py --build-dir target/native
-$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.3.0-SE.zip').Path
+$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.4.0-SE.zip').Path
 python -B development/earn-your-shape/src/test/python/run_suite.py --native target/native --component target/native/mcm
 ```
 
@@ -231,7 +234,7 @@ product files under `development`, records the Git revision and file digests
 in `SOURCE.json` and rejects nested archives and game binaries.
 
 ```powershell
-python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.3.0-source.zip
+python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.4.0-source.zip
 ```
 
 ## Comparing repeated Papyrus builds

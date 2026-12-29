@@ -85,6 +85,7 @@ def build_papyrus(settings: dict, *, mcm: bool = False, destination: Path | None
     external_imports = settings.get("papyrusImports", [str(flags.parent)])
     if not isinstance(external_imports, list) or any(not isinstance(value, str) or not value for value in external_imports):
         raise ValueError("papyrusImports must be an array of script-source directory paths")
+    scripts = {"LivingPhysique": source}
     imports = [source, *(local_path(value) for value in external_imports)]
     if mcm:
         if not settings.get("skyuiHeaders"):
@@ -95,20 +96,20 @@ def build_papyrus(settings: dict, *, mcm: bool = False, destination: Path | None
             path = sdk / name
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
                 raise ValueError(f"SkyUI public interface differs from its pin: {name}")
-        imports.append(sdk)
+        scripts["LivingPhysiqueMCM"] = MODULE / "src/main/mcm"
+        imports.extend((scripts["LivingPhysiqueMCM"], sdk))
     if any(not path.is_dir() for path in imports):
         raise ValueError("Every papyrusImports path must be an existing script-source directory")
-    scripts = ["LivingPhysique"] + (["LivingPhysiqueMCM"] if mcm else [])
-    for path in (compiler, flags, *(source / (name + ".psc") for name in scripts)):
+    for path in (compiler, flags, *(folder / (name + ".psc") for name, folder in scripts.items())):
         if not path.is_file():
             raise ValueError(f"Required Papyrus input is missing: {path}")
     destination = destination or output_path("target/papyrus")
     destination.mkdir(parents=True, exist_ok=True)
-    for name in scripts:
+    for name, folder in scripts.items():
         compiled = destination / (name + ".pex")
         previous_write = compiled.stat().st_mtime_ns if compiled.exists() else None
         run([str(compiler), name + ".psc", f"-f={flags}",
-             f"-i={';'.join(str(path) for path in imports)}", f"-o={destination}"], cwd=source)
+             f"-i={';'.join(str(path) for path in imports)}", f"-o={destination}"], cwd=folder)
         if not compiled.is_file() or compiled.stat().st_mtime_ns == previous_write:
             raise ValueError(f"Papyrus compiler did not refresh {compiled}")
         compiled.write_bytes(clean_pex(compiled.read_bytes(), name))
@@ -126,7 +127,7 @@ def build_mcm(settings: dict, build_dir: Path) -> None:
     temporary.mkdir(parents=True, exist_ok=True)
     environment.update(TEMP=str(temporary), TMP=str(temporary))
     subprocess.run([str(local_path(compiler)), "deserialize", "--InputPath",
-                    str(MODULE / "src/main/resources/plugins/LivingPhysiqueMCM"),
+                    str(MODULE / "src/main/mcm/LivingPhysiqueMCM"),
                     "--OutputPath", str(destination / "LivingPhysiqueMCM.esp")],
                    cwd=ROOT, env=environment, check=True)
     print(f"Built optional ordinary MCM ESP/PEX in {destination}; nothing installed or released.")
@@ -186,7 +187,7 @@ def main() -> int:
         if settings.get("prefix"):
             command += [f"-DCMAKE_PREFIX_PATH={local_path(settings['prefix'])}"]
         projection = args.projection_dir or os.environ.get("CLAW_COMMON") or settings.get("projectionDir")
-        command += [f"-DCLAW_COMMON={local_path(projection) if projection else ''}", "-DLP_PROJECTION_DIR=",
+        command += [f"-DCLAW_COMMON={local_path(projection) if projection else ''}", "-ULP_PROJECTION_DIR",
                     f"-DLP_DEPENDENCIES_OFFLINE={'ON' if args.offline else 'OFF'}"]
         if not args.core_only:
             for key, variable in (("commonlib", "LP_COMMONLIB_DIR"), ("skeeHeader", "LP_SKEE_HEADER")):

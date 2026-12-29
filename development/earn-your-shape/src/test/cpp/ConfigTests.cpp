@@ -1,6 +1,7 @@
-#include "living_physique/Activity.hpp"
-#include "living_physique/ActorEligibility.hpp"
-#include "living_physique/Config.hpp"
+#include "morphs/Projection.hpp"
+#include "fitness/Activity.hpp"
+#include "actors/ActorEligibility.hpp"
+#include "config/Config.hpp"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <filesystem>

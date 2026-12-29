@@ -16,10 +16,10 @@ class GameArchiveInputs(unittest.TestCase):
               patch.object(runtime_package, "ROOT", Path(scratch)),
               patch.object(runtime_package, "MODULE", Path(scratch) / "development/earn-your-shape")):
             root = Path(scratch)
-            (root / "development/earn-your-shape/src/main/cpp").mkdir(parents=True)
-            (root / "development/earn-your-shape/src/main/cpp/Core.cpp").write_bytes(b"native")
+            (root / "development/earn-your-shape/src/main/fitness").mkdir(parents=True)
+            (root / "development/earn-your-shape/src/main/fitness/Training.cpp").write_bytes(b"native")
             before = runtime_package.source_hashes()
-            self.assertIn("development/earn-your-shape/src/main/cpp/Core.cpp", before)
+            self.assertIn("development/earn-your-shape/src/main/fitness/Training.cpp", before)
             editor = root / "development/morphbench-plugin"
             for name in ("build.local.json", "target/plugin/source.json", "src/main/web/addon.json"):
                 path = editor / name

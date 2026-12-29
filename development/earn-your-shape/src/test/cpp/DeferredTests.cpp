@@ -1,6 +1,9 @@
+#include "morphs/Projection.hpp"
+#include "config/Config.hpp"
+#include "serialization/State.hpp"
 #include "Sequential.hpp"
-#include "living_physique/Deferred.hpp"
-#include "living_physique/MovementAdmission.hpp"
+#include "scheduling/Deferred.hpp"
+#include "scheduling/MovementAdmission.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <chrono>
