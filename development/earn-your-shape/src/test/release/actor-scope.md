@@ -36,6 +36,17 @@ preserved. The Survival menu choice was applied. The separate food and
 official hunger scenarios below used the preceding DLL. No game run here
 qualifies another runtime or store.
 
+### 0.3.0 build comparison
+
+With MSVC 19.51.36256.0 a source-kit rebuild reproduced the tested DLL
+and, with the original verified PEX and ESP inputs, the entire FOMOD ZIP
+(`45580cd4ccef6733045e74836491c44e6d8c4291c2a22a3a81514f29c680b893`).
+Both the matching and differing builds passed the 20 CTest checks.
+Byte identity varied between compilations of the unchanged entry point,
+including a clean single-job build. In the first differing DLL the machine
+code difference was in the MSVC standard library's `_Integer_to_chars`
+specialization. Use actual hashes to identify a game-tested build.
+
 ## 0.3.0 Nexus candidate, 2026-12-29
 
 Skyrim SE 1.7.104, SKSE64 2.3.1, Address Library, SkyUI, RaceMenu NG,
