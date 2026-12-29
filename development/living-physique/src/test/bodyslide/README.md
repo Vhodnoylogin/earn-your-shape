@@ -20,6 +20,12 @@ The EYS zero builds retained both NIFs byte for byte, with new TRI files.
 The 3BA body has 18,436 pre-zap vertices. BodySlide remapped the fields
 to the final 16,277 when it built the project.
 
+Repeating the same 30 builds with BodySlide 6.2.0 (Nexus file 842905,
+archive SHA-256 `f3c1ab6a6dd9d544bb0dfdc12f62cd5c89ffaf8994849ba6fd3a2a0fd994032d`)
+and `--quiet` on 2026-12-29 reproduced all counts and error bounds in the
+table and all 36 independent slider checks. Use 6.2.0 for subsequent checks.
+These are sibling projects. The run did not enable add-on auto-conform.
+
 ## Reproduce
 
 Use a disposable BodySlide project directory with the original mod inputs,
