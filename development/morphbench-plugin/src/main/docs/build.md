@@ -44,7 +44,7 @@ python build.py
 ```
 
 Native and WebAssembly builds use the same CLAW projection v1 snapshot.
-The [native build guide](../../../../living-physique/docs/build.md) describes its origin
+The [native build guide](../../../../earn-your-shape/docs/build.md) describes its origin
 and required files. Use `python build.py --offline --projection-dir <directory>`
 or set `projectionDir` as shown above. Supply the directory containing
 `include/Projection.h`, `src/Projection.inl` and `src/CMakeLists.txt`.

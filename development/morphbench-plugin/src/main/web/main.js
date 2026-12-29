@@ -242,7 +242,7 @@
       snapshot.interactionReplay=sequenceSimulation?.scenario??null;
       snapshot.model=pair.resource;snapshot.selectedModel=$("model").value;snapshot.previewApplied=pair.applied;
       const text=JSON.stringify(snapshot,null,2);$("report").value=text;
-      if(host.capabilities.includes("exports.prepare"))await MorphbenchAddon.request("exports.prepare",{filename:"living-physique-workbench.json",format:"json",text});
+      if(host.capabilities.includes("exports.prepare"))await MorphbenchAddon.request("exports.prepare",{filename:"earn-your-shape-workbench.json",format:"json",text});
       $("report").closest("details").open=true;
     },"Отчёт подготовлен. Можно сохранить файл через Morphbench или скопировать текст.");
     $("importFile").addEventListener("change",()=>action(async()=>{
@@ -274,7 +274,7 @@
     bind("feed",async()=>{simulation.act("feed",{day:simulation.result.day,portions:number("foodUnits",Number.MIN_VALUE,10000),survival:survivalSample()});$("previewMode").value="actual";previewMode="actual";await sync();},"Порции питания учтены C++-ядром.");
     bind("exportSettings",()=>prepareNative("settings.json",simulation.config.settings),"Подготовлен settings.json. Сохраните его в SKSE/Plugins/LivingPhysique/.");
     bind("exportBodyProfile",()=>{const profile=simulation.config.profiles.find(p=>p.id===$("exportProfile").value);return prepareNative(profile.id+".json",profile);},"Профиль подготовлен. Сохраните его в SKSE/Plugins/LivingPhysique/profiles/.");
-    bind("exportConfig",()=>prepareNative("living-physique-configuration.json",simulation.config),"Конфигурация стенда подготовлена. Для мода используйте отдельные settings.json и файлы профилей.");
+    bind("exportConfig",()=>prepareNative("earn-your-shape-configuration.json",simulation.config),"Конфигурация стенда подготовлена. Для мода используйте отдельные settings.json и файлы профилей.");
     status("C++ → WebAssembly готово. Выберите профиль и модель.");
   }catch(error){console.error(error);status(error.message,true);for(const c of document.querySelectorAll("button,select,input"))c.disabled=true;}
 })();

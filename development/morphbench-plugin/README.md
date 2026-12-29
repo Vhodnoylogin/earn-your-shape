@@ -8,7 +8,7 @@ actual C++ simulation, configuration parser, activity classifiers and state code
 are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphbench
 preview operations, with no second simulation formula.
 
-The 0.3.0 editor, released as Living Physique, was tested with HIMBO, CBBE, 3BA and BHUNP in
+The 0.3.0 editor was tested with HIMBO, CBBE, 3BA and BHUNP in
 [MorphBench 0.11.0](https://github.com/Vhodnoylogin/morphbench/releases/tag/v0.11.0)
 using SDK v1. RC2 and RC3 also passed. See [tests](src/test/README.md).
 The workbench edits both matrices, regional growth/decline rates, grace and
@@ -52,4 +52,4 @@ are omitted on export. Legacy schema-1 configurations remain editable; the compi
 
 The editor is now called **Earn Your Shape**. Its MorphBench ID remains
 `living-physique` so an update replaces the existing editor. Load
-`EarnYourShape-Morphbench-0.3.1.zip` through the plugin menu.
+`EarnYourShape-MorphBench-0.3.0.zip` through the plugin menu.

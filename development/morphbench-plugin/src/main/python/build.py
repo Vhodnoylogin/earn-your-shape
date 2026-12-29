@@ -19,7 +19,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 REPOSITORY = ROOT.parents[1]
-PRODUCT = ROOT.parent / "living-physique"
+PRODUCT = ROOT.parent / "earn-your-shape"
 LOCK = ROOT / "src/main/resources/native-source.json"
 MODEL_LIST = "src/main/cpp/model-sources.txt"
 MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
@@ -107,7 +107,7 @@ def source_identity(source: Path, json_include: Path, projection_dir: Path) -> d
     inputs = {name: sha(projection_dir / name) for name in manifest["files"]}
     if inputs != manifest["files"]:
         raise ValueError("CLAW inputs differ from the reviewed native snapshot")
-    return {"schema": 3, "repository": "living-physique", "projection": inputs,
+    return {"schema": 3, "repository": "earn-your-shape", "projection": inputs,
             "revision": git_revision(source), "files": files,
             "jsonHeaders": json_identity(json_include)}
 
@@ -119,7 +119,7 @@ def verify_source(source: Path, json_include: Path, projection_dir: Path, pin: b
     if not LOCK.is_file():
         raise ValueError("No shared-source lock exists; review inputs and run --pin-source once")
     expected = json.loads(LOCK.read_text(encoding="utf-8"))
-    if expected.get("schema") != 3 or expected.get("repository") != "living-physique":
+    if expected.get("schema") != 3 or expected.get("repository") != "earn-your-shape":
         raise ValueError("Invalid shared-source lock")
     if any(expected.get(key) != actual[key] for key in ("files", "projection")):
         raise ValueError("Shared Earn Your Shape inputs differ from native-source.json; review before --pin-source")
@@ -176,7 +176,7 @@ def build(args: argparse.Namespace) -> dict:
     # A deliberate --pin-source is the reviewed opt-in to new native build inputs.
     if not args.pin_source:
         expected = json.loads(LOCK.read_text(encoding="utf-8"))
-        if not isinstance(expected, dict) or expected.get("schema") != 3 or expected.get("repository") != "living-physique":
+        if not isinstance(expected, dict) or expected.get("schema") != 3 or expected.get("repository") != "earn-your-shape":
             raise ValueError("Invalid shared-source lock")
         for relative in SHARED_FILES:
             if expected.get("files", {}).get(relative) != sha(source / relative):
@@ -225,7 +225,7 @@ def build(args: argparse.Namespace) -> dict:
     compiler = [sys.executable, str(emxx)] if emxx.suffix.lower() == ".py" else [str(emxx)]
     # Assertions can embed __FILE__ from each of these trees in the module.
     path_maps = (f"-ffile-prefix-map={root}={label}" for root, label in (
-        (source, "living-physique"), (json_include, "json-include"), (projection_dir, "projection"),
+        (source, "earn-your-shape"), (json_include, "json-include"), (projection_dir, "projection"),
     ))
     command = [*compiler, "-std=c++23", "-O2", "-fexceptions", "-ffp-contract=off", "-fno-fast-math",
                *path_maps,
@@ -262,7 +262,7 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("Plugin exceeds default Morphbench package limits")
     if any(path.stat().st_size > 4 * 1024 * 1024 for path in actual_paths):
         raise ValueError("Plugin asset exceeds Morphbench's default 4 MiB per-file limit")
-    archive = output.parent / f"EarnYourShape-Morphbench-{manifest['version']}.zip"
+    archive = output.parent / f"EarnYourShape-MorphBench-{manifest['version']}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zipped:
         for path in actual_paths:
             relative = path.relative_to(output).as_posix()

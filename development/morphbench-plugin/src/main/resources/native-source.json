@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "repository": "living-physique",
+  "repository": "earn-your-shape",
   "projection": {
     "include/Projection.h": "2282d90131e6ab335154987b0ca6c432506af0eda9002361e9412014562b4fab",
     "src/Projection.inl": "d8ebb46b868509bc3491754d6c2815a018a263666fd919786876d3e15cb8adb4",
