@@ -9,6 +9,33 @@ co-saves and rejected 26 malformed ones. The Python suite passed 305 tests
 with 43 skipped cases requiring optional inputs. MO2 API Bridge enumerated
 all 32 subsets of the two installer groups and accepted exactly six plans.
 
+## 0.3.0 after removal of the runtime list, 2026-12-29
+
+The local candidate replaces only `SKSE/Plugins/LivingPhysique.dll` in the
+installer below. The new DLL SHA-256 is
+`063076d6b4813d942168e1e750a6e24c7a4beebabb876080eb0126d190746086`.
+The [offline entry point test](../python/check_skse_entrypoints.py) reads
+the exported SKSE data, checks discovery with synthetic hosts and checks
+rejection of invalid arguments and the editor. It does not start the game.
+
+Two queue-managed SE 1.7.104 runs used SKSE 2.3.1, Address Library, SkyUI,
+RaceMenu NG and the installed HIMBO NeverNude setup. Each pinned 22 VFS
+files. Both restored the profile, kept original saves unchanged and closed
+the launch notice without restoration errors.
+
+| Managed run | Steps | Observation |
+| --- | ---: | --- |
+| 20261229-144755-3862ec | 199 | GFx values and native reads passed, but opening the inner panel directly left the journal on top. All images were rejected. |
+| 20261229-145433-f9bb5c | 201 | The journal's `ConfigPanelOpen` displayed General and both selectors. Ten original 3360 × 1890 frames were inspected against the capture markers, including the six highlighted choices. |
+
+The second run confirmed that **Muscle and body fat** and **Player and
+followers** persisted after reloading. The follower morph reached 0.035469,
+cleared on dismissal and returned at the same value in all-NPC mode. Back
+in player-only mode the contribution was zero with arm progress 0.113080
+preserved. The Survival menu choice was applied. The separate food and
+official hunger scenarios below used the preceding DLL. No game run here
+qualifies another runtime or store.
+
 ## 0.3.0 Nexus candidate, 2026-12-29
 
 Skyrim SE 1.7.104, SKSE64 2.3.1, Address Library, SkyUI, RaceMenu NG,
