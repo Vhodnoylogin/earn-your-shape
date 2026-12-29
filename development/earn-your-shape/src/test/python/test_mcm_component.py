@@ -41,6 +41,13 @@ class ComponentTests(unittest.TestCase):
         self.assertIn(b"Earn Your Shape", files["Scripts/LivingPhysiqueMCM.pex"])
         self.assertIn(b"Earn Your Shape Configuration", files["LivingPhysiqueMCM.esp"])
         self.assertIn(b"LivingPhysiqueMCMQuest", files["LivingPhysiqueMCM.esp"])
+        esp = files["LivingPhysiqueMCM.esp"]
+        self.assertEqual(struct.unpack_from("<H", esp, 20)[0], 44)
+        group = 24 + struct.unpack_from("<I", esp, 4)[0]
+        self.assertEqual((esp[group:group + 4], esp[group + 8:group + 12]), (b"GRUP", b"QUST"))
+        quest = group + 24
+        self.assertEqual(esp[quest:quest + 4], b"QUST")
+        self.assertEqual(struct.unpack_from("<H", esp, quest + 20)[0], 44)
 
     def test_regular_plugin_and_matching_component_required(self):
         with tempfile.TemporaryDirectory(prefix="lp-mcm-package-test-", dir=SCRATCH) as value:
@@ -56,6 +63,12 @@ class ComponentTests(unittest.TestCase):
                 struct.pack_into("<I", changed, 8, flags)
                 esp.write_bytes(changed)
                 with self.assertRaisesRegex(ValueError, "ordinary ESP"):
+                    package.mcm_payload(directory)
+            for old_version in (39, 43):
+                changed = bytearray(original)
+                struct.pack_into("<H", changed, 20, old_version)
+                esp.write_bytes(changed)
+                with self.assertRaisesRegex(ValueError, "Form 44"):
                     package.mcm_payload(directory)
             esp.write_bytes(original)
             (directory / "Scripts/LivingPhysique.pex").unlink()

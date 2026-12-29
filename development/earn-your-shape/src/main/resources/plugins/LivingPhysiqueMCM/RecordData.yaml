@@ -5,7 +5,7 @@ ModKey: LivingPhysiqueMCM.esp
 GameRelease: SkyrimSE
 ModHeader:
   Flags: []
-  FormVersion: 39
+  FormVersion: 44
   Author: Earn Your Shape
   Description: Optional SkyUI MCM with three nutrition source choices
   MasterReferences:
