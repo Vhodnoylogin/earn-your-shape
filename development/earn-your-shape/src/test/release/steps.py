@@ -42,6 +42,18 @@ class Sequence:
     def wait(self, reason, seconds):
         self.call("Wait for " + reason, "LPReleaseRead", "Settle", [seconds], True)
 
+    def sample_shape(self, label, subject, shape, indices):
+        form = int(subject, 16)
+        args = dict(extension="autotest.geometry", version="1.0.2", operation="sample",
+                    request=dict(targetFormId=form))
+        self.step("Inventory " + label, "test-extension", args,
+                  {"result.actor.form": form, "result.geometry.status": "inventory", "result.truncated": False})
+        selection = dict(name=shape, indices=indices, topology=True)
+        sample = dict(args, request=dict(args["request"], selection=selection))
+        self.step("Vertices " + label, "test-extension", sample,
+                  {"result.actor.form": form, "result.truncated": False,
+                   "result.geometry.status": "available", "result.geometry.vertexStatus": "available"})
+
     def checkpoint(self, day):
         self.step(f"Calendar day {day}", "inspect", {"kind": "scene"}, {
             "daysPassed": {"min": day + .3, "max": day + .66},

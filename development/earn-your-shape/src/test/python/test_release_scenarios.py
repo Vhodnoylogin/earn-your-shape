@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 try:
     import actor_scope
+    import bhunp
     import modes
     import movement
     import photographs
@@ -19,6 +20,39 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_bhunp_uses_real_npc_geometry_and_separate_meals(self):
+        root = Path(__file__).resolve().parents[2] / "main/resources"
+        profile = json.loads((root / "profiles/bhunp.json").read_bytes())
+        expected = {row["name"]: 0. for row in profile["outputs"]}
+        indices = [21, 174, 327]
+        for diet in (False, True):
+            doc = bhunp.scenario(indices, expected, diet=diet)
+            self.assertTrue(doc["requireSaveCustody"])
+            self.assertEqual(doc["cell"], "QASmoke")
+            steps = doc["steps"]
+            by_name = {step["name"]: step for step in steps}
+            self.assertEqual(len(by_name), len(steps))
+            samples = [x["args"]["request"] for x in steps if x["name"].startswith("Vertices ")]
+            self.assertEqual(samples, [dict(targetFormId=int(bhunp.NPC, 16),
+                                            selection=dict(name="BaseShape", indices=indices, topology=True))] * 4)
+            for stage in (("fed", "low") if diet else ("trained",)):
+                for key in expected:
+                    args = by_name[stage + " " + key]["args"]
+                    self.assertEqual(args["function"], "GetBodyMorph")
+                    self.assertEqual(args["args"], [bhunp.ACTOR, key, "LivingPhysique.Morphs"])
+            meals = [s for s in steps if s["args"].get("function") == "EquipItem"]
+            self.assertEqual(len(meals), 6 if diet else 0)
+            self.assertTrue(all(s["args"]["self"] == bhunp.ACTOR and not s.get("poll") for s in meals))
+            self.assertEqual("NPC 600 seconds swim input" in by_name, not diet)
+            if diet:
+                self.assertTrue(by_name["NPC caught up"]["poll"])
+                self.assertEqual(by_name["NPC caught up"]["args"]["function"], "Reserve")
+                for index in range(1, 7):
+                    step = by_name[f"Meal {index} credited"]
+                    self.assertTrue(step["poll"])
+                    self.assertEqual(step["args"]["function"], "Reserve")
+                self.assertFalse(any(x.get("poll") for x in steps if x["args"].get("function") == "AdvanceTo"))
+
     def test_actual_movement_uses_no_training_api(self):
         doc = movement.scenario()
         self.assertNotIn("startMode", doc)
