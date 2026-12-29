@@ -128,20 +128,10 @@ Json effects(const State& before, const State& advanced, const State& after,
         {"activity", activity.empty() ? Json(nullptr) : Json(activity)},
         {"units", activity.empty() ? Json(nullptr) : Json(units)}, {"regions", std::move(regions)}};
 }
-Json dispatch(const Json& request) {
-    require(request.is_object() && request.at("schema").is_number_integer() && request.at("schema") == 1,
-            "Expected request schema 1");
-    const auto operation = request.at("op").get<std::string>();
-    if (operation == "movement" || operation == "combat") return detector(request, operation);
-    require(operation == "describe" || operation == "initial" || operation == "advance" || operation == "activity" ||
-        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed", "Unknown workbench operation");
-    const auto config = parseConfiguration(request.at("config").dump());
-    require(config.settings.enabled, "Simulation configuration is disabled");
-    const auto id = request.at("profile").get<std::string>();
-    const auto selected = config.profiles.find(id);
-    require(selected != config.profiles.end(), "Selected workbench profile is missing");
-    require(selected->second.supported, "Selected workbench profile has no verified morphs");
-    if (operation == "describe") return describe(config, selected->second);
+// The same implementation serves both individual requests and ordered
+// workbench sequences. Only the caller owns state between requests.
+Json evaluateStep(const Json& request, const std::string& operation,
+                  const Configuration& config, const Profile& profile, State& state) {
     SurvivalSample survival;
     if (request.contains("survival")) {
         const auto& sample = request.at("survival");
@@ -152,7 +142,6 @@ Json dispatch(const Json& request) {
         if (sample.contains("wellFedThreshold")) survival.wellFedThreshold = number(sample.at("wellFedThreshold"));
     }
     const auto source = nutritionSource(config.settings.nutrition, survival);
-    auto state = operation == "initial" ? initialState(number(request.at("day"))) : readState(request.at("state"));
     Json changes = nullptr;
     if (operation == "advance" || operation == "activity" || operation == "feed") {
         Action action;
@@ -186,11 +175,45 @@ Json dispatch(const Json& request) {
         regions[regionNames[i]] = {{"condition", r.condition}, {"lastActiveDay", r.lastActiveDay}, {"dailyLoad", r.dailyLoad}};
     }
     return {{"schema", 1}, {"ok", true}, {"state", encode(state)}, {"day", state.day},
-        {"regions", std::move(regions)}, {"morphs", evaluate(state, *selected->second.projection,
-            nutritionActive(source))}, {"profile", id},
+        {"regions", std::move(regions)}, {"morphs", evaluate(state, *profile.projection,
+            nutritionActive(source))}, {"profile", profile.id},
         {"nutrition", {{"reserve", state.nutrition.reserve}, {"day", state.nutrition.day},
             {"source", nutritionSourceName(source)}}},
         {"effects", std::move(changes)}};
+}
+Json dispatch(const Json& request) {
+    require(request.is_object() && request.at("schema").is_number_integer() && request.at("schema") == 1,
+            "Expected request schema 1");
+    const auto operation = request.at("op").get<std::string>();
+    if (operation == "movement" || operation == "combat") return detector(request, operation);
+    require(operation == "sequence" || operation == "describe" || operation == "initial" || operation == "advance" || operation == "activity" ||
+        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed", "Unknown workbench operation");
+    const auto config = parseConfiguration(request.at("config").dump());
+    require(config.settings.enabled, "Simulation configuration is disabled");
+    const auto id = request.at("profile").get<std::string>();
+    const auto selected = config.profiles.find(id);
+    require(selected != config.profiles.end(), "Selected workbench profile is missing");
+    require(selected->second.supported, "Selected workbench profile has no verified morphs");
+    if (operation == "describe") return describe(config, selected->second);
+    auto state = operation == "initial" ? initialState(number(request.at("day"))) : readState(request.at("state"));
+    if (operation != "sequence") return evaluateStep(request, operation, config, selected->second, state);
+
+    // A short group amortizes matrix parsing without caching caller data.
+    // Validate every step before returning any result. An error discards the
+    // local state and the entire reply, including any successful prefix.
+    const auto& steps = request.at("steps");
+    require(steps.is_array() && !steps.empty() && steps.size() <= 16, "Sequence needs 1..16 steps");
+    auto results = Json::array();
+    for (const auto& step : steps) {
+        const auto op = step.at("op").get<std::string>();
+        require(op == "advance" || op == "activity" || op == "feed", "Invalid sequence operation");
+        for (const auto& [key, value] : step.items()) {
+            require(key == "op" || key == "day" || key == "activity" || key == "units" ||
+                key == "portions" || key == "survival", "Invalid sequence field");
+        }
+        results.push_back(evaluateStep(step, op, config, selected->second, state));
+    }
+    return {{"schema", 1}, {"ok", true}, {"results", std::move(results)}};
 }
 } // namespace
 

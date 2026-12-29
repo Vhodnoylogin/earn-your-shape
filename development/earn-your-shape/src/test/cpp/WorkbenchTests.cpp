@@ -111,6 +111,39 @@ int main() {
         const auto trained = call(request);
         check(trained.at("ok") && trained.at("regions").at("legs").at("condition") > 0,
             "Activity trains using distributed load scale");
+        {
+            const Json run{{"op", "activity"}, {"day", 2.5}, {"activity", "run"}, {"units", 100}};
+            const Json wait{{"op", "advance"}, {"day", 3.25}};
+            const Json eat{{"op", "feed"}, {"day", 3.25}, {"portions", 1}};
+            Json batch{{"schema", 1}, {"op", "sequence"}, {"profile", "himbo"}, {"config", catalog},
+                {"state", initial.at("state")}, {"steps", Json::array({run, wait, eat})}};
+            const auto reply = call(batch);
+            check(reply.at("ok") && reply.at("results").size() == 3, "Ordered steps return all results");
+            auto stepState = initial.at("state");
+            std::size_t index = 0;
+            for (auto step : batch.at("steps")) {
+                step.update({{"schema", 1}, {"config", catalog}, {"state", stepState}, {"profile", "himbo"}});
+                const auto plain = call(step);
+                check(plain.at("ok") && reply.at("results").at(index++) == plain,
+                    "Sequence and one-step JSON match including daily loads, effects and state");
+                stepState = plain.at("state");
+            }
+            const auto rejects = [&](const Json& steps) {
+                batch["steps"] = steps;
+                const auto bad = call(batch);
+                check(!bad.at("ok").get<bool>() && !bad.contains("results") && !bad.contains("state"),
+                    "Invalid group leaks no intermediate state");
+            };
+            rejects(Json::array());
+            rejects(Json::array({run, {{"op", "initial"}, {"day", 0}}}));
+            rejects(Json::array({run, {{"op", "advance"}, {"day", 1}}}));
+            rejects(Json::array({run, {{"op", "advance"}, {"state", stepState}, {"day", 9}}}));
+            batch["steps"] = Json::array();
+            for (int i = 0; i < 16; ++i) batch["steps"].push_back(run);
+            check(call(batch).at("results").size() == 16, "Full group succeeds");
+            batch["steps"].push_back(run);
+            rejects(batch["steps"]);
+        }
         const auto direct = lp::train(lp::initialState(2.5), 2.5, 100 * disk.settings.activities.at("run").scale,
             disk.settings.activities.at("run").weights, disk.settings.rules);
         check(trained.at("state").get<std::vector<std::uint8_t>>() == lp::encode(direct),

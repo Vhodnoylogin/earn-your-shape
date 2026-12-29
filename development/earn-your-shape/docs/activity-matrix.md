@@ -150,12 +150,12 @@ has been open.
 - Submitting an activity uses the current virtual day. Its quantity specifies
   workload; 600 real seconds of swimming do **not** automatically advance the
   virtual clock by ten minutes or by a timescale-adjusted interval.
-- The next-day action adds one virtual game day. Advancing through inactivity
-  adds the specified number of days and applies the same grace/decay rules.
-- Repeating daily activity advances by one day and submits one selected packet
-  on each repetition. The elapsed day between packets is handled by the core.
-- Import restores the report's validated clock and state. Reset creates the
-  initial state at day 0.
+- Pauses advance game time in minutes, hours or days. For daily workouts,
+  insert a one-day pause and an activity, then repeat the list. Each pass
+  uses the same grace, decline and daily-limit rules as the first.
+- Repeating the list without pauses keeps every action on the same game day.
+  A new run begins at day 0. Import restores a report's verified clock and
+  state. Playback speed never contributes to the elapsed game time.
 
 This deliberate event-and-day workbench is for reproducible comparisons. It
 does not emulate a live Skyrim clock, automatically distribute a long activity

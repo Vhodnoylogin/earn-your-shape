@@ -104,6 +104,34 @@ class MockSdk {
 function deferred(){let resolve;const promise=new Promise(value=>{resolve=value;});return {promise,resolve};}
 
 async function previewTests(PreviewPair) {
+  await test("animation patches only the right model and rejects incomplete replies and stale writers", async () => {
+    const sdk = new MockSdk(), pair = new PreviewPair(sdk);
+    const [left, right] = await pair.open("body", ["A"]);
+    sdk.models.get(left).values.B = .25;
+    sdk.models.get(right).values.B = .5;
+    await pair.apply({A: 0});
+    const draw = await pair.beginMotion();
+    const count = sdk.calls.length;
+    await draw({A: 0});
+    equal(sdk.calls.length, count, "Plateaus do not queue redundant host writes");
+    await draw({A: .25});
+    await draw({A: -.5});
+    equal(sdk.models.get(right).values, {A: -.5, B: .5}, "Only animated outputs are patched");
+    equal(sdk.models.get(left).values, {B: .25}, "Reference retains the user's other slider");
+    await pair.apply({A: 1});
+    await rejected(() => draw({A: .9}), /изменилась/);
+    equal(sdk.models.get(right).values.A, 1, "A late frame cannot overwrite the final result");
+    const broken = await pair.beginMotion();
+    const original = sdk.request.bind(sdk);
+    sdk.request = async (method, params) => {
+      const answer = await original(method,params);
+      if (method === "previews.morphs.set") delete answer.values.B;
+      return answer;
+    };
+    await rejected(() => broken({A: .5}), /не подтвердил/);
+    equal(pair.handles, [], "An unconfirmed partial write closes just this pair");
+    equal([...sdk.models.keys()], ["foreign"], "Foreign model survives failed playback");
+  });
   await test("batch preserves unrelated sliders and rolls back both windows at a newer revision",async()=>{
     for(const fault of ["none","revision","order","missing","value","rollback"]){
       const sdk=new MockSdk(),pair=new PreviewPair(sdk,["previews.morphs.batch"]);
@@ -267,9 +295,23 @@ async function previewTests(PreviewPair) {
   });
   await test("owned comparison preserves the neutral world scale",async()=>{
     const sdk=new MockSdk(),request=sdk.request.bind(sdk),cameras=new Map();
+    let event, writes=0;
+    const revisions=new Map();
+    sdk.on=(topic,fn)=>{equal(topic,"previews.view.changed");event=fn;};
+    const notify=(preview,state,source=preview,revision=(revisions.get(preview)||0)+1)=>{
+      revisions.set(preview,Math.max(revision,revisions.get(preview)||0));
+      event({preview,source,revision,state});
+    };
     sdk.request=async(method,params={})=>{
       if(method==="previews.view.get")return {state:cameras.get(params.preview)||{yaw:0,pitch:0,zoom:1,pan:[0,0],focus:null,colliders:false}};
-      if(method==="previews.view.set"){const {preview,...state}=params;cameras.set(preview,state);return {state};}
+      if(method==="previews.view.set"){
+        const {preview,...changes}=params;
+        const state={...cameras.get(preview),...changes,pan:changes.pan.map(Math.fround)};
+        cameras.set(preview,state);
+        if(++writes>8)throw new Error("Unbounded camera echo");
+        notify(preview,state);
+        return {state};
+      }
       if(method==="previews.geometry"){
         const changed=params.preview==="owned-2";
         return {vertices:changed?[2,0,0,5,0,0,2,0,3]:[0,0,0,1,0,0,0,0,1],triangles:[0,1,2]};
@@ -280,7 +322,24 @@ async function previewTests(PreviewPair) {
     await pair.frame();
     equal(cameras.get("owned-1"),{yaw:0,pitch:0,zoom:1,pan:[0,0]},"Neutral camera remains the reference");
     equal(cameras.get("owned-2"),{yaw:0,pitch:0,zoom:3,pan:[-3,1]},"Deformed-cloud auto-fit is compensated in world coordinates");
+    const [left,right]=pair.handles;
+    const gesture={yaw:0,pitch:0,zoom:1.75,pan:[.2,2.45]};
+    notify("foreign",gesture);
+    notify(left,gesture,right);
+    notify(left,{...gesture,zoom:1.1});
+    notify(left,gesture);
+    notify(left,{...gesture,zoom:5},left,2);
+    await pair.queue;
+    equal(writes,3,"Foreign views, linked echoes and stale or superseded gestures do not write");
+    equal(cameras.get(right),{yaw:0,pitch:0,zoom:5.25,pan:[Math.fround(-2.8),Math.fround(3.45)]});
+    notify(right,{...gesture,zoom:6,pan:[-2,1]});
+    await pair.queue;
+    equal(cameras.get(left),{yaw:0,pitch:0,zoom:2,pan:[1,0]},"Either preview can drive world framing");
+    notify(left,gesture);
     await pair.close();equal(sdk.models.size,1,"Camera work leaves no owned preview leak");
+    notify(right,gesture);
+    await pair.queue;
+    equal(writes,4,"Pending camera work is fenced on close");
     await rejected(()=>pair.frame());
   });
   await test("scoped pair writes and documented flat geometry",async()=>{
@@ -393,6 +452,7 @@ async function main() {
     ++report.wasmRequests;++report.assertions;assert.throws(()=>kernel.request(request),"WASM rejects invalid request");
   };
   try {
+    await require("./studio.cjs")({plugin,kernel,config,test,both,check,equal});
     await test("shared signed matrices and action diagnostics",async()=>{
       const description=(await both(base("cbbe","describe"))).w;
       equal(description.regionOrder,["arms","shoulders","chest","core","back","legs"],"Matrix columns have an explicit canonical order");
@@ -604,7 +664,11 @@ async function main() {
       cfg.settings.nutrition.mode="standalone";
       cfg.settings.nutrition.foodPortion=1.25;
       const survival={available:false,enabled:false,hunger:0,wellFedThreshold:.2};
-      const definition={steps:sequence.example,survival};
+      const definition={steps:[
+        {kind:"activity",activity:"swim",quantity:5,unit:"minutes"},
+        {kind:"activity",activity:"melee",quantity:10,unit:"minutes",hitsPerMinute:12},
+        {kind:"food",quantity:4},{kind:"wait",quantity:30}
+      ],survival};
       const events=[
         {op:"activity",day:0,activity:"swim",units:300},
         {op:"activity",day:0,activity:"melee",units:120},
@@ -633,6 +697,30 @@ async function main() {
         ++report.assertions;assert.throws(()=>sequence.replay(kernel,cfg,"himbo",{steps:[explicit.steps[0],bad],survival}),/Шаг 2/);
       }
       ++report.assertions;assert.throws(()=>sequence.replay(kernel,cfg,"himbo",{steps:[{kind:"food",quantity:2048},explicit.steps[0]],survival}),/Шаг 2.*2048/);
+    });
+    await test("all grouped step results match individual requests on both runtimes", async () => {
+      const survival = {enabled:true, available:true, hunger:.3, wellFedThreshold:.2};
+      const cfg = copy(config);
+      cfg.settings.nutrition.mode = "survival";
+      for (const {id: profile} of cfg.profiles.filter(profile => profile.supported)) {
+        const input = {schema: 1, config: cfg, profile};
+        const state = (await both({...input, op: "initial", day: 0})).w.state;
+        const steps = Array.from({length: 16}, (_, i) => ({...[
+          {op:"advance"}, {op:"activity", activity:"swim", units:600}, {op:"feed", portions:2},
+          {op:"activity", activity:"powerAttack", units:27}
+        ][i % 4], day: i / 3, survival}));
+        const group = (await both({...input, op:"sequence", steps, state})).w;
+        let last = state;
+        for (const [i, step] of steps.entries()) {
+          const single = (await both({...input, ...step, state: last})).w;
+          equal(group.results[i], single, "Each prefix has its exact state, morphs, loads and effects");
+          last = single.state;
+        }
+        for (const rejected of [[], [...steps, steps.at(-1)], [{op:"initial", day:0}],
+            [steps[0], {...steps[1], state}], [steps[2], {...steps[0], day:0}]]) {
+          await invalid({...input, op:"sequence", state, steps:rejected});
+        }
+      }
     });
     await test("movement and combat classifiers are the native C++ functions",async()=>{
       const sample={seconds:1,distance:100,sameSpace:true,paused:false,mounted:false,swimming:false,sprinting:false,sneaking:false,running:true,locomoting:true};

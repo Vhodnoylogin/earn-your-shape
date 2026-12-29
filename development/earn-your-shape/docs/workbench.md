@@ -27,6 +27,15 @@ same portable functions linked into the DLL.
 }
 ```
 
+For a long list, send one configuration, profile and initial LPST state with
+`op` set to `sequence` and a `steps` array. Each of the 1 to 16 entries
+contains `op` (`advance`, `activity` or `feed`), absolute `day`, its normal
+parameters and an optional per-step `survival` sample. The response contains
+`schema`, `ok` and an ordered `results` array with the same complete responses
+as individual steps. Continue from the last result's `state`. An invalid entry
+rejects the group without returning partial results. This adapter does not
+retain the configuration or the state between requests.
+
 The placeholder values above must be replaced with their actual JSON objects and
 bytes. `initial` uses `day` without incoming state; `advance` uses state and day;
 `activity` uses state/day/name/units and the configured load scale; `feed` uses
