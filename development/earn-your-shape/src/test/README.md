@@ -6,6 +6,9 @@ The [C++ test targets](cpp/Tests.cmake) follow the runtime domains. The
 observations. [Serialization](cpp/serialization/) includes the co-save inspector.
 Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
 
+The [BodySlide comparison](bodyslide/README.md) verifies the optional EYS
+body projects with stock presets and individual detail sliders.
+
 ## Release checks on SE
 
 For a fresh native build run `python -B development/earn-your-shape/src/test/python/run_suite.py
@@ -147,6 +150,14 @@ each camera marker, the actual frames and the restoration receipt. A window
 capture does not guarantee synchronization with a particular render frame.
 Keep selected illustrations and a concise result. Remove disposable sessions
 after checking restoration, queue closure and unchanged save inventories.
+
+## Regional morph experiments
+
+The [offline research guide](morphs/README.md) covers the procedural split,
+editor comparison file, read-only BodySlide measurements and numeric checks.
+See the [technical and distribution notes](../../docs/morph-research.ru.md)
+before considering changes to the original bodies. The release profiles
+and installer exclude the experimental mappings.
 
 ## Earlier verification plans
 

@@ -1,5 +1,9 @@
 # Morph profiles
 
+For the optional [local BodySlide projects](bodyslide.ru.md), the EYS
+profile overlay supplies the six extra channels and revised endpoints.
+The standard profiles below also work without that overlay.
+
 The current source uses the prospective [two-layer schema](matrix-layers.md)
 with signedSmoothstep responses. The coefficients/bounds below are retained
 endpoint tuning, not qualification of the new intermediate response. Historical

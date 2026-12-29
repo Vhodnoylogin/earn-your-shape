@@ -1,0 +1,97 @@
+"""Geometry and profile checks independent of third-party meshes and game files."""
+from __future__ import annotations
+
+import json
+import unittest
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/bodyslide"))
+from contours import join_mask
+from prepare import PROFILES
+from profiles import make_profile
+from sculpt import channels, DEPLETION, DETAILS, sculpt
+
+
+def open_rings():
+    """Synthetic triangle fans with coincident UV duplicates at their joins."""
+    vertices, triangles, edges = [], [], []
+    for x, z, n in [(0., 116., 26), (-27., 77., 10), (27., 77., 10),
+                    (-11., 8., 10), (11., 8., 10)]:
+        centre = len(vertices)
+        vertices.append((x, 0., z + (5 if z < 100 else -5)))
+        for a in np.linspace(0., np.pi * 2., n + 1):
+            edges.append(len(vertices))
+            vertices.append((x + np.cos(a), np.sin(a), z))
+        triangles.extend((centre, centre + i, centre + i + 1) for i in range(1, n + 1))
+    return np.array(vertices), np.array(triangles), np.array(edges)
+
+
+class ContourTests(unittest.TestCase):
+    def test_touching_edges_and_uv_duplicates_stay_fixed(self):
+        points, faces, edges = open_rings()
+        mask = join_mask(points, faces)
+        self.assertTrue(np.all(mask[edges] == 0.))
+        self.assertEqual(int(np.count_nonzero(mask == 1.)), 5)
+        with self.assertRaises(ValueError):
+            join_mask(points, faces[1:])
+
+    def test_reflection_and_locality(self):
+        # Front, back, limb and axis samples. No game shape is used here.
+        right = np.array([(6., -1., 110.), (5.9, 6., 97.), (5.5, 5., 103.),
+                          (6., 6., 89.), (3., 6., 86.), (12., -5., 28.),
+                          (27., .2, 77.), (27., -1.7, 82.), (23., -3., 87.),
+                          (16., 0., 104.), (18., -3., 94.), (10., 4., 50.),
+                          (3., 6., 80.), (2.4, 6., 85.5), (5., -8., 93.)])
+        mirror = np.array([-1., 1., 1.])
+        pts = np.concatenate([right, right * mirror])
+        n = len(right)
+        for male in (True, False):
+            direction = np.sign(pts) * .2
+            old = {key: direction.copy() for key in channels(male)}
+            edited, added = sculpt(pts, old, male)
+            self.assertEqual(set(edited), set(old))
+            self.assertEqual(set(added), set(DETAILS))
+            for key, delta in {**edited, **added}.items():
+                np.testing.assert_allclose(delta[:n] * mirror, delta[n:], atol=1e-12, err_msg=key)
+                self.assertTrue(np.isfinite(delta).all(), key)
+            self.assertLess(added["EYS_NeckHollow"][0, 0], 0)
+            self.assertEqual(bool(added["EYS_ChestPlane"][1, 1] < 0), male)
+            self.assertLess(added["EYS_CalfTaper"][5, 0], 0)
+            self.assertLess(added["EYS_ForearmTaper"][7, 0], 0)
+            self.assertTrue(np.all(added["EYS_ForearmTaper"][:7] == 0.))
+            self.assertTrue(np.all(added["EYS_AbdominalRelief"][14] == 0.))
+            self.assertLess(added["EYS_RibContour"][4, 1], 0)
+            self.assertGreater(added["EYS_RibContour"][3, 1], 0)
+
+    def test_training_and_reserve_share_only_the_intended_channels(self):
+        for family in ("himbo", "cbbe", "3ba"):
+            base = json.loads((PROFILES / (family + ".json")).read_bytes())
+            result = make_profile(base, family)
+            self.assertEqual(base, json.loads((PROFILES / (family + ".json")).read_bytes()))
+            with self.assertRaises(ValueError):
+                make_profile(result, family)
+            outputs = {item["name"]: item for item in result["outputs"]}
+            stock = {item["name"] for item in base["outputs"]}
+            self.assertEqual(len(outputs), len(result["outputs"]))
+            self.assertEqual(set(outputs) - stock, set(DETAILS))
+            a, b = (result["matrices"][layer]["rows"] for layer in ("athletic", "nutrition"))
+            active, nutrition = ({row["output"]: row for row in rows} for rows in (a, b))
+            self.assertEqual((set(active) & set(nutrition)) & set(DETAILS),
+                             DEPLETION | {"EYS_AbdominalRelief"})
+            for key in DEPLETION:
+                region, inactive, _ = DETAILS[key]
+                self.assertEqual(active[key]["below"], {region: inactive})
+                self.assertAlmostEqual(inactive + nutrition[key]["below"]["reserve"], 1.)
+                self.assertEqual((outputs[key]["minimum"], outputs[key]["maximum"]), (0., 1.))
+            if family != "himbo":
+                for key in ("BreastsSmall", "BreastFlatness"):
+                    self.assertNotIn(key, active)
+                    self.assertGreater(nutrition[key]["below"]["reserve"], 0.)
+                    self.assertNotIn("above", nutrition[key])
+
+
+if __name__ == "__main__":
+    unittest.main()
