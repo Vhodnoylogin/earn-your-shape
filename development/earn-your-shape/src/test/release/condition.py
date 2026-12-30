@@ -18,19 +18,26 @@ def inspect(q, preset, trained):
               "value.2.text": "Fed gain factor"}
     for i, name in enumerate(("Arms", "Shoulders", "Chest", "Core", "Back", "Legs")):
         row = 4 + i // 2 * 12 + i % 2
-        checks[f"value.{row}.text"] = name
+        # Papyrus interns strings case-insensitively. Skyrim can supply "chest".
+        checks[f"value.{row}.text"] = {"contains": name[1:]}
         # Core receives 600 * .004 * .4 = .96 units. The other rows hit the cap.
         gain = "+5.6" if name == "Core" else "+5.8"
         checks[f"value.{row + 2}.strValue"] = (gain if trained else "+0.0") + " / --"
     get(q, "Six signed conditions", OPTIONS + "entryList", checks)
+    q.wait("LP-photo-" + q.label + "-condition-" + str(len(q.steps)), 4.0)
+    if trained:
+        batch(q, "Show final group", select(OPTIONS, 39))
+        q.wait("LP-photo-" + q.label + "-legs-" + str(len(q.steps)), 4.0)
     switch(2, "Balance")
     get(q, "Balance settings", OPTIONS + "entryList", {
-        "value.0.strValue": preset, "value.1.text": "Reset all",
+        "value.0.strValue": {"contains": preset[1:]}, "value.1.text": "Reset all",
+        **{f"value.{i}.numValue": 50 if trained and i == 2 else 100 for i in range(2, 12)},
         "value.2.text": "Muscle gain", "value.11.text": "NPC muscle rates"})
+    q.wait("LP-photo-" + q.label + "-balance-" + str(len(q.steps)), 4.0)
 
 
 def scenario(vr=False):
-    q = Sequence("balance")
+    q = Sequence("vr" if vr else "se")
     cell = "RealmLorkhan" if vr else "QASmoke"
     q.step("Initial world", "inspect", {"kind": "scene"},
            {"playerLoaded": True, "cell.editorId": cell})
@@ -40,7 +47,7 @@ def scenario(vr=False):
     else:
         q.save_and_reload("initial")
     q.await_value("Tracked player", "Tracked", True)
-    q.wait("MCM registration", 6)
+    q.wait("MCM registration", 5.0)
     page(q, 0, (), inspect_pages=lambda seq: inspect(seq, "Balanced", False))
 
     def set_value(field, value):
