@@ -48,10 +48,11 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "SE/AE",
       "VR"
     ],
-    "completedAt": "",
+    "completedAt": "2026-12-31",
+    "evidence": "development/earn-your-shape/src/test/release/0.5.0.md#skyui-slider-inputs-2026-12-31",
     "acceptance": "Slow, Balanced, Fast and Custom. Adjust gain, loss, grace, daily cap, fat gain and loss, energy use, nutrition influence and player/NPC multipliers. Preserve custom ratios and verify save, reload and reset.",
     "workBranch": "dev/condition-menu",
-    "checkpoint": "095a30f"
+    "checkpoint": "14418c0"
   },
   {
     "id": "EYS-VR",
