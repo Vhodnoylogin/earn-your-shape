@@ -6,10 +6,6 @@
   const sequence = global.LivingPhysiqueSequence, modelList = global.LivingPhysiqueModels;
   const files = global.LivingPhysiqueFiles, studio = global.LivingPhysiqueStudio;
   const sdk = global.MorphbenchAddon;
-  // Keep per-choice edits when comparing the same action list in both modes.
-  // Never include UI choices or alternate profile IDs in a game export.
-  const drafts = new Map();
-  let training = "standard";
   let current, descriptor, pair, editor, form, host, scene, models, player;
   let busy = false, definition = null, measurement = null;
 
@@ -31,7 +27,6 @@
   function mount(keepModel = false) {
     const profile = current.profile;
     descriptor = current.describe();
-    $("trainingMode").value = training;
     form.setActivities(descriptor.activityMatrix.rows);
     for (const id of ["profile", "exportProfile"]) {
       const options = current.config.profiles.filter(item => item.supported).map(item => new Option(item.id.toUpperCase(), item.id));
@@ -138,31 +133,7 @@
     });
   }
 
-  function changeTraining() {
-    const selected = $("trainingMode").value;
-    return action(async () => {
-      if (selected === training) return;
-      const {settings, profiles} = current.config;
-      const preset = drafts.get(selected) || {
-        profiles: catalog.profiles.map(item => selected === "regional" ? catalog.regional[item.id] || item : item),
-        activities: catalog.settings.activities
-      };
-      const config = {settings: {...settings, activities: preset.activities}, profiles: preset.profiles};
-      const candidate = definition ? sequence.replay(current.kernel, config, current.profile, definition)
-        : current.reconfigured(config);
-      const info = candidate.describe();
-      if (pair.handles.length === 2) pair.validateNames(info.morphMatrix.rows.map(row => row.name));
-      drafts.set(training, {profiles, activities: settings.activities});
-      training = selected;
-      current = candidate;
-      mount(true);
-      await player.apply(current);
-      return "Программа пересчитана для выбранного варианта.";
-    }).finally(() => { $("trainingMode").value = training; });
-  }
-
   function bindPair() {
-    $("trainingMode").addEventListener("change", changeTraining);
     $("profile").addEventListener("change", async () => {
       const selected = $("profile").value;
       await action(async () => {
@@ -279,7 +250,6 @@
       if (keep && pair.handles.length === 2) pair.validateNames(info.morphMatrix.rows.map(row => row.name));
       else if (pair.handles.length) await pair.close();
       current = next.simulation;
-      training = info.muscleParents ? "regional" : "standard";
       definition = next.definition;
       mount(keep);
       if (!next.keep) {

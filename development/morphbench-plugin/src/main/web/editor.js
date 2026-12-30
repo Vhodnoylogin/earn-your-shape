@@ -47,11 +47,6 @@
       const $ = id => document.getElementById(id);
       this.profileIndex = simulation.config.profiles.findIndex(p => p.id === simulation.profile);
       this.perUnit = new Map();
-      this.inherited = [];
-      this.columnCount = descriptor.regionOrder.length;
-      this.captions = [labels, activities, unitsLabels];
-      this.profile = simulation.config.profiles[this.profileIndex];
-      $("muscleHint").hidden = !descriptor.muscleParents;
       const supportedProfiles = simulation.config.profiles.filter(profile => profile.supported);
       for (const field of ["maleProfile", "femaleProfile"]) {
         const select = $(field);
@@ -76,11 +71,6 @@
     }
     updateDerived(descriptor) {
       const outputs = this.perUnit;
-      const activities = new Map(descriptor.activityMatrix.rows.map(rule => [rule.activity, rule]));
-      for (const {field, name, index} of this.inherited) {
-        const value = activities.get(name)?.weights[index];
-        if (field.dataset.inherited === "true" && value !== undefined) field.value = String(value);
-      }
       for (const rule of descriptor.activityMatrix.rows)
         rule.perUnit.forEach((value, index) => {
           const out = outputs.get(rule.activity + "." + descriptor.regionOrder[index]);
@@ -131,10 +121,7 @@
               if (revision !== this.revision) continue;
               this.valid = true;
               this.settledRevision = revision;
-              const simulation = this.options.simulation();
-              const info = simulation.describe();
-              if (this.columnCount === info.regionOrder.length) this.updateDerived(info);
-              else this.mount(simulation, info, ...this.captions);
+              this.updateDerived(this.options.simulation().describe());
               this.message("Настройки применены.");
             } catch (error) {
               if (revision !== this.revision) continue;

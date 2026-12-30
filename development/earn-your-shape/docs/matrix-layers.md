@@ -29,10 +29,9 @@ below; remaining game qualification is separate.
 ```
 
 Both matrix objects and their row arrays are required; an empty row array is
-valid. The base athletic columns are arms, shoulders, chest, core, back and legs.
-They can be extended with [individual muscles](activity-matrix.md#individual-muscles).
-The nutrition column is reserve. Missing coefficients are zero.
-Each layer may omit response to select linear, and each row may override its layer with response
+valid. Athletic columns are arms, shoulders, chest, core, back and legs; the
+nutrition column is reserve. Missing coefficients are zero. Each layer may omit
+response to select linear, and each row may override its layer with response
 linear or signedSmoothstep. Invalid response names are rejected.
 
 Output definitions own spelling and the one finite signed bound containing zero.
@@ -43,8 +42,8 @@ unknown schema-2 fields and wrong-layer input names are rejected. References in 
 normalized export use the common output definition's spelling.
 
 At parse/load, compileProfile creates an immutable shared numerical plan. Its
-canonical edge order is output, then six primary inputs, reserve and optional
-muscles in wire order. The schema-2 plan omits edges whose two endpoint gains are zero; schema 1 retains all
+canonical edge order is output, then six regional inputs, then reserve. The
+schema-2 plan omits edges whose two endpoint gains are zero; schema 1 retains all
 seven terms exactly. Authored defaults and schema-2 exports omit zero coefficient
 links, empty side maps and empty/response-only rows while retaining every common
 output definition and its bounds. The

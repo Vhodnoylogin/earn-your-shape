@@ -57,11 +57,7 @@ nav { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid va
 #common { padding-block: 9px; border-bottom: 1px solid #273744; }
 .models, .mode, .fields, #running { display: grid; align-items: center; gap: var(--gap); }
 .models { grid-template-columns: minmax(70px, .35fr) 1fr auto; }
-.mode { grid-template-columns: minmax(102px, .7fr) minmax(100px, 1fr) auto; margin-top: var(--gap); }
-.mode select { min-width: 0; }
-.muscle-reset { width: 100%; min-height: 24px; margin-top: 3px; padding: 2px 4px; font-size: 11px; }
-.muscle-reset:disabled { color: var(--mint); opacity: .75; }
-input[data-inherited="true"] { color: var(--mint); }
+.mode { grid-template-columns: 1fr auto; margin-top: var(--gap); }
 #repeatField { display: flex; gap: 7px; align-items: center; }
 #repeatField input { width: 68px; color: var(--text); }
 #profile, #matrixProfile, #profileTitle { color: var(--mint); font-weight: 650; }
@@ -165,11 +161,6 @@ th:first-child { text-align: left; }
 #editorStatus[data-valid=true], #fileStatus:not(.error) { color: var(--mint); }
 #editorStatus[data-pending=true] { color: var(--quiet); }
 #installHint { margin-block: 10px; }
-@media (max-width: 490px) {
-  .mode { grid-template-columns: 1fr 1.35fr; }
-  #repeatField, #matrixProfile { grid-column: 1 / -1; }
-  #repeatField { justify-content: space-between; }
-}
 @media (max-width: 430px) {
   :root { --pad: 8px; --gap: 5px; --target: 31px; }
   #program { --controls: 70px; --num: 15px; --amount: 100px; }

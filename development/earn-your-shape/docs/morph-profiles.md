@@ -1,9 +1,5 @@
 # Morph profiles
 
-For the optional [local BodySlide projects](bodyslide.ru.md), the EYS
-profile overlay supplies ten extra channels and revised endpoints.
-The standard profiles below also work without that overlay.
-
 The current source uses the prospective [two-layer schema](matrix-layers.md)
 with signedSmoothstep responses. The coefficients/bounds below are retained
 endpoint tuning, not qualification of the new intermediate response. Historical
@@ -57,11 +53,7 @@ approximations, not an anatomically isolated muscle. CBBE `Back` changes back
 thickness without using `BackArch` to force posture. 3BA/BHUNP wing targets expand
 back volume while keeping the existing muscle-detail limits. `LegsGlutes`,
 `MuscleButt` and conservative `Butt` contributions supply glute development and
-loss in proportion to the thighs. The 0.4 CBBE and 3BA profiles drive
-`BreastsSmall` and `BreastFlatness` only from negative reserve. The equivalent
-HIMBO changes to pec volume and shape use both fitness and nutrition.
-See the [shape and amplitude changes](bodyslide.ru.md) and the
-[low-condition tests](../src/test/bodyslide/README.md).
+loss in proportion to the thighs; no breast, genital or posture slider is added.
 
 The preceding calibration increased limb and chest mass contributions visibly,
 with independently enlarged reverse contributions for loss of form. It preserves
@@ -95,15 +87,7 @@ uses `MuscleLegs`, `CalfSize`, `MuscleButt` and `Butt` for leg and glute growth.
 training and full reserve the count reached 16. The positive endpoints
 for Thighs, ChubbyLegs and ChubbyButt are now 0.14, 0.04 and 0.20.
 Scaling the positive coefficients as well as the limits preserves a smooth
-response through intermediate states. That 0.3.x change affected only the positive endpoints.
-
-The 0.4.0 minimum for HIMBO, CBBE and 3BA uses recalibrated existing
-channels. The [local BodySlide workflow](bodyslide.ru.md) covers optional
-shape corrections, their limits and the weight endpoints. The installer
-contains no third-party NIF, TRI, OSP or OSD data. The independent
-[regional training](activity-matrix.md#individual-muscles) choice selects
-a different positive projection for the three families. The BHUNP mapping
-remains unchanged. Earlier measurements below apply to their stated inputs.
+response through intermediate states. Negative endpoints are unchanged.
 
 BHUNP deliberately excludes the broad `Arms`, `Thighs`, `Legs` and `CalfSize`
 targets. In the inspected NeverNude output they move a wrist or ankle cut ring,

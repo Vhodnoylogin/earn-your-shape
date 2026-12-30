@@ -66,7 +66,7 @@
       this.trace = [];
       this.scenario = { origin: clone(origin), steps: [] };
       this.result = this.call(origin.op, origin);
-      this.record(origin.op === "decode" ? "import" : "initial", origin);
+      this.record(origin.op === "decode" ? "import" : "initial");
     }
     call(op, extra = {}) {
       return this.kernel.request({
@@ -131,8 +131,8 @@
       return next.replay(scenario.steps);
     }
 
-    reconfigured(config, profile = this.profile) {
-      return Simulation.replay(this.kernel, config, profile, this.scenario);
+    reconfigured(config) {
+      return Simulation.replay(this.kernel, config, this.profile, this.scenario);
     }
     forAppend() {
       // An import can shorten the trace. A profile switch can add an extra row.
@@ -154,12 +154,7 @@
     }
     setProfile(profile) {
       const survival = this.scenario.steps.at(-1)?.survival || this.scenario.origin.survival;
-      // An inactive profile can turn individual muscles on for this preview.
-      // Replay before replacing the current state to recover the original split.
-      const different = !!this.describe().muscleParents !== !!this.call("describe", { profile }).muscleParents;
-      const next = different ? this.reconfigured(this.config, profile) : this;
-      const candidate = next.call("evaluate", { profile, ...(survival ? { survival } : {}) });
-      if (different) this.trace = next.trace;
+      const candidate = this.call("evaluate", { profile, ...(survival ? { survival } : {}) });
       this.profile = profile;
       this.result = candidate;
       this.record("profile");

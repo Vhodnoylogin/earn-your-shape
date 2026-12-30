@@ -11,7 +11,6 @@ try:
     import modes
     import movement
     import photographs
-    import regional_gameplay
     import smi
 finally:
     del sys.path[0]
@@ -22,26 +21,6 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
-    def test_regional_training_needs_a_measurable_change_in_each_key(self):
-        def case(biceps, triceps, forearm):
-            return dict(regions={"arms": {"condition": .113}},
-                        morphs=dict(ArmsBiceps=biceps, ArmsBicepsBack=triceps, ArmsFore=forearm))
-
-        archery = case(.007, .015, .028)
-        shield = case(.003, .034, .024)
-        with self.assertRaisesRegex(ValueError, "ArmsBiceps does not exceed"):
-            regional_gameplay.se(archery, case(.000388, .0043, .003), .002)
-        doc = regional_gameplay.se(archery, shield, .002)
-        submitted = [s["args"]["args"][-2:] for s in doc["steps"]
-                     if s["args"].get("function") in ("SubmitActivity", "SubmitActivityFor")]
-        self.assertEqual(submitted, [["archery", regional_gameplay.ARCHERY],
-                                     ["block", regional_gameplay.BLOCKS]])
-        by_name = {s["name"]: s for s in doc["steps"]}
-        for actor in ("player", "NPC"):
-            for key in regional_gameplay.ARM_KEYS:
-                self.assertEqual(by_name[f"trained {actor} {key}"]["assert"],
-                                 by_name[f"loaded {actor} {key}"]["assert"])
-
     def test_smi_requests_toggle_and_observes_the_providers_own_hunger(self):
         doc = smi.scenario()
         self.assertTrue(doc["requireSaveCustody"])

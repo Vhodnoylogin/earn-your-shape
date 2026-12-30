@@ -2,8 +2,7 @@
 ;(function (global) {
   "use strict";
   const $ = id => document.getElementById(id);
-  const labels = {arms:"Руки", shoulders:"Плечи", chest:"Грудь", core:"Корпус", back:"Спина", legs:"Ноги",
-    biceps:"Бицепсы", triceps:"Трицепсы", forearms:"Предплечья", lats:"Широчайшие", calves:"Икры", glutes:"Ягодицы"};
+  const labels = {arms:"Руки", shoulders:"Плечи", chest:"Грудь", core:"Корпус", back:"Спина", legs:"Ноги"};
   const activities = {walk:"Ходьба", run:"Бег", sprint:"Спринт", swim:"Плавание", sneak:"Скрытность",
     melee:"Попадания", powerAttack:"Силовые удары", archery:"Стрельба", block:"Блокирование", smithing:"Кузница (API)"};
   const units = {realSeconds:"с", events:"события", integrationEvents:"события API"};

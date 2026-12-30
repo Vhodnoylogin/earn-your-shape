@@ -9,25 +9,6 @@ When `previews.snapshot` is available, a measurement reads both geometries from 
 changes during the operation, reapply the pair and measure again. The plugin
 has no network requests, game dependencies or model assets of its own.
 
-## Choose training detail
-
-Use **6 областей** to match Standard training and **6 + 6 мышц** to match
-Regional training. The control applies to both tabs. A switch recalculates
-the current plan. Activity splits and profiles stay with that choice for
-this session. The left model remains the starting point. The right model
-shows the result.
-
-On HIMBO, CBBE or 3BA, turn nutrition off. Use a one-day pause and 48
-archery events, repeated 14 times. Run the simulation. Replace archery
-with 70 blocks and run again. The parent arm input matches, while biceps
-and triceps have different shares. For the legs compare 700 seconds of
-walking with 250 seconds of sneaking. BHUNP keeps its standard mapping.
-
-On the matrix tab, inherited muscle weights follow their parent until you
-override them. Export the activity settings and the chosen body profile
-together when you have changed both. Back up your matching ESS and SKSE
-files before testing regional settings in the game.
-
 ## Set up a comparison
 
 Choose a body profile, review the model and select **Открыть пару**.
@@ -146,7 +127,7 @@ display trace to the last 20 entries (`traceTruncated`). The full command
 stream is always retained. If the file still exceeds the host limit, copy
 the text from **Импорт и отдельные файлы**.
 
-Use the same panel to load JSON. The C++ codec reads 192-byte standard and 336-byte regional LPST states. It also
+Use the same panel to load JSON. The C++ codec reads 192-byte LPST states and
 migrates legacy 176-byte states. Import checks replay against the encoded
 state. The program never reconstructs steps from the display trace. Legacy
 state-only reports use the decoded state as their anchor. Older daily plans

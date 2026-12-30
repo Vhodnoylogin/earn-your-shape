@@ -8,14 +8,14 @@ State simulate(const State& state, double day, const Rules& rules,
     auto next = advance(state, day, rules);
     const auto [reserve, deficit] = hunger::advanceInterval(state.nutrition, state.day, day, nutrition, previous);
     next.nutrition = reserve;
-    fitness::applyDeficit(next, deficit, rules);
+    fitness::applyDeficit(next.regions, deficit, rules);
     const auto source = nutritionSource(nutrition, current);
     if (effects) *effects = {next, deficit, 0.0};
 
     if (const auto* exercise = std::get_if<Exercise>(&action)) {
         const auto& activity = exercise->activity;
         const auto gainScale = hunger::gainScale(reserve, source, current);
-        fitness::applyLoad(next, next.day, exercise->units * activity.scale, activity.weights, rules, gainScale, activity.muscles);
+        fitness::applyLoad(next.regions, next.day, exercise->units * activity.scale, activity.weights, rules, gainScale);
         const auto energy = exercise->units * activity.energyPerUnit;
         hunger::applyEnergy(next.nutrition, energy, nutrition, source);
         if (effects && nutritionActive(source)) effects->energyPortions = energy;

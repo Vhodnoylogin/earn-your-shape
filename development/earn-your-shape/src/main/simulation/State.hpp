@@ -5,9 +5,10 @@
 #include <cstdint>
 
 namespace lp {
-struct State : TrainingState {
+struct State {
     double day{};
     std::int64_t quotaDay{};
+    RegionStates regions{};
     NutritionState nutrition{};
 };
 

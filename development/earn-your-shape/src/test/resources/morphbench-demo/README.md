@@ -12,18 +12,6 @@ minutes. Food quantities are portions. Compare the two arms at Z 95.1 and 83.1
 and chest depth at Z 98.1 in the same model pose. These are geometry measures.
 The strong profile exaggerates changes and has yet to be calibrated for outfits.
 
-For the original 15 December 2026 fixture, compare the midpoint with the
-end of each sequence and check that the midpoint is a prefix of the replay.
-Compare native and editor state bytes and the applied morphs, with the
-same model, pose, camera scale and lighting. The horizontal measurements
-also used Z 55.1 for both thighs, 82.1 for the waist and 91.1 for the torso
-and both arms. The old volume estimate welded coincident rest vertices,
-closed eight boundary loops with centroid fans and checked invariance to
-translation before comparing signed volumes. That metric describes a
-capped visible mesh. It cannot establish an actor's mass or body fat.
-The [regional experiments](../../morphs/README.md) use oblique arm sections,
-different weights and the release profile as their control.
-
 The source for the dependency is [HIMBO by Kreiste and Novelyst](https://www.nexusmods.com/skyrimspecialedition/mods/46311).
 Its author instructions identify the main body mesh and underwear under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

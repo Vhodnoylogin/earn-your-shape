@@ -85,8 +85,7 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 // Schema 2 permits one player record beyond the ordinary limit. Reads schema 1.
-// Schema 3 also retains muscle states or resolved pending muscle loads.
-// All versions use a <=32 MiB JSON envelope with finite, atomic decode.
+// Both versions use a <=32 MiB JSON envelope with finite, atomic decode.
 std::vector<std::uint8_t> encodeDeferred(const DeferredCheckpoint& checkpoint);
 bool decodeDeferred(std::span<const std::uint8_t> bytes, DeferredCheckpoint& checkpoint) noexcept;
 } // namespace lp

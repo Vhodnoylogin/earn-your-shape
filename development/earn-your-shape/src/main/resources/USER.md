@@ -32,20 +32,6 @@ Pick **one** column for your game. Match plugins to the installed executable.
   Choose **Muscle and body fat** for nutrition without it, including in VR.
   OBody, CLAW and MorphBench are optional.
 
-## Training detail
-
-Keep **Standard training** for the original six regions. **Regional training**
-tracks biceps, triceps, forearms, lats, calves and glutes separately. For
-example, archery favors biceps while blocking favors triceps. The appearance
-depends on which morphs your body and outfit provide. Regional mappings are
-included for HIMBO, CBBE and 3BA. BHUNP keeps its standard mapping. Both
-choices work with all three nutrition modes and with or without the menu.
-
-Before choosing regional training, back up the matching .ess and .skse files.
-Older versions cannot read the extra muscle data. Switching back to standard
-profiles keeps that data. To roll back to 0.3.x restore the original save
-pair with the old installation.
-
 ## Updating from 0.3.x
 
 Replace the previous installation and keep your SkyUI menu choice. The
