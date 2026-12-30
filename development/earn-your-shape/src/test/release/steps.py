@@ -66,12 +66,16 @@ class Sequence:
             self.checkpoint(number)
             self.call(f"Restore timescale {number}", "GlobalVariable", "GetValue", [], 20., subject="0x0000003A")
 
-    def save_and_reload(self, tag):
+    def save_and_reload(self, tag, *, cell=None):
         for action, checks in (
             ("save_game", {"save.completed": True, "save.ownedByAttempt": True, "save.cell.formId": "0x00032AE7"}),
             ("load_game", {"lifecycle.worldReady": True, "lifecycle.pidChanged": False,
                            "lifecycle.generationChanged": True, "lifecycle.destinationCell.formId": "0x00032AE7"}),
         ):
+            if cell:
+                field = "save.cell" if action == "save_game" else "lifecycle.destinationCell"
+                del checks[field + ".formId"]
+                checks[field + ".editorId"] = cell
             request = dict(action=action, scope="owned-disposable-profile", saveTag=tag)
             self.step(action + " " + tag, "platform", dict(operation="input.perform", request=request), checks)
             self.steps[-1]["timeout"] = 120

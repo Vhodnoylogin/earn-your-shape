@@ -117,7 +117,8 @@ Configuration → Earn Your Shape → General → Mode** after SkyUI registers i
 
 All three menu choices belong to the save. Use SkyUI's default action on one
 selector to restore that setting from the last loaded file. A successful
-`ReloadConfiguration()` reloads the file and resets all three selectors.
+`ReloadConfiguration()` reloads the file and resets all three selectors
+and the full Balance page, including Custom.
 
 Standalone starts with three portions per day for maintenance, before
 exercise. Ordinary food adds one abstract portion per consumption event.

@@ -42,7 +42,7 @@ def verify(q, label, index, scope):
     })
 
 
-def page(q, initial, choices, *, scope=0, scopes=(), photos=False, travel=None, rates=()):
+def page(q, initial, choices, *, scope=0, scopes=(), photos=False, travel=None, rates=(), inspect_pages=None):
     captured = set()
 
     def photograph(key):
@@ -125,6 +125,8 @@ def page(q, initial, choices, *, scope=0, scopes=(), photos=False, travel=None, 
         check_rate(value)
     if choices or scopes or rates:
         photograph("general-applied")
+    if inspect_pages:
+        inspect_pages(q)
     q.step("Close configuration", "menu", dict(action="close", name=JOURNAL))
     q.wait("gameplay", .5)
     q.call("Journal closed", "UI", "IsMenuOpen", [JOURNAL], False)
