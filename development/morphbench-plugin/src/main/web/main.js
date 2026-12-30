@@ -183,7 +183,9 @@
   }
 
   function bindSimulation() {
-    $("nutritionMode").addEventListener("change", () => { studio.hints(); editor.schedule(); });
+    for (const id of ["nutritionMode", "travelInactivityPercent"]) {
+      $(id).addEventListener("change", () => { studio.hints(); editor.schedule(); });
+    }
     for (const id of ["survivalSample", "survivalHunger", "survivalThreshold"]) {
       $(id).addEventListener("input", () => form.dirty());
     }

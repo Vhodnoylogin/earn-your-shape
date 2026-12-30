@@ -178,6 +178,9 @@
         },
         { min: 0, caption: label }
       );
+    const travel = $("travelInactivityPercent");
+    travel.replaceChildren(...descriptor.travelInactivityOptions.map(value => new Option(value + "%", String(value))));
+    travel.value = String(descriptor.travelInactivityPercent);
     const nutrition = descriptor.nutrition;
     $("nutritionMode").value = nutrition.mode;
     $("nutritionRules").replaceChildren();

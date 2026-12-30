@@ -12,8 +12,12 @@
   function operationsFor(step, activities, portion) {
     const {kind, quantity} = step || {};
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Введите положительное количество.");
-    if (kind === "wait") {
+    if (kind === "wait" || kind === "travel") {
       if (quantity > 3650 * minutesPerDay) throw new Error("Интервал ограничен 3650 игровыми сутками.");
+      if (kind === "travel") {
+        if (typeof step.mounted !== "boolean") throw new Error("Укажите способ быстрого перемещения.");
+        return [{op: "travel", days: quantity / minutesPerDay, mounted: step.mounted}];
+      }
       return [{op: "advance", days: quantity / minutesPerDay}];
     }
     if (kind === "food") {

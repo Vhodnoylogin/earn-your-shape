@@ -84,9 +84,11 @@
     $("sequenceFoodNote").textContent = rows.includes("food") && mode === "off"
       ? "Еда не меняет форму в режиме «Только мышцы»." : "";
     $("sequenceHint").textContent = rows.length === 0 ? ""
+      : rows.some(key => key.startsWith("travel/"))
+        ? "Бездействие в пути — " + $("travelInactivityPercent").value + "%. Пешком учитывается ходьба, верхом нагрузки нет."
       : !rows.some(key => key.startsWith("wait")) && $("sequenceCycles").valueAsNumber > 1
         ? "Без пауз все повторы попадут в один игровой день."
-        : "Секунды движения — реальные. Игровое время идёт только во время пауз.";
+        : "Движение задаётся в реальных секундах. Паузы и быстрое перемещение двигают игровые часы.";
   }
 
   function meter(name, value, note) {

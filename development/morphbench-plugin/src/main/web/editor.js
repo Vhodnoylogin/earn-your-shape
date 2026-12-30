@@ -98,6 +98,7 @@
       }
       for (const item of config.profiles) sparse(item);
       config.settings.nutrition.mode = document.getElementById("nutritionMode").value;
+      config.settings.travelInactivityPercent = Number(document.getElementById("travelInactivityPercent").value);
       return config;
     }
     schedule() {

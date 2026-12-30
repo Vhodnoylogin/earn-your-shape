@@ -44,8 +44,10 @@
   const validKeys = (item, allowed) => Object.keys(item).every(key => allowed.includes(key));
   const validStep = step =>
     step &&
-    ["activity", "advance", "feed"].includes(step.op) &&
-    validKeys(step, ["op", "day", "activity", "units", "portions", "survival"]);
+    (step.op === "travel"
+      ? typeof step.mounted === "boolean" && validKeys(step, ["op", "day", "mounted", "survival"])
+      : ["activity", "advance", "feed"].includes(step.op) &&
+        validKeys(step, ["op", "day", "activity", "units", "portions", "survival"]));
 
   class Simulation {
     static get maxSteps() {
@@ -92,6 +94,7 @@
       if (extra.activity !== undefined) event.activity = extra.activity;
       if (extra.units !== undefined) event.units = extra.units;
       if (extra.portions !== undefined) event.portions = extra.portions;
+      if (extra.mounted !== undefined) event.mounted = extra.mounted;
       if (extra.survival !== undefined) event.survival = clone(extra.survival);
       if (this.result.nutrition) event.nutrition = clone(this.result.nutrition);
       this.trace.push(event);
