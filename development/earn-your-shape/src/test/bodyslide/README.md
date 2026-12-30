@@ -1,6 +1,60 @@
 # BodySlide build check
 
-## Experimental range, 30 December 2026
+## Shape comparison, 30 December 2026
+
+The generator at `23ac893` is on `dev/morph-range`, separate from 0.4.0.
+BodySlide 6.2.0 built 78 projects and presets in a disposable installation.
+Each NeverNude family has two unmodified builds and 24 local ones. At
+zero, both NIFs matched their stock files byte for byte. Each local body
+retains all original controls, reshapes eight of them and adds 22. The
+last three are `EYS_Trapezius`, `EYS_Hamstring` and `EYS_ThighTaper`.
+
+| Body | Vertices / skin bones | Original → local controls | Maximum component error |
+|---|---:|---:|---:|
+| HIMBO 5.8 HP | 11,712 / 24 | 124 → 146 | 0.00007015 |
+| CBBE 2.0.3 | 13,554 / 26 | 121 → 143 | 0.00004052 |
+| CBBE 3BA 2.48 | 16,277 / 49 | 132 → 154 | 0.00003998 |
+
+[endpoints.py](endpoints.py) reads the reference profiles from the **shipped**
+0.3.1 SE installer (`b86dae832570a2812aec70169cc9826c1d02871d9a1361fac478a5f39d1b966d`).
+It applies them to the stock zero builds. The other side uses the generated
+standard profiles and local zero builds. The native kernel is compared with
+the corresponding editor WASM on each side. Six states at weights 0 and
+100 cover neutral, depleted, trained, surplus, both maxima and training
+with low reserves. A separate 1,200-day idle check reaches the depleted
+state. All 192 position hashes, including garment parts, matched the
+independent inputs used for the multi-angle comparison after a second build.
+
+The following cross sections use model units at weight 100. Depleted
+means all six muscle inputs and reserves at −1. Trained means muscles
+at +1 with neutral reserves. Surplus isolates reserves at +1. Values
+use the playable amplitude on each side, without the authoring extension.
+
+| Body | Upper arm depleted | Forearm depleted | Thigh depleted | Arm trained | Thigh trained | Abdomen in surplus |
+|---|---:|---:|---:|---:|---:|---:|
+| HIMBO | 16.47 → 18.57 | 18.09 → 17.35 | 27.19 → 26.16 | 25.80 → 26.49 | 44.08 → 42.88 | 59.29 → 63.28 |
+| CBBE | 14.47 → 16.14 | 14.72 → 14.49 | 26.28 → 25.23 | 24.71 → 24.50 | 35.86 → 37.06 | 59.40 → 62.11 |
+| 3BA | 14.47 → 16.15 | 14.73 → 14.49 | 26.31 → 25.26 | 24.71 → 24.50 | 35.14 → 36.46 | 55.68 → 59.28 |
+
+The depleted HIMBO forearm measured 17.061, 17.350 and 17.497 at 25%,
+50% and 75% along the wrist-to-elbow axis. The hand join stays fixed.
+At both actor weights, [ranges.py](ranges.py) checked the 80% response
+against the full authoring limits in the sweep described below. The
+smallest conservative face estimate at the technical limit was 0.0044105.
+An additional static triangle intersection check on the six states for
+both projects at weights 0, 25, 50, 75 and 100 (linear interpolation)
+found no non-adjacent body self-intersections in 180 samples. The body
+and integrated garments intersect in both the original and local builds,
+including at rest. These checks cannot certify clothing fit, in-game
+lighting or behaviour under animation.
+
+Two packages produced the same 15-file generator ZIP, SHA-256
+`9cd90b5867eda4a116afd3e7a265c9b2fe871c9c2b07acad49d65ecdfc428121`.
+The extracted version reproduced the four project and profile files
+for all six combinations of body and training mode. Reusing a destination
+was rejected, with no change to the inputs or existing outputs.
+
+## Earlier 19-control range, 30 December 2026
 
 The generator at `50811e3` in `dev/morph-range` is independent of the
 0.4.0 gameplay release. BodySlide 6.2.0 built 23 variants of each
@@ -160,7 +214,7 @@ Use fresh destinations. The group for the original project is
 | variant-zero | Variant | Same zero preset |
 | original-preset | Original | Old preset from the table above |
 | variant-preset | Variant | Same old preset |
-| Individual EYS slider name, once for each of the 19 | Variant | `Probe <f> <slider name>` |
+| Individual EYS slider name, once for each of the 22 | Variant | `Probe <f> <slider name>` |
 
 ```powershell
 & $python -B "$test/check.py" --host $mb --body-slide $bs --results $results
@@ -170,15 +224,18 @@ if ($LASTEXITCODE) { throw 'BodySlide comparison failed' }
 if ($LASTEXITCODE) { throw 'Minimum projection or geometry check failed' }
 & $python -B "$test/ranges.py" --host $mb --results $results --native $native --editor $editor
 if ($LASTEXITCODE) { throw 'Range projection or geometry check failed' }
+# Set $installer to the 0.3.1 SE installer and $shippedEditor to its unpacked MorphBench plugin.
+& $python -B "$test/endpoints.py" --host $mb --results $results --native $native --editor $editor --installer $installer --original-editor $shippedEditor
+if ($LASTEXITCODE) { throw 'Stock and experimental comparison failed' }
 ```
 
 The checker reads both BODYTRI references and compares actual vertices
 and topology. For the existing preset, compare its NIF difference to
 the sum of the changed TRI fields weighted by the preset XML.
 For each independent control compare the NIF displacement from neutral
-to the new TRI field at 45% and 100%. All 114 individual checks showed
+to the new TRI field at 45% and 100%. All 132 individual checks showed
 nonzero motion. For each EYS family the TRI stayed byte-identical across
-all 21 variant presets. The tolerance accounts for TRIP quantization.
+all 24 variant presets. The tolerance accounts for TRIP quantization.
 
 These numbers test the propagation of slider changes. They do not
 evaluate the appearance of every possible combination of presets.

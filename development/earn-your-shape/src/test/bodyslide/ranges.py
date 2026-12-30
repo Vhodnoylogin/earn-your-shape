@@ -52,6 +52,10 @@ def dimensions(points, faces, fields, row):
     for name, amount in row.items():
         if amount:
             positions += dense(fields[name], len(points)) * amount
+    return circumferences(positions, faces)
+
+
+def circumferences(positions, faces):
     # Keep planes off the exact vertex rows of the reference meshes.
     sites = [([18., -4., 95.013], [-.4, 0, 1]), ([23.57, -2.28, 83.51], [-6.66, -4.97, 12.97]),
              ([0., 0., 79.913], [0, 0, 1]), ([9., -1., 49.313], [0, 0, 1]),
