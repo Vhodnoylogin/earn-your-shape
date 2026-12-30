@@ -22,9 +22,11 @@ def vm_string(value):
 
 
 def synthetic(*, wrong_reference=False, wrong_property=False, starts=True,
-              duplicate_script=False, persistent=True, weight=100):
+              duplicate_script=False, flags=0x400, weight=100, extra_master=False):
     b = builder
     header = b.sf(b"MAST", b.zs("Skyrim.esm"))
+    if extra_master:
+        header += b.sf(b"MAST", b.zs("test_CLAWLPRegression.esp"))
     rows = [b.rec(b"TES4", 0, header)]
     for actor in RECIPE["actors"]:
         npc = b.sf(b"EDID", b.zs("LPFixture" + actor["name"]))
@@ -34,7 +36,7 @@ def synthetic(*, wrong_reference=False, wrong_property=False, starts=True,
         ref = b.sf(b"EDID", b.zs("LPFixture" + actor["name"] + "Ref"))
         ref += b.sf(b"NAME", b.u32(b.own("000801" if wrong_reference else actor["baseLocalId"])))
         ref += b.sf(b"DATA", struct.pack("<6f", *actor["position"], 0, 0, 0))
-        rows.append(b.rec(b"ACHR", b.own(actor["referenceLocalId"]), ref, 0x400 if persistent else 0))
+        rows.append(b.rec(b"ACHR", b.own(actor["referenceLocalId"]), ref, flags))
     rows.append(b.rec(b"CELL", 0x32AE7, b.sf(b"EDID", b.zs("QASmoke"))))
     vmad = struct.pack("<HHH", 5, 2, 2 if duplicate_script else 1)
     vmad += vm_string(RECIPE["script"]) + struct.pack("<BH", 0, 2)
@@ -56,10 +58,17 @@ class ReadbackTests(unittest.TestCase):
 
     def test_wrong_base_vm_properties_flags_weight_and_count_refused(self):
         cases = ({"wrong_reference": True}, {"wrong_property": True}, {"starts": False},
-                 {"duplicate_script": True}, {"persistent": False}, {"weight": 50})
+                 {"duplicate_script": True}, {"flags": 0}, {"flags": 0xC00},
+                 {"extra_master": True}, {"weight": 50})
         for change in cases:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 builder.verify_plugin(synthetic(**change), RECIPE)
+
+    def test_legacy_header_refused(self):
+        data = bytearray(synthetic())
+        struct.pack_into("<H", data, 20, 43)
+        with self.assertRaisesRegex(ValueError, "Form 44"):
+            builder.verify_plugin(data, RECIPE)
 
     def test_truncated_records_and_fields_refused(self):
         valid = synthetic()

@@ -111,16 +111,19 @@ def own(local):
     return 0x01000000 | int(local, 16)
 
 
-def build_seed(esm, recipe):
+def build_seed(esm, recipe, *, actor_template=None):
+    sources = dict(recipe["templates"])
+    if actor_template:
+        sources["actor"] = actor_template
     wanted = {(value["type"].encode(), int(value["formId"], 16)): key
-              for key, value in recipe["templates"].items()}
+              for key, value in sources.items()}
     templates = {}
     for kind, form, flags, payload in scan_records(esm):
         if (kind, form) in wanted:
             key = wanted[kind, form]
             require(key not in templates, "Duplicate source template")
             rows = list(fields(payload))
-            require(text(one(rows, b"EDID")) == recipe["templates"][key]["editorId"], "Source template editor ID mismatch")
+            require(text(one(rows, b"EDID")) == sources[key]["editorId"], "Source template editor ID mismatch")
             templates[key] = flags, rows
     require(set(templates) == {"actor", "cell"}, "Source templates missing")
     npc_rows = templates["actor"][1]
@@ -188,6 +191,8 @@ class Cursor:
 
 
 def verify_plugin(blob, recipe):
+    require(len(blob) >= 24 and blob[:4] == b"TES4" and struct.unpack_from("<H", blob, 20)[0] == 44,
+            "Expected a Skyrim Special Edition Form 44 plugin")
     records = list(scan_records(blob))
     require(len(records) == 7, "Expected header, two NPCs, cell, two references and quest only")
     mapping = {}
@@ -201,7 +206,7 @@ def verify_plugin(blob, recipe):
         base, reference = own(actor["baseLocalId"]), own(actor["referenceLocalId"])
         _, npc = mapping[b"NPC_", base]
         flags, ref = mapping[b"ACHR", reference]
-        require(flags & 0x400, "Actor reference is not persistent")
+        require(flags == 0x400, "Expected a persistent, initially enabled actor")
         require(text(one(npc, b"EDID")) == "LPFixture" + actor["name"], "Wrong own NPC")
         require(text(one(ref, b"EDID")) == "LPFixture" + actor["name"] + "Ref", "Wrong own reference")
         require(struct.unpack("<I", one(ref, b"NAME"))[0] == base, "Reference points at wrong NPC")
@@ -239,6 +244,32 @@ def verify_plugin(blob, recipe):
             "cell": "QASmoke", "questLocalId": recipe["questLocalId"], "startGameEnabled": True,
             "script": recipe["script"], "vmadObjectFormat": 2, "actorProperties": {k: f"{v & 0xFFFFFF:06X}" for k, v in properties.items()},
             "actors": actors, "fullIdentityPolicy": "Resolve current full IDs from actual installed load order; these local IDs are not live identities."}
+
+
+def build_plugin(seed_data, recipe, out, package, spriggit, run):
+    """Build the same actor quest from either vanilla or shared actor templates."""
+    def serialize(plugin, source, label):
+        run([spriggit, "serialize", "--InputPath", plugin, "--OutputPath", source,
+             "--GameRelease", "SkyrimSE", "--PackageName", "Spriggit.Yaml",
+             "--PackageVersion", "0.41.0", "-t", "1"], label)
+
+    seed = out / "seed" / recipe["plugin"]
+    seed.parent.mkdir()
+    seed.write_bytes(seed_data)
+    source = out / "generated-source"
+    serialize(seed, source, "seed-serialize")
+    quest_file = f'{recipe["questEditorId"]} - {recipe["questLocalId"]}_{recipe["plugin"]}.yaml'
+    write_json(source / "Quests" / quest_file, quest_source(recipe))
+    plugin = package / recipe["plugin"]
+    run([spriggit, "deserialize", "-i", source, "-o", plugin, "-t", "1"], "plugin-build")
+    facts = verify_plugin(plugin.read_bytes(), recipe)
+    roundtrip_source = out / "roundtrip-source"
+    serialize(plugin, roundtrip_source, "roundtrip-serialize")
+    rebuilt = out / "roundtrip" / recipe["plugin"]
+    rebuilt.parent.mkdir()
+    run([spriggit, "deserialize", "-i", roundtrip_source, "-o", rebuilt, "-t", "1"], "roundtrip-rebuild")
+    require(verify_plugin(rebuilt.read_bytes(), recipe) == facts, "Roundtrip changed verified fixture wiring")
+    return facts
 
 
 def main(argv=None):
@@ -289,13 +320,6 @@ def main(argv=None):
             item["returnCode"] = result.returncode
             require(result.returncode == 0, name + " failed; inspect command logs")
 
-        seed = out / "seed" / recipe["plugin"]
-        seed.parent.mkdir()
-        seed.write_bytes(build_seed(args.esm.read_bytes(), recipe))
-        source = out / "generated-source"
-        run([args.spriggit, "serialize", "--InputPath", seed, "--OutputPath", source,
-             "--GameRelease", "SkyrimSE", "--PackageName", "Spriggit.Yaml", "--PackageVersion", "0.41.0"], "seed-serialize")
-        write_json(source / "Quests" / (recipe["questEditorId"] + " - " + recipe["questLocalId"] + "_" + recipe["plugin"] + ".yaml"), quest_source(recipe))
         closure = out / "compiler-imports"
         closure.mkdir()
         for path, data in captured.items():
@@ -307,22 +331,13 @@ def main(argv=None):
         package = out / "package"
         scripts = package / "Scripts"
         scripts.mkdir(parents=True)
-        run([args.compiler, "--game", "skyrim", "--async-read", "0", "--async-write", "0",
+        run([args.compiler, "--ignorecwd", "--game", "skyrim", "--async-read", "0", "--async-write", "0",
              "--flags", args.flags, "--import", closure, "--output", scripts,
              closure / (recipe["script"] + ".psc")], "papyrus-compile")
         pex = scripts / (recipe["script"] + ".pex")
         require(pex.is_file() and pex.read_bytes()[:4] in (b"\xfaW\xc0\xde", b"\xde\xc0W\xfa"), "Expected compiled Skyrim PEX")
-        plugin = package / recipe["plugin"]
-        run([args.spriggit, "deserialize", "--InputPath", source, "--OutputPath", plugin], "plugin-build")
-        facts = verify_plugin(plugin.read_bytes(), recipe)
+        facts = build_plugin(build_seed(args.esm.read_bytes(), recipe), recipe, out, package, args.spriggit, run)
         write_json(out / "plugin-readback.json", facts)
-        roundtrip_source = out / "roundtrip-source"
-        run([args.spriggit, "serialize", "--InputPath", plugin, "--OutputPath", roundtrip_source,
-             "--GameRelease", "SkyrimSE", "--PackageName", "Spriggit.Yaml", "--PackageVersion", "0.41.0"], "roundtrip-serialize")
-        rebuilt = out / "roundtrip" / recipe["plugin"]
-        rebuilt.parent.mkdir()
-        run([args.spriggit, "deserialize", "--InputPath", roundtrip_source, "--OutputPath", rebuilt], "roundtrip-rebuild")
-        require(verify_plugin(rebuilt.read_bytes(), recipe) == facts, "Roundtrip changed verified fixture wiring")
         require(all(p.read_bytes() == data for p, data in captured.items()), "Fixture/compiler source changed during build")
         report.update(status="built-offline-runtime-unqualified", binaryWiringVerified=True, spriggitRoundtripVerified=True,
                       identities=facts, outputs=[{"path": str(p.relative_to(package)).replace("\\", "/"), "sha256": digest(p.read_bytes()), "bytes": p.stat().st_size}
