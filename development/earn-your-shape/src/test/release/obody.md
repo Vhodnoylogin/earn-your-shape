@@ -135,19 +135,16 @@ NPC distribution, physics, arbitrary presets, other outfits or VR.
 
 ## Repeating the comparison
 
-Use the same test-only helpers as the [release checks](0.3.0.md). Compile
-`LPReleaseClock.psc`, `LPReleaseRead.psc` and `LPOBodyRead.psc` from
-[the test sources](../papyrus) against the LP script, the test NiOverride
-interface, the matching SKSE sources (including Actor.GetWornForm) and
-Bethesda's scripts. Put only the resulting three PEX files into a separate
-test mod. Never package them in the FOMOD. Build
+Use [test_EYS_OBody.zip](../scenes/README.md) for both the short and full
+comparisons. It contains the three compiled test scripts. Install OBody,
+RaceMenu, the body, outfits and generated output separately. Build
 [CaptureClient.cpp](../cpp/capture/CaptureClient.cpp) on Windows with
 MSVC C++20, Windows SDK, d3d11, dwmapi, user32 and windowsapp for WGC images.
 The numerical comparison also works without WGC using `--numbers-only`.
 For the offline checks run the following in the repository.
 
 ```powershell
-python -B -m unittest discover -s development/src/test/python -p test_obody.py
+python -B -m unittest discover -s development/earn-your-shape/src/test/python -p test_obody.py
 ```
 
 For each body use a separate temporary profile named `Living Physique ...`

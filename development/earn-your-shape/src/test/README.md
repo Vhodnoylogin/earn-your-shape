@@ -6,7 +6,8 @@ The [C++ test targets](cpp/Tests.cmake) follow the runtime domains. The
 observations. [Serialization](cpp/serialization/) includes the co-save inspector.
 Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
 
-See the [0.4.0 checks](release/0.4.0.md) and the [0.3.1 SE checks](release/0.3.1.md).
+See the [standalone test archives](scenes/README.md), the [0.4.0 checks](release/0.4.0.md)
+and the [0.3.1 SE checks](release/0.3.1.md).
 
 ## Release checks on SE
 
@@ -18,15 +19,15 @@ component checks and reports skipped historical fixtures separately. The
 
 The disposable tests use a private build of [LPReleaseRead.psc](papyrus/LPReleaseRead.psc)
 to expose actor-based getters and a bounded menu wait to Skyrim Autotest.
-Compile LPReleaseRead against the product Papyrus sources, Bethesda
-scripts and the [test-only declaration](papyrus/imports/NiOverride.psc).
-RaceMenu supplies the actual runtime function. Never build or deploy that
-declaration as NiOverride.pex. The game installer excludes these test probes.
+Choose a single [scene ZIP](scenes/README.md) for the generated scenario.
+The [test-only declaration](papyrus/imports/NiOverride.psc) is a compiler input.
+RaceMenu supplies the actual runtime function. The game installer excludes
+these test probes.
 
 Use [modes.py](release/modes.py) to write a fresh scenario with the installed
 mode as its first argument and a new JSON path as its second. Mode 0 expects
 the SkyUI option, 1 expects no ESP, and 2 expects SkyUI plus Bethesda's
-Survival Mode installed but initially off. Stage the clock helper for mode 1.
+Survival Mode installed but initially off. Use Calendar for mode 1.
 All three require owned save/load support in a disposable test profile.
 Mode 0 also opens the actual [SkyUI panel](release/skyui.py), checks the
 registered mod and English labels, changes modes and verifies the native
@@ -37,8 +38,8 @@ For a single installation with SkyUI and the default muscle-only configuration,
 use the `--via-menu` option for modes 1 and 2. This checks the in-game selectors
 before testing meals. Register only the read-only actor getters of LPReleaseRead
 in Autotest subject_reads. Never poll Settle, mode or scope changes, movement
-or inventory commands. For Survival, also provide the read-only LPReleaseSurvival
-helper and the verified localized text and ordered choices from Survival_StartPrompt.
+or inventory commands. The outdoor Survival case needs the Survival ZIP
+and verified localized text and ordered choices from Survival_StartPrompt.
 See the [actual SE checks](release/actor-scope.md).
 
 The [actor scope scenario](release/actor_scope.py) requires the menu, default
@@ -49,8 +50,8 @@ save/load and independent resets. It moves Faendal into the disposable world,
 recruits and dismisses him, checks his own training and tests exclusion and
 re-entry with the RaceMenu key. Never run these steps on a personal save.
 
-For the optional outdoor portion of mode 2, also compile and stage
-[LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in that test profile.
+For the optional outdoor portion of mode 2, the Survival archive includes
+[LPReleaseSurvival.psc](papyrus/LPReleaseSurvival.psc) in compiled form.
 Supply `--survival-prompt <local-file>` only after verifying the localized
 Survival_StartPrompt record in the installed creation. Its JSON fields are
 `text` (exact full body) and `choices` (ordered affirmative and negative
@@ -61,7 +62,7 @@ globals without ever writing them. Review the before/after hunger readings.
 For fast travel on SE, build separate `menu`, `journey` and `rates` scenarios with
 `python -B development/earn-your-shape/src/test/release/fast_travel.py <case> <new-scenario.json>`.
 Use an empty local-save profile with only the EYS menu registered, muscle
-only and default settings. Compile LPReleaseRead as a separate fixture
+only and default settings. Use the Observation archive
 and include Mounted (bool), WhiterunDistance and RiftenDistance (float)
 in the registered player reads. For `rates`, include Source (string), ArmCondition
 and Reserve (float). Each scenario uses an owned save and load.
@@ -169,8 +170,8 @@ Do not bundle that save. The food trial compares the trained actor before
 and after 42 separate food events.
 
 Use a fully covered, morph-enabled body. Verify both NIF weights,
-their TRI, texture sets, plugin and scripts through VFS pins. Compile the
-read and clock helpers separately and stage them only for this test.
+their TRI, texture sets, plugin and scripts through VFS pins. Use Observation
+for the new character and calibration, Calendar for training or food.
 Validate the scenario with the installed Autotest `config-check` first.
 Run `python -B development/earn-your-shape/src/test/release/capture.py <trial> <Autotest.cmd> <CaptureClient.exe>`.
 The script submits one managed run with the requester Earn Your Shape.
