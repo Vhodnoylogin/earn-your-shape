@@ -1,6 +1,7 @@
 common/Ascii.hpp
 common/Validation.hpp
 fitness/Activity.hpp
+fitness/FastTravel.hpp
 fitness/Training.hpp
 fitness/Training.cpp
 hunger/Nutrition.hpp

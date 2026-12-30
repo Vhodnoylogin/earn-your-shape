@@ -101,6 +101,13 @@ Settings settings(const Json& data) {
     s.enabled = data.at("enabled").get<bool>();
     readActors(data, s);
     readScheduling(data, s);
+    if (data.contains("travelInactivityPercent")) {
+        const auto& value = data.at("travelInactivityPercent");
+        require(value.is_number_integer(), "travelInactivityPercent must be an integer");
+        const auto rate = travelRate(value.get<std::int64_t>());
+        require(rate.has_value(), "travelInactivityPercent must be 0, 25, 50 or 100");
+        s.travelInactivityPercent = *rate;
+    }
     s.maleProfile = data.at("maleProfile").get<std::string>();
     s.femaleProfile = data.at("femaleProfile").get<std::string>();
     s.tickSeconds = number(data.at("tickSeconds"));

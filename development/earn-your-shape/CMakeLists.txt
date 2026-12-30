@@ -194,6 +194,7 @@ if(LP_BUILD_PLUGIN)
         ${lp_main}/adapters/skyrim/ActorTracking.cpp
         ${lp_main}/adapters/skyrim/Sampling.cpp
         ${lp_main}/adapters/skyrim/Activity.cpp
+        ${lp_main}/adapters/skyrim/Travel.cpp
         ${lp_main}/adapters/skyrim/Events.cpp
         ${lp_main}/adapters/skyrim/Api.cpp
         ${lp_main}/adapters/skyrim/Morphs.cpp

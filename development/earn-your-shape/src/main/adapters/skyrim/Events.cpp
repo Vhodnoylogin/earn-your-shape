@@ -11,6 +11,7 @@ void Runtime::Impl::rejectOrigin(const ObservationOrigin& origin) {
 }
 
 void Runtime::Impl::invalidateOrigins(ActorId id) {
+    if (id == playerID) travel = {};
     inbox.invalidateOrigins(id);
     if (const auto it = views.find(id); it != views.end()) lp::invalidate(it->second.receiptOrigin);
 }

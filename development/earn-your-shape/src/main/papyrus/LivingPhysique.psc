@@ -27,6 +27,13 @@ Int Function GetActorScope() Global Native
 ; True means queued. Read GetActorScope to check the applied value.
 Bool Function SetActorScope(Int choice) Global Native
 Bool Function ResetActorScope() Global Native
+
+; Percent of fast travel time that counts towards muscle inactivity.
+; Accepts 0, 25, 50 or 100. Reset reuses the installed JSON value.
+Int Function GetTravelInactivityPercent() Global Native
+Bool Function SetTravelInactivityPercent(Int percent) Global Native
+Bool Function ResetTravelInactivityPercent() Global Native
+
 ; Compatibility request from an older save's MCM quest. Native state takes priority.
 Function RestoreLegacyNutritionMode(Int choice) Global Native
 

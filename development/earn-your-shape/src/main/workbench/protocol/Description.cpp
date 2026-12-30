@@ -22,6 +22,8 @@ Json describe(const Configuration& config, const Profile& profile) {
     Json result{{"schema", 1}, {"ok", true}, {"profile", profile.id}, {"regionOrder", regionNames},
         {"activityMatrix", {{"rows", std::move(activities)}}},
         {"morphMatrix", {{"rows", std::move(morphs)}}},
+        {"travelInactivityPercent", config.settings.travelInactivityPercent},
+        {"travelInactivityOptions", travelRates},
         {"rules", {{"gain", rules.gain}, {"decay", rules.decay},
                    {"graceDays", rules.graceDays}, {"dailyLimit", rules.dailyLimit}}},
         {"nutrition", {{"mode", nutritionModeName(nutrition.mode)}, {"basalPerDay", nutrition.basalPerDay},

@@ -21,7 +21,11 @@ void Runtime::save(SKSE::SerializationInterface* serial) {
                     serial->WriteRecordData(record.bytes.data(), static_cast<std::uint32_t>(record.bytes.size()));
             serial->OpenRecord(invalidRecord, 1); return;
         }
-        if (impl_->ready) impl_->sessionClock.observe(gameDay());
+        if (impl_->ready) {
+            const auto day = impl_->sessionClock.observe(gameDay());
+            if (day && impl_->travel.pending() && !impl_->admitTravel(*day, false))
+                SKSE::log::warn("Fast travel still waiting for ordered admission at save");
+        }
         const auto bytes = encodeDeferred(impl_->loaded ? *impl_->loaded : impl_->calculation.snapshot());
         bool failed = !serial->OpenRecord(actorRecord, 1) ||
             !serial->WriteRecordData(bytes.data(), static_cast<std::uint32_t>(bytes.size()));
@@ -30,7 +34,7 @@ void Runtime::save(SKSE::SerializationInterface* serial) {
         if (!impl_->inbox.stampUnassigned(impl_->sessionClock.day())) throw std::runtime_error("Invalid observation clock at save");
         const auto receipts = impl_->inbox.snapshot();
         const auto inboxBytes = encodeObservations(receipts);
-        if (!serial->OpenRecord(inboxRecord, observationSchemaVersion) ||
+        if (!serial->OpenRecord(inboxRecord, observationVersion(receipts)) ||
             !serial->WriteRecordData(inboxBytes.data(), static_cast<std::uint32_t>(inboxBytes.size()))) {
             failed = true;
             SKSE::log::error("Could not write pending observations");
@@ -46,6 +50,8 @@ void Runtime::save(SKSE::SerializationInterface* serial) {
             if (!serial->OpenRecord(actorScopeRecordId, actorScopeRecordVersion) ||
                 !serial->WriteRecordData(&scope, sizeof(scope))) failed = true;
         }
+        if (impl_->menu.travel && (!serial->OpenRecord(travelRecordId, travelRecordVersion) ||
+            !serial->WriteRecordData(&*impl_->menu.travel, sizeof(std::uint8_t)))) failed = true;
         if (impl_->runtimeFault || failed) serial->OpenRecord(invalidRecord, 1);
     } catch (const std::exception& e) {
         serial->OpenRecord(invalidRecord, 1);
@@ -61,15 +67,20 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     DeferredCheckpoint candidate;
     NutritionSelection nutritionSelection;
     std::optional<ActorScope> actorScope;
+    std::optional<std::uint8_t> travel;
     std::vector<Observation> receipts;
     while (serial->GetNextRecordInfo(type, version, length)) {
         if (type == invalidRecord) { impl_->corrupt = true; continue; }
         if (type != actorRecord && type != legacyRecord && type != inboxRecord && type != clockRecord &&
-            type != nutritionModeRecordId && type != actorScopeRecordId) continue;
+            type != nutritionModeRecordId && type != actorScopeRecordId && type != travelRecordId) continue;
         if (length > maximumRecord || retained + length > maximumRecord + 1024*1024) { impl_->corrupt = true; continue; }
         std::vector<std::uint8_t> bytes(length);
         const bool read = serial->ReadRecordData(bytes.data(), length) == length;
         if (read) { impl_->loadedRecords.push_back({type, version, bytes}); retained += length; }
+        if (type == travelRecordId) {
+            if (!read || !readTravelSelection(travel, version, bytes)) impl_->corrupt = true;
+            continue;
+        }
         if (type == actorScopeRecordId) {
             if (!read || !readActorScope(actorScope, version, bytes)) impl_->corrupt = true;
             continue;
@@ -104,7 +115,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
             else { ActorCheckpoint actor; actor.id = playerID; actor.state = state; candidate.actors.push_back(actor); }
         }
     }
-    if (((seenInbox || seenClock || actorScope || !nutritionSelection.needsLegacyRestore()) && !seen) ||
+    if (((seenInbox || seenClock || actorScope || travel || !nutritionSelection.needsLegacyRestore()) && !seen) ||
         (requiresInbox && !seenInbox)) impl_->corrupt = true;
     if (impl_->corrupt) { SKSE::log::error("Invalid/duplicate/incomplete/unsupported co-save; simulation disabled"); return; }
     DeferredCheckpoint remapped;
@@ -135,6 +146,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     else {
         impl_->menu.nutrition = nutritionSelection;
         impl_->menu.scope = actorScope;
+        impl_->menu.travel = travel;
     }
 }
 } // namespace lp

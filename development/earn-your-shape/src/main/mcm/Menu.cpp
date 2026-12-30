@@ -17,6 +17,14 @@ bool Runtime::queueActorScope(std::optional<std::int32_t> choice) {
     if (choice && !selectedActorScope(*choice)) return false;
     return queueMenuChoice(MenuSetting::actors, choice, false);
 }
+std::int32_t Runtime::travelInactivityPercent() const {
+    std::scoped_lock lock(impl_->mutex);
+    return impl_->config ? impl_->config->settings.travelInactivityPercent : -1;
+}
+bool Runtime::queueTravelRate(std::optional<std::int32_t> percent) {
+    if (percent && !travelRate(*percent)) return false;
+    return queueMenuChoice(MenuSetting::travel, percent, false);
+}
 bool Runtime::queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore) {
     auto* tasks = SKSE::GetTaskInterface();
     if (!tasks) return false;
@@ -28,12 +36,13 @@ bool Runtime::queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> c
                 (!impl_->ready && !impl_->starting)) return;
             if (legacyRestore && !impl_->menu.nutrition.needsLegacyRestore()) return;
             try {
-                // Reset only the requested field. Keep changes to the other
-                // setting even if it was queued in the same menu session.
+                // Reset only the requested field. Keep other queued choices.
                 auto next = impl_->menu;
                 if (setting == MenuSetting::nutrition) {
                     if (choice) next.nutrition.choose(*selectedNutritionMode(*choice));
                     else next.nutrition.useFile();
+                } else if (setting == MenuSetting::travel) {
+                    next.travel = choice ? travelRate(*choice) : std::nullopt;
                 } else {
                     next.scope = choice ? selectedActorScope(*choice) : std::nullopt;
                 }

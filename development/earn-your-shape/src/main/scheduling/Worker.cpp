@@ -31,6 +31,7 @@ void apply(Physiology& actor, const DeferredCommand& c) {
     Action action;
     if (c.kind == CommandKind::activity) action = Exercise{c.activity, c.units};
     if (c.kind == CommandKind::food) action = Meal{c.units};
+    if (c.kind == CommandKind::fastTravel) action = FastTravel{c.units, c.travel, c.activity};
     actor.state = simulate(actor.state, c.day, c.rules, c.nutrition,
         actor.observation.value_or(c.sample), c.sample, action);
     actor.observation = c.sample;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "simulation/State.hpp"
+#include "fitness/FastTravel.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -10,7 +11,7 @@ namespace lp {
 using ActorId = std::uint32_t;
 inline constexpr ActorId playerActorId = 0x14;
 inline constexpr std::size_t maxOrdinaryActors = 4096;
-enum class CommandKind : std::uint8_t { advance, activity, food, pause, resume };
+enum class CommandKind : std::uint8_t { advance, activity, food, pause, resume, fastTravel };
 // Resolved immutable rules belong to the admitted event, including across reload/save.
 struct DeferredCommand {
     CommandKind kind{CommandKind::advance};
@@ -20,6 +21,7 @@ struct DeferredCommand {
     NutritionRules nutrition;
     Activity activity;
     SurvivalSample sample;
+    TravelPolicy travel; // fastTravel stores game days in units and the resolved walk in activity
 };
 struct ActorCheckpoint {
     ActorId id{};

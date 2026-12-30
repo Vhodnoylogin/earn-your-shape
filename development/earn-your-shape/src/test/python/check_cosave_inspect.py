@@ -50,7 +50,7 @@ def main():
         "missing-inbox": cosave(plugin(b"LPYH", actors)),
         "mismatched-inbox": cosave(plugin(b"LPYH", actors, record(b"LPIN", 3, pending))),
         "zero-inbox-version": cosave(plugin(b"LPYH", actors, record(b"LPIN", 0, pending))),
-        "unknown-inbox-version": cosave(plugin(b"LPYH", actors, record(b"LPIN", 5, wire(b"LPIN", 5, b"[]")))),
+        "unknown-inbox-version": cosave(plugin(b"LPYH", actors, record(b"LPIN", 6, wire(b"LPIN", 6, b"[]")))),
         "checksum": cosave(plugin(b"LPYH", broken_actor, inbox)),
         "invalid-marker": cosave(plugin(b"LPYH", actors, inbox, record(b"LPRR", 1))),
         "nonfinite-clock": cosave(plugin(b"LPYH", actors, inbox, record(b"LPCK", 1, struct.pack("<d", float("inf"))))),

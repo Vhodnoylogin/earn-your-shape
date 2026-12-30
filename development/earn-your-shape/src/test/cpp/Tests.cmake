@@ -33,6 +33,7 @@ eys_test_suite(layers earn-your-shape-core model/LayersTests.cpp)
 target_link_libraries(earn-your-shape-layers-tests PRIVATE Threads::Threads)
 eys_test_suite(modeselection earn-your-shape-core config/ModeSelectionTests.cpp)
 eys_test_suite(simulation earn-your-shape-core model/SimulationTests.cpp)
+eys_test_suite(fast-travel earn-your-shape-deferred model/TravelTests.cpp scheduling/JourneyTests.cpp)
 eys_test_suite(workbench earn-your-shape-workbench editor/WorkbenchTests.cpp)
 
 eys_test_suite(deferred earn-your-shape-deferred

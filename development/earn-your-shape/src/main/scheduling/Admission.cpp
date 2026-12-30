@@ -70,7 +70,7 @@ bool Deferred::enqueueBatch(std::span<const ActorCommand> commands, std::chrono:
         }
         auto& next = found->second;
         const auto& checkpoint = next.record->checkpoint;
-        if (entry.command.day < next.day || checkpoint.pending.size() + next.added >= impl_->ordinaryActorLimit() ||
+        if (!fitsInterval(entry.command, next.day, entry.id) || checkpoint.pending.size() + next.added >= impl_->ordinaryActorLimit() ||
             checkpoint.pending.size() + next.added >= std::numeric_limits<std::uint64_t>::max() - checkpoint.committedSequence)
             return impl_->reject();
         ++next.added;

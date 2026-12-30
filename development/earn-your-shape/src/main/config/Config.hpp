@@ -1,6 +1,7 @@
 #pragma once
 
 #include "actors/Selection.hpp"
+#include "fitness/FastTravel.hpp"
 #include "morphs/Projection.hpp"
 #include <filesystem>
 #include <map>
@@ -20,6 +21,7 @@ struct Settings {
     bool enabled{true};
     ActorSelection actors;
     Scheduling scheduling;
+    std::uint8_t travelInactivityPercent{defaultTravelRate};
     Rules rules;
     NutritionRules nutrition;
     std::string maleProfile{"himbo"};
@@ -28,6 +30,13 @@ struct Settings {
     double morphIntervalSeconds{5.0};
     double morphEpsilon{0.002};
     std::map<std::string, Activity, std::less<>> activities;
+
+    FastTravel journey(double days, TravelPolicy policy) const {
+        if (const auto it = activities.find("walk"); it != activities.end())
+            return {days, policy, it->second};
+        policy.onFoot = false; // Custom matrices may omit walking entirely.
+        return {days, policy, {}};
+    }
 };
 struct Configuration {
     Settings settings;

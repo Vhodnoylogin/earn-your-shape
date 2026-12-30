@@ -138,10 +138,19 @@ int main() {
             const Json run{{"op", "activity"}, {"day", 2.5}, {"activity", "run"}, {"units", 100}};
             const Json wait{{"op", "advance"}, {"day", 3.25}};
             const Json eat{{"op", "feed"}, {"day", 3.25}, {"portions", 1}};
+            const Json walk{{"op", "travel"}, {"day", 3.75}, {"mounted", false}};
+            const Json ride{{"op", "travel"}, {"day", 4.25}, {"mounted", true}};
             Json batch{{"schema", 1}, {"op", "sequence"}, {"profile", "himbo"}, {"config", catalog},
-                {"state", initial.at("state")}, {"steps", Json::array({run, wait, eat})}};
+                {"state", initial.at("state")}, {"steps", Json::array({run, wait, eat, walk, ride})}};
             const auto reply = call(batch);
-            check(reply.at("ok") && reply.at("results").size() == 3, "Ordered steps return all results");
+            check(reply.at("ok") && reply.at("results").size() == 5, "Ordered steps return all results");
+            const auto& footEffects = reply.at("results")[3].at("effects");
+            const auto& rideEffects = reply.at("results")[4].at("effects");
+            check(footEffects.at("travel").at("walkingSeconds") == 120 &&
+                footEffects.at("travel").at("inactivityPercent") == 25 &&
+                std::abs(footEffects.at("regions").at("legs").at("requestedLoad").get<double>() - 0.06) < 1e-12 &&
+                rideEffects.at("travel").at("walkingSeconds") == 0 && rideEffects.at("activity").is_null(),
+                "Travel explanation disagrees with the walking matrix");
             auto stepState = initial.at("state");
             std::size_t index = 0;
             for (auto step : batch.at("steps")) {
@@ -158,6 +167,11 @@ int main() {
                     "Invalid group leaks no intermediate state");
             };
             rejects(Json::array());
+            rejects(Json::array({run, {{"op", "travel"}, {"day", 3}}}));
+            rejects(Json::array({run, {{"op", "travel"}, {"day", 3}, {"mounted", 0}}}));
+            rejects(Json::array({run, {{"op", "travel"}, {"day", 2.5}, {"mounted", false}}}));
+            rejects(Json::array({run, {{"op", "advance"}, {"day", 3}, {"mounted", false}}}));
+            rejects(Json::array({run, {{"op", "travel"}, {"day", 3}, {"mounted", true}, {"units", 10}}}));
             rejects(Json::array({run, {{"op", "initial"}, {"day", 0}}}));
             rejects(Json::array({run, {{"op", "advance"}, {"day", 1}}}));
             rejects(Json::array({run, {{"op", "advance"}, {"state", stepState}, {"day", 9}}}));

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fitness/FastTravel.hpp"
 #include "hunger/Nutrition.hpp"
 
 #include <cstddef>
@@ -14,7 +15,7 @@
 namespace lp {
 struct DeferredCommand;
 
-enum class ObservationKind : std::uint8_t { hit, food, activity };
+enum class ObservationKind : std::uint8_t { hit, food, activity, fastTravel };
 
 // Stable observed/notified-form provenance, never an engine pointer or OS/session
 // identity. Unknown includes legacy LPIN v1 and actors not safely observed yet.
@@ -60,6 +61,9 @@ struct Observation {
     std::optional<SurvivalSample> foodSample;
     // Rules of the food event's original session, including before preparation.
     std::optional<NutritionRules> foodRules;
+    // Arrival time in day, duration in game days in units. Keep the selected
+    // rate and departure status until earlier combat or meal receipts drain.
+    std::optional<TravelPolicy> travel;
     bool operator==(const Observation&) const = default;
 };
 bool valid(const Observation& observation) noexcept;
@@ -119,6 +123,9 @@ private:
 // UTF-8 array payload, u32 FNV-1a checksum over all preceding bytes. <= 1 MiB.
 // Corruption detection is not authentication. Decode commits only on success.
 inline constexpr std::uint32_t observationSchemaVersion = 4;
+// Only a queue containing a journey needs the additional [percent,onFoot] field.
+inline constexpr std::uint32_t travelObservationVersion = 5;
+std::uint32_t observationVersion(std::span<const Observation> observations) noexcept;
 std::vector<std::uint8_t> encodeObservations(std::span<const Observation> observations);
 bool decodeObservations(std::span<const std::uint8_t> bytes,
     std::vector<Observation>& observations, std::uint32_t expectedVersion = 0) noexcept;

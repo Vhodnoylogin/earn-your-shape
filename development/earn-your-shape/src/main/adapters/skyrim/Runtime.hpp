@@ -9,7 +9,8 @@ struct ReadbackV1;
 // Engine adapter. All observation/application runs in SKSE game tasks; the
 // numerical owner contains no engine objects and has its own worker lifetime.
 class Runtime final : public RE::BSTEventSink<RE::TESHitEvent>, public RE::BSTEventSink<RE::TESEquipEvent>,
-    public RE::BSTEventSink<RE::TESSwitchRaceCompleteEvent> {
+    public RE::BSTEventSink<RE::TESSwitchRaceCompleteEvent>,
+    public RE::BSTEventSink<RE::PositionPlayerEvent>, public RE::BSTEventSink<RE::TESFastTravelEndEvent> {
 public:
     static Runtime& get();
     bool configure();
@@ -26,8 +27,10 @@ public:
     std::string nutritionStatus(RE::FormID actor = 0x14);
     std::int32_t nutritionMode() const;
     std::int32_t actorScope() const;
+    std::int32_t travelInactivityPercent() const;
     bool queueNutritionMode(std::optional<std::int32_t> choice, bool legacyRestore = false);
     bool queueActorScope(std::optional<std::int32_t> choice);
+    bool queueTravelRate(std::optional<std::int32_t> percent);
     bool hasState(RE::FormID actor) const;
     bool isReady() const;
     bool copyReadback(RE::FormID actor, ReadbackV1& output) const;
@@ -35,8 +38,10 @@ public:
     RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent*, RE::BSTEventSource<RE::TESHitEvent>*) override;
     RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent*, RE::BSTEventSource<RE::TESEquipEvent>*) override;
     RE::BSEventNotifyControl ProcessEvent(const RE::TESSwitchRaceCompleteEvent*, RE::BSTEventSource<RE::TESSwitchRaceCompleteEvent>*) override;
+    RE::BSEventNotifyControl ProcessEvent(const RE::PositionPlayerEvent*, RE::BSTEventSource<RE::PositionPlayerEvent>*) override;
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESFastTravelEndEvent*, RE::BSTEventSource<RE::TESFastTravelEndEvent>*) override;
 private:
-    enum class MenuSetting { nutrition, actors };
+    enum class MenuSetting { nutrition, actors, travel };
     bool queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore);
     Runtime();
     ~Runtime();

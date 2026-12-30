@@ -1,5 +1,6 @@
 #include "simulation/State.hpp"
 #include "common/Validation.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace lp {
@@ -28,16 +29,23 @@ State initialState(double day)
     return state;
 }
 
-State advance(const State& state, double day, const Rules& rules)
+State advance(const State& state, double day, const Rules& rules, double exemptDays)
 {
     require(valid(state), "invalid simulation state");
     require(valid(rules), "invalid simulation rules");
     require(validDay(day) && day >= state.day, "simulation clock must be finite and monotonic");
+    require(exemptDays >= 0.0 && exemptDays <= day - state.day, "invalid inactivity exemption");
 
     State next = state;
     next.day = day;
     next.quotaDay = static_cast<std::int64_t>(std::floor(day));
-    fitness::advanceRegions(next.regions, state.day, day, next.quotaDay != state.quotaDay, rules);
+    // Move only the inactivity origin forward. This preserves the unused
+    // grace on the next tick without delaying midnight, hunger or other actors.
+    if (exemptDays > 0.0) {
+        for (auto& region : next.regions)
+            region.lastActiveDay = std::min(day, region.lastActiveDay + exemptDays);
+    }
+    fitness::advanceRegions(next.regions, state.day + exemptDays, day, next.quotaDay != state.quotaDay, rules);
     return next;
 }
 

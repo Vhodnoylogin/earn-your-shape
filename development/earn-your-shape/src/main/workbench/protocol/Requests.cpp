@@ -78,7 +78,8 @@ Json evaluateStep(const Json& request, const std::string& operation,
     }
     const auto source = nutritionSource(config.settings.nutrition, survival);
     Json changes = nullptr;
-    if (operation == "advance" || operation == "activity" || operation == "feed") {
+    if (operation == "advance" || operation == "activity" || operation == "feed" || operation == "travel") {
+        const auto arrival = number(request.at("day"));
         Action action;
         std::string name;
         Regions requested{};
@@ -91,15 +92,28 @@ Json evaluateStep(const Json& request, const std::string& operation,
             require(units > 0 && units <= 10000, "Activity units must be >0..10000");
             action = Exercise{activity->second, units};
             requested = activityCoefficients(activity->second);
-            for (auto& load : requested) load *= units;
+        } else if (operation == "travel") {
+            const bool mounted = request.at("mounted").get<bool>();
+            const auto trip = config.settings.journey(arrival - state.day,
+                {config.settings.travelInactivityPercent, !mounted});
+            if (trip.policy.onFoot) {
+                name = "walk";
+                units = trip.walkingSeconds();
+                requested = activityCoefficients(trip.walk);
+            }
+            action = trip;
         } else if (operation == "feed") {
             action = Meal{number(request.at("portions"))};
         }
+        for (auto& load : requested) load *= units;
         const auto before = state;
         StepEffects step;
-        state = simulate(before, number(request.at("day")), config.settings.rules,
+        state = simulate(before, arrival, config.settings.rules,
             config.settings.nutrition, survival, survival, action, &step);
         changes = effects(before, step.beforeAction, state, config.settings.rules, name, units, requested);
+        if (const auto* trip = std::get_if<FastTravel>(&action))
+            changes["travel"] = {{"mounted", request.at("mounted")}, {"walkingSeconds", trip->walkingSeconds()},
+                {"inactivityPercent", trip->policy.inactivityPercent}};
         changes["nutrition"] = {{"before", before.nutrition.reserve}, {"after", state.nutrition.reserve},
             {"delta", state.nutrition.reserve - before.nutrition.reserve},
             {"energyPortions", step.energyPortions}, {"deficitDays", step.deficitDays}};
@@ -124,7 +138,8 @@ Json dispatch(const Json& request, std::size_t bytes) {
     const auto operation = request.at("op").get<std::string>();
     if (operation == "movement" || operation == "combat") return detector(request, operation);
     require(operation == "sequence" || operation == "describe" || operation == "initial" || operation == "advance" || operation == "activity" ||
-        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed", "Unknown workbench operation");
+        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed" ||
+        operation == "travel", "Unknown workbench operation");
     const auto& envelope = request.at("config");
     // Preserve the original limit on *serialized* configurations. Only number
     // spellings can grow during a compact UTF-8 round trip. Even the longest
@@ -149,10 +164,11 @@ Json dispatch(const Json& request, std::size_t bytes) {
     auto results = Json::array();
     for (const auto& step : steps) {
         const auto op = step.at("op").get<std::string>();
-        require(op == "advance" || op == "activity" || op == "feed", "Invalid sequence operation");
+        require(op == "advance" || op == "activity" || op == "feed" || op == "travel", "Invalid sequence operation");
         for (const auto& [key, value] : step.items()) {
-            require(key == "op" || key == "day" || key == "activity" || key == "units" ||
-                key == "portions" || key == "survival", "Invalid sequence field");
+            require(key == "op" || key == "day" || key == "survival" ||
+                (op == "travel" ? key == "mounted" : key == "activity" || key == "units" || key == "portions"),
+                "Invalid sequence field");
         }
         results.push_back(evaluateStep(step, op, catalog, selected->second, state));
     }

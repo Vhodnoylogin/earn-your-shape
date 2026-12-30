@@ -30,6 +30,7 @@ void Runtime::Impl::tick(std::uint64_t epoch, Clock::time_point queued) {
     const auto sample = sessionClock.observe(raw);
     if (!sample) return;
     if (previousOffset != sessionClock.offset()) {
+        travel = {};
         ++motionEpoch;
         SKSE::log::info("Rebased game calendar at {} on simulation day {}", raw, *sample);
     }
@@ -38,7 +39,13 @@ void Runtime::Impl::tick(std::uint64_t epoch, Clock::time_point queued) {
     const auto day = sessionClock.day();
     const auto& scheduling = config->settings.scheduling;
     const bool isPaused = paused();
+    if (travel.pending() && !admitTravel(day, isPaused)) {
+        if (inbox.size() == ObservationInbox::capacity)
+            drainObservations(scheduling.captureActorsPerTick, scheduling.captureBudgetMilliseconds, travel.departure());
+        return;
+    }
     drainObservations(scheduling.captureActorsPerTick, scheduling.captureBudgetMilliseconds, day);
+    observeDeparture(day, isPaused);
     if (isPaused) { if (!wasPaused) ++motionEpoch; wasPaused = true; return; }
     wasPaused = false;
     if (now - lastCapture >= std::chrono::duration<double>(config->settings.tickSeconds)) {
@@ -87,6 +94,12 @@ void Runtime::startTimer() {
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESHitEvent>(this);
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESEquipEvent>(this);
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESSwitchRaceCompleteEvent>(this);
+    if (auto* player = RE::PlayerCharacter::GetSingleton())
+        player->AsPositionPlayerEventSource()->AddEventSink(this);
+    if (!REL::Module::IsVR()) {
+        if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()->GetEventSource<RE::TESFastTravelEndEvent>())
+            source->AddEventSink(this);
+    }
     if (REL::Module::IsVR()) {
         if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(&impl_->vrMenus);
     }
