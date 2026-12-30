@@ -3,8 +3,9 @@
 To exercise the fast travel selector, use a disposable host with one
 stock HIMBO `malebody_1.nif` and its TRI, then run
 `node src/test/browser/editor-ui.cjs --url http://127.0.0.1:<port> --travel-only true --output target/evidence/trips`.
-The check exports each rate through the host and compares two 48-hour
-journeys on the same preview pair. It requires the original left model,
+The check exports and reimports each rate through the host and compares
+two 48-hour journeys on the same preview pair. A five-day ride separates
+all four inactivity rates after the grace period. It requires the original left model,
 the computed right model and an unchanged host scene after closing the pair.
 
 Use Node.js with Playwright and its Chromium installation, or set LP_PLAYWRIGHT and LP_CHROME. Run from the editor folder. Browser output defaults to target/evidence. For an external destination set LP_EVIDENCE_ROOT to a dedicated folder and use a child of it for each run.

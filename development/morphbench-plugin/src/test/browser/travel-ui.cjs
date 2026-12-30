@@ -18,6 +18,11 @@ module.exports = async function travel({ui, nativeDownload, runList, snapshot, c
     await ui.ready();
     const config = await nativeDownload("exportSettings", "settings.json", "travel-" + rate + ".json");
     assert.equal(config.travelInactivityPercent, rate);
+    await rates.selectOption(rate === 0 ? "100" : "0");
+    await ui.ready();
+    await ui.importFile(config);
+    await ui.ready();
+    assert.equal(await rates.inputValue(), String(rate));
     const readings = [];
     for (const kind of ["foot", "ride"]) {
       await runList([["travel/" + kind, 48]]);
@@ -40,6 +45,16 @@ module.exports = async function travel({ui, nativeDownload, runList, snapshot, c
     if (rate === 100) assert.ok(ride.legs < 0);
     else assert.equal(ride.legs, 0);
     check("Both 48-hour trips and exported " + rate + "%", {foot, ride, body});
+
+    // Two days cannot distinguish 0, 25 and 50% under a one-day grace period.
+    await runList([["travel/ride", 120]]);
+    const longTrip = await snapshot("ride-five-days-" + rate);
+    const {graceDays, decay} = config.rules;
+    const expected = Math.expm1(-decay.legs * Math.max(0, 5 * rate / 100 - graceDays));
+    const measured = longTrip.result.regions.legs.condition;
+    assert.equal(longTrip.result.day, 5);
+    assert.ok(Math.abs(measured - expected) < 2e-12);
+    check("Five days riding after reimport of " + rate + "%", {measured});
   }
   await ui.tab("simulation");
   await ui.click("close");
