@@ -57,7 +57,7 @@ async function check(ui, weight, family, training, variant) {
   const expected = endpoint(config, family);
   assert.deepEqual(result.morphs, expected);
   const extra = Object.keys(expected).filter(name => name.startsWith("EYS_"));
-  assert.equal(extra.length, variant ? 16 : 0);
+  assert.equal(extra.length, variant ? 19 : 0);
   assert.equal(extra.filter(name => expected[name] !== 0).length, variant ? 9 : 0);
   const [left, right] = await Promise.all(previews.map(({preview}) => ui.sdk("previews.morphs.get", {preview})));
   assert.ok(Object.values(left.values).every(value => value === 0));

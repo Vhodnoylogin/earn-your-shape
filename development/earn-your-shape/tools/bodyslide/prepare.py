@@ -34,7 +34,8 @@ def calibrated_profile(family, training):
     # Positive detail follows the individual muscle. A loss of mass still
     # depends on the whole region and its reserve, including at rest.
     details = {"EYS_BicepsPeak": ("arms", "biceps"), "EYS_TricepsSweep": ("arms", "triceps"),
-               "EYS_LatSpread": ("back", "lats"), "EYS_CalfHead": ("legs", "calves")}
+               "EYS_LatSpread": ("back", "lats"), "EYS_CalfHead": ("legs", "calves"),
+               "EYS_ForearmRidge": ("arms", "forearms")}
     for row in result["matrices"]["athletic"]["rows"]:
         if row["output"] in details:
             group, muscle = details[row["output"]]

@@ -48,7 +48,7 @@ def authoring_profile(base, family):
         # ArmsFore removes most volume near the elbow. The local taper
         # handles the distal half independently and leaves the hand fixed.
         edits = (("ArmsBiceps", "arms", -.28, .20), ("ArmsDelts", "shoulders", -.51, 1.),
-                 ("ArmsFore", "arms", -.37, .89), ("PecsMass", "chest", -.39, 1.),
+                 ("ArmsFore", "arms", -.37, .50), ("PecsMass", "chest", -.39, 1.),
                  ("LegsThigh", "legs", -.73, 1.), ("LegsCalfSize", "legs", -.6, 1.),
                  ("TorsoBackSize", "back", -.6, 1.),
                  ("Lean", "reserve", .48, 0.))
@@ -59,6 +59,7 @@ def authoring_profile(base, family):
         outputs["TorsoMass"]["maximum"] = .13
     else:
         edits = (("Arms", "arms", .49, -1.), ("MuscleAbs", "core", -.04, .48),
+                 ("ForearmSize", "arms", -.74, .59),
                  ("ChubbyArms", "reserve", -.32, .42),
                  ("Belly", "reserve", -.34, .82), ("RibsProminance", "reserve", .52, 0.))
     for name, region, low, high in edits:

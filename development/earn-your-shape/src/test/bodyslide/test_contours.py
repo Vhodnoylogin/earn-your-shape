@@ -74,6 +74,11 @@ class ContourTests(unittest.TestCase):
             self.assertLess(added["EYS_CalfHead"][18, 1], 0)
             self.assertLess(added["EYS_Scapula"][19, 1], 0)
             self.assertGreater(added["EYS_FlankRoll"][20, 0], 0)
+            self.assertGreater(added["EYS_ForearmRidge"][8, 0], 0)
+            self.assertLess(added["EYS_UpperArmSoftness"][15, 1], 0)
+            self.assertGreater(added["EYS_Midriff"][13, 1], 0)
+            self.assertFalse(added["EYS_ForearmRidge"][[0, 1, 5, 6, 7, 10]].any())
+            self.assertFalse(added["EYS_Midriff"][[0, 5, 6, 7, 8, 10]].any())
             for key in ("TricepsSweep", "LatSpread", "UpperChest", "CalfHead", "Scapula", "FlankRoll"):
                 self.assertFalse(added["EYS_" + key][[0, 6, 7]].any(), key)
 
@@ -98,7 +103,8 @@ class ContourTests(unittest.TestCase):
             for name, row in rows(selected).items():
                 self.assertEqual(row.get("above", {}).keys(), regional[name].get("above", {}).keys())
             for key, source in (("EYS_BicepsPeak", "biceps"), ("EYS_TricepsSweep", "triceps"),
-                                ("EYS_LatSpread", "lats"), ("EYS_CalfHead", "calves")):
+                                ("EYS_LatSpread", "lats"), ("EYS_CalfHead", "calves"),
+                                ("EYS_ForearmRidge", "forearms")):
                 self.assertEqual(regional[key]["above"], {source: DETAILS[key][2] * GAME_SHARE})
 
     def test_both_signs_and_sources_leave_authoring_headroom(self):
@@ -161,6 +167,9 @@ class ContourTests(unittest.TestCase):
             active, nutrition = ({row["output"]: row for row in rows} for rows in (a, b))
             self.assertEqual((set(active) & set(nutrition)) & set(DETAILS),
                              DEPLETION | {"EYS_AbdominalRelief"})
+            for key in ("EYS_Midriff", "EYS_WaistFold", "EYS_FlankRoll", "EYS_UpperArmSoftness"):
+                self.assertNotIn(key, active)
+                self.assertEqual(nutrition[key], {"output": key, "above": {"reserve": GAME_SHARE}})
             for key in DEPLETION:
                 region, inactive, _ = DETAILS[key]
                 self.assertAlmostEqual(active[key]["below"][region], inactive * GAME_SHARE)

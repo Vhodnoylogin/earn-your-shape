@@ -25,6 +25,9 @@ DETAILS = {
     "EYS_CalfHead": ("legs", 0., 1.),
     "EYS_Scapula": ("back", .34, 0.),
     "EYS_FlankRoll": ("reserve", 0., 1.),
+    "EYS_ForearmRidge": ("arms", 0., 1.),
+    "EYS_UpperArmSoftness": ("reserve", 0., 1.),
+    "EYS_Midriff": ("reserve", 0., 1.),
 }
 
 # Complementary contribution from low energy reserves. The two shares
@@ -52,7 +55,7 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
     x, y, z = points.T
     x = np.abs(x)
     arm, shoulder, thigh, trunk, lean, belly, waist, lower_arm = channels(male)
-    taper, elbow = forearm(points, male)
+    taper, elbow, ridge = forearm(points, male)
     fade = join_mask(points, body_faces) if body_faces is not None else np.ones(len(points))
     # Distance to the approximate centre of each upper arm in the reference pose.
     upper = band(x + .35 * (z - 94), 18, 6) * band(z, 94, 9)
@@ -93,6 +96,7 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
 
     # The CBBE Arms slider is inverted. A positive EYS peak always means growth.
     biceps = field(arm, upper * (.30 if male else -.30) * ramp(y, -7, -2))
+    biceps[:, 1] += (.37 if male else .21) * upper * ramp(y, -4.8, -.9)
     deltoid = field(shoulder, cap * .24)
     if not male:
         # MuscleArms has little travel at the top of the deltoid in CBBE.
@@ -117,6 +121,7 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
         "EYS_BicepsPeak": biceps, "EYS_ShoulderCap": deltoid, "EYS_QuadSweep": sweep,
         "EYS_AbdominalRelief": relief, "EYS_RibContour": contour, "EYS_WaistFold": roll,
         "EYS_ForearmTaper": taper,
+        "EYS_ForearmRidge": ridge,
     }
     detail = contours(points, male)
     extra["EYS_RibContour"] += detail.pop("EYS_CostalArch")

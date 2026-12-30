@@ -72,7 +72,13 @@ def forearm(points, male):
     result = -radial * (taper * localize)[:, None]
     # Preserve more depth than width at the tendons.
     result[:, 1] *= .80
-    return result, localize * band(along, 14, 5.5)
+    # Growth follows the outer muscle belly close to the elbow. A larger
+    # uniform diameter would make the tendon end almost as thick as the arm.
+    outside = ramp(radial[:, 0] * np.sign(points[:, 0]), -.85, 2.2)
+    ridge = localize * band(along, 11.65, 6.35) * (.16 + .84 * outside)
+    ridge *= ramp(radius, .1, 1.8) * (1 - ramp(along, 13.7, 16.9))
+    growth = radial * ((.13 if male else .098) * ridge)[:, None]
+    return result, localize * band(along, 14, 5.5), growth
 
 
 def contours(points, male):

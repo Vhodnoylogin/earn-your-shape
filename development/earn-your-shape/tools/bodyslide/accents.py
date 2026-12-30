@@ -22,6 +22,15 @@ def accents(points, male):
     triceps[:, 1] = -.54 * rear
     triceps[:, 0] = side * .21 * rear * ramp(u - centre, -1., 1.7)
 
+    # Subcutaneous volume follows gravity on the underside of the upper
+    # arm. Fade before the elbow and clear the edge of the rib cage.
+    soft = np.zeros_like(points)
+    underside = band(z, 94.4, 7.6) * band(u, centre, 6.3) * ramp(u, 13.6, 15.5)
+    underside *= (1. - ramp(y, -3.5, 2.2)) * (1. if male else .68)
+    soft[:, 0] = side * .36 * np.tanh((u - centre) * .78) * underside
+    soft[:, 1] = -.72 * (1. - ramp(y, -7.2, -3.6)) * underside
+    soft[:, 2] = -.28 * underside
+
     # The latissimus spreads below the shoulder blade. The upper edge
     # deliberately stops before the crease that bends with the arm.
     lat = band(u, 9.7 if male else 8.6, 5.1) * band(z, 92.1, 7.9)
@@ -64,5 +73,15 @@ def accents(points, male):
     flank = np.zeros_like(points)
     flank[:, 0] = side * roll
     flank[:, 1] = .48 * (ramp(y, -5., 2.) - .7) * roll
+
+    # Broader volume beneath the two creases. Preserve the top of the
+    # pelvis and fade to zero before reaching the chest or the forearms.
+    layer = band(z, 84.1, 11.5) * (1. - ramp(u, 11., 14.))
+    middle = np.zeros_like(points)
+    middle[:, 0] = side * (1.12 if male else .96) * layer * ramp(u, 1.8, 8.3)
+    middle[:, 1] = layer * ((1.48 if male else 1.21) * ramp(y, .7, 5.5)
+                            - .57 * (1. - ramp(y, -7., -1.)))
+    middle[:, 2] = -.30 * layer * ramp(y, 1., 6.)
     return {"EYS_TricepsSweep": triceps, "EYS_LatSpread": back, "EYS_UpperChest": chest,
-            "EYS_CalfHead": calf, "EYS_Scapula": scapula, "EYS_FlankRoll": flank}
+            "EYS_CalfHead": calf, "EYS_Scapula": scapula, "EYS_FlankRoll": flank,
+            "EYS_UpperArmSoftness": soft, "EYS_Midriff": middle}
