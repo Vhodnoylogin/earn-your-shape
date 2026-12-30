@@ -1,5 +1,13 @@
 # Offline verification
 
+To exercise the fast travel selector, use a disposable host with one
+stock HIMBO `malebody_1.nif` and its TRI, then run
+`node src/test/browser/editor-ui.cjs --url http://127.0.0.1:<port> --travel-only true --output target/evidence/trips`.
+The check exports and reimports each rate through the host and compares
+two 48-hour journeys on the same preview pair. A five-day ride separates
+all four inactivity rates after the grace period. It requires the original left model,
+the computed right model and an unchanged host scene after closing the pair.
+
 Use Node.js with Playwright and its Chromium installation, or set LP_PLAYWRIGHT and LP_CHROME. Run from the editor folder. Browser output defaults to target/evidence. For an external destination set LP_EVIDENCE_ROOT to a dedicated folder and use a child of it for each run.
 
 The [Node runner](node/offline.cjs) orchestrates [native and WASM model checks](node/workbench/),
@@ -27,16 +35,6 @@ node src/test/node/playback.cjs target/plugin
 node src/test/browser/run.cjs --url http://127.0.0.1:55572 --output 'target/evidence/results-final'
 node src/test/browser/matrix-time-ui.cjs --url http://127.0.0.1:55572 --output 'target/evidence/ui'
 ```
-
-Use the regular catalog for `offline.cjs`. For a paired regional preview run
-`node src/test/node/regional-editor.cjs <built-editor-directory>` in addition.
-Use `--models <file.json> --screenshots off` on both browser runners with an
-installed reference catalog. Add `--regional required` to `run.cjs` for the
-[three calibrated families](../../../earn-your-shape/src/test/regional/README.md). This
-drives full UI workouts, then compares isolated limb channels on a disposable
-SDK preview. The test records counts and maximum displacement, without
-saving vertex arrays. Use the supplied preview to reproduce the measurements.
-A custom wardrobe may deliberately disable one of the test channels.
 
 The first suite compares the shared C++ on four supported profiles with absolute
 and relative tolerance 2e-12, checks codec roundtrips/corruption, input atomicity,
@@ -71,13 +69,6 @@ verification and add `--snapshots required` when testing the RC3 or 0.11.0 snaps
 capability. RC2 exercises the per-shape fallback. Keep browser profiles,
 local paths and raw reports outside version control.
 
-Run `node src/test/node/regional-editor.cjs <editor-directory>` on the
-built editor. For a real host pass `--regional required --snapshots required`
-to `run.cjs` with your covered HIMBO, CBBE and 3BA models. The test
-compares matched exercise pairs on the limb channels. BHUNP keeps the standard
-mapping. For the independent native trajectories see
-[`check_training.py`](../../../earn-your-shape/src/test/regional/check_training.py).
-
 The runner drives actual iframe controls and public SDK calls: paired previews,
 30 daily swimming sessions, caps and positive condition, vertex deformation,
 unchanged baseline, exact LPST roundtrip, 60 days of inactivity below baseline,
@@ -98,7 +89,7 @@ fixed-NIF screenshots do not accept artistic quality, morph pacing, RaceMenu
 composition, runtime skinning, animation, physics or native game integration.
 
 `interaction-sequence.cjs --url <private-loopback-host> --output <evidence-dir>
---zip <exact-addon-archive> --model <catalog-relative-HIMBO-path>` drives the mixed interaction sequence in the installed
+--zip <exact-addon-archive>` drives the mixed interaction sequence in the installed
 add-on. It verifies both preview contributions, vertex changes, invalid-draft
 preservation, step order, deterministic repeat, report import, rule-edit replay
 and scoped cleanup. It retains the actual UI and numeric result. The offline
@@ -133,27 +124,6 @@ The matrix download contained exactly five native JSON files. The native CLI
 accepted it both by itself and over the stock catalogue. All 1503 paired
 native/WASM queries passed with zero observed numeric difference. These
 checks did not start Skyrim or change game profiles.
-
-## Check the minimum in the installed editor
-
-Use a private MorphBench 0.12.0 host with the built editor enabled, the
-Russian interface and the [BodySlide test output](../../../earn-your-shape/src/test/bodyslide/README.md)
-as its model root. Both `original-zero-<family>` and `variant-zero-<family>`
-must be available. For each training mode, use a directory containing the
-three [local generator](../../../earn-your-shape/tools/bodyslide/prepare.py)
-outputs in subdirectories named `himbo`, `cbbe` and `3ba`. Only the JSON
-profiles are imported. Point `$native` at the matching workbench CLI.
-
-```powershell
-node src/test/browser/minimum.cjs $url $native $standardRoot $regionalRoot
-```
-
-Use a loopback URL such as `http://127.0.0.1:55572`. The script drives
-24 simulations through the editor, covering two weights, both project
-types and both training modes on all three bodies. After 1,200 inactive
-days without food, it compares the editor with the native CLI and checks
-the unchanged left preview, the right preview's TRI names and values, and
-actual vertex motion. It requires no Skyrim installation or game session.
 
 ## Visual calibration
 

@@ -64,6 +64,7 @@ async function compare(kernel) {
       const config = structuredClone(initial);
       config.settings.nutrition.mode = mode;
       const list = {steps: [...sequence.example, {kind: "food", quantity: 5},
+        {kind: "travel", quantity: 24 * 60, mounted: false}, {kind: "travel", quantity: 36 * 60, mounted: true},
         {kind: "wait", quantity: 1440 * 12.25}, {kind: "activity", activity: "melee", unit: "events", quantity: 23}],
         cycles: 3, survival: {...survival, enabled: true, available: true}};
       const manual = sequence.prepare(kernel, config, profile.id, list);

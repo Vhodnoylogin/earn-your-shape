@@ -19,45 +19,6 @@
     }
     $(target).replaceChildren(row);
   };
-  function activityWeight(editor, cell, rule, name, index, parent, labels) {
-    const title = rule.activity + " → " + (labels[name] || name);
-    const field = editor.input(cell, "activity." + rule.activity + "." + name, title + " — вес",
-      rule.weights[index], (config, value) => {
-        const entry = config.settings.activities[rule.activity];
-        if (!parent) entry.regions[name] = value;
-        else if (field.dataset.inherited !== "true") (entry.muscles ??= {})[name] = value;
-        else if (entry.muscles) {
-          delete entry.muscles[name];
-          if (!Object.keys(entry.muscles).length) delete entry.muscles;
-        }
-      }, { min: 0, max: 1 });
-    if (!parent) return;
-    // Keep implicit weights implicit. The C++ activity definition owns their
-    // response to changes of the parent, including per-exercise scaling.
-    const reset = document.createElement("button");
-    reset.className = "muscle-reset secondary";
-    reset.type = "button";
-    reset.textContent = "Авто";
-    reset.title = "Вернуть вес от области «" + (labels[parent] || parent) + "» для этого действия";
-    reset.setAttribute("aria-label", reset.title + " · " + title);
-    const follow = value => {
-      field.dataset.inherited = String(value);
-      reset.disabled = value;
-    };
-    const entry = editor.options.simulation().config.settings.activities[rule.activity];
-    follow(!Object.hasOwn(entry.muscles || {}, name));
-    field.addEventListener("input", () => follow(false));
-    reset.addEventListener("click", () => {
-      follow(true);
-      field.value = "0";
-      editor.schedule();
-    });
-    cell.append(reset);
-    editor.inherited.push({field, name: rule.activity, index});
-  }
-  function primary(descriptor) {
-    return descriptor.regionOrder.filter(name => !Object.hasOwn(descriptor.muscleParents || {}, name));
-  }
   function activities(editor, descriptor, labels, activities, unitsLabels) {
     const order = descriptor.regionOrder;
     head("activityHead", [
@@ -96,7 +57,16 @@
       );
       order.forEach((name, index) => {
         const td = cell(row);
-        activityWeight(editor, td, rule, name, index, descriptor.muscleParents?.[name], labels);
+        editor.input(
+          td,
+          "activity." + rule.activity + "." + name,
+          rule.activity + " → " + labels[name] + " — вес",
+          rule.weights[index],
+          (config, value) => {
+            config.settings.activities[rule.activity].regions[name] = value;
+          },
+          { min: 0, max: 1 }
+        );
         const out = document.createElement("small");
         out.dataset.perUnit = rule.activity + "." + name;
         editor.perUnit.set(out.dataset.perUnit, out);
@@ -108,7 +78,7 @@
     $("activityMatrix").replaceChildren(rows);
   }
   function morphs(editor, descriptor, labels) {
-    const order = editor.profile.schema === 2 ? descriptor.regionOrder : primary(descriptor);
+    const order = descriptor.regionOrder;
     head("morphHead", [
       "Морф",
       ...order.map(name => labels[name] || name),
@@ -174,7 +144,7 @@
     $("morphMatrix").replaceChildren(rows);
   }
   function rules(editor, descriptor, labels) {
-    const order = primary(descriptor);
+    const order = descriptor.regionOrder;
     const rows = document.createDocumentFragment();
     order.forEach((name, index) => {
       const row = document.createElement("tr");
@@ -208,6 +178,9 @@
         },
         { min: 0, caption: label }
       );
+    const travel = $("travelInactivityPercent");
+    travel.replaceChildren(...descriptor.travelInactivityOptions.map(value => new Option(value + "%", String(value))));
+    travel.value = String(descriptor.travelInactivityPercent);
     const nutrition = descriptor.nutrition;
     $("nutritionMode").value = nutrition.mode;
     $("nutritionRules").replaceChildren();

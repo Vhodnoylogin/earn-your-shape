@@ -2,8 +2,7 @@
 ;(function (global) {
   "use strict";
   const $ = id => document.getElementById(id);
-  const labels = {arms:"Руки", shoulders:"Плечи", chest:"Грудь", core:"Корпус", back:"Спина", legs:"Ноги",
-    biceps:"Бицепсы", triceps:"Трицепсы", forearms:"Предплечья", lats:"Широчайшие", calves:"Икры", glutes:"Ягодицы"};
+  const labels = {arms:"Руки", shoulders:"Плечи", chest:"Грудь", core:"Корпус", back:"Спина", legs:"Ноги"};
   const activities = {walk:"Ходьба", run:"Бег", sprint:"Спринт", swim:"Плавание", sneak:"Скрытность",
     melee:"Попадания", powerAttack:"Силовые удары", archery:"Стрельба", block:"Блокирование", smithing:"Кузница (API)"};
   const units = {realSeconds:"с", events:"события", integrationEvents:"события API"};
@@ -85,9 +84,11 @@
     $("sequenceFoodNote").textContent = rows.includes("food") && mode === "off"
       ? "Еда не меняет форму в режиме «Только мышцы»." : "";
     $("sequenceHint").textContent = rows.length === 0 ? ""
+      : rows.some(key => key.startsWith("travel/"))
+        ? "Бездействие в пути — " + $("travelInactivityPercent").value + "%. Пешком учитывается ходьба, верхом нагрузки нет."
       : !rows.some(key => key.startsWith("wait")) && $("sequenceCycles").valueAsNumber > 1
         ? "Без пауз все повторы попадут в один игровой день."
-        : "Секунды движения — реальные. Игровое время идёт только во время пауз.";
+        : "Движение задаётся в реальных секундах. Паузы и быстрое перемещение двигают игровые часы.";
   }
 
   function meter(name, value, note) {

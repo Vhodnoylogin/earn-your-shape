@@ -10,16 +10,9 @@ double number(const Json& value) {
     require(std::isfinite(result), "Non-finite setting");
     return result;
 }
-Regions regions(const Json& object, Regions fallback, MuscleWeights* muscles) {
+Regions regions(const Json& object, Regions fallback) {
     require(object.is_object(), "Region settings must be an object");
     for (const auto& [key, value] : object.items()) {
-        if (muscles) {
-            const auto muscle = std::find(muscleNames.begin(), muscleNames.end(), key);
-            if (muscle != muscleNames.end()) {
-                (*muscles)[static_cast<std::size_t>(muscle - muscleNames.begin())] = number(value);
-                continue;
-            }
-        }
         const auto region = std::find(regionNames.begin(), regionNames.end(), key);
         if (region == regionNames.end()) throw std::invalid_argument("Unknown region: " + key);
         fallback[static_cast<std::size_t>(region - regionNames.begin())] = number(value);
@@ -35,23 +28,15 @@ Json read(const std::filesystem::path& path) {
     return Json::parse(file);
 }
 
-Configuration configuration(const Json& settingsData, const Json& profiles, std::string_view preview = {}) {
+Configuration configuration(const Json& settingsData, const Json& profiles) {
     Configuration result;
-    const auto& male = settingsData.at("maleProfile").get_ref<const std::string&>();
-    const auto& female = settingsData.at("femaleProfile").get_ref<const std::string&>();
-    bool regional = false;
+    result.settings = settings(settingsData);
     require(profiles.is_array() && profiles.size() <= 128, "Invalid body profile catalogue");
     for (const auto& data : profiles) {
         auto p = profile(data);
-        // Keeping an unused regional profile on disk must not upgrade saves.
-        if (p.id == preview || p.id == male || p.id == female) {
-            for (const auto& morph : p.morphs)
-                if (morph.muscleAbove != MuscleWeights{} || morph.muscleBelow != MuscleWeights{}) regional = true;
-        }
         const auto id = p.id;
         if (!result.profiles.emplace(id, std::move(p)).second) throw std::invalid_argument("Duplicate profile: " + id);
     }
-    result.settings = settings(settingsData, regional);
     auto checkSelection = [&](const std::string& id) {
         const auto it = result.profiles.find(id);
         if (it == result.profiles.end()) throw std::invalid_argument("Selected profile is missing: " + id);
@@ -63,15 +48,15 @@ Configuration configuration(const Json& settingsData, const Json& profiles, std:
 }
 } // namespace
 
-Configuration fromJson(const Json& envelope, std::string_view preview) {
+Configuration fromJson(const Json& envelope) {
     require(envelope.is_object(), "Configuration envelope must be an object");
-    return configuration(envelope.at("settings"), envelope.at("profiles"), preview);
+    return configuration(envelope.at("settings"), envelope.at("profiles"));
 }
 } // namespace config
 
-Configuration parseConfiguration(std::string_view json, std::string_view preview) {
+Configuration parseConfiguration(std::string_view json) {
     detail::require(json.size() <= config::maxBytes, "Configuration exceeds 1 MiB");
-    return config::fromJson(config::Json::parse(json), preview);
+    return config::fromJson(config::Json::parse(json));
 }
 
 Configuration loadConfiguration(const std::filesystem::path& directory) {

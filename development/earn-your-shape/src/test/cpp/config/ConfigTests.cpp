@@ -184,6 +184,17 @@ int main() {
     try {
         {
             Fixture f;
+            f.edit([](auto& j) { j.erase("travelInactivityPercent"); });
+            check(lp::loadConfiguration(f.path).settings.travelInactivityPercent == 25, "0.3.1 settings travel default");
+            for (const auto percent : lp::travelRates) {
+                f.edit([&](auto& j) { j["travelInactivityPercent"] = percent; });
+                check(lp::loadConfiguration(f.path).settings.travelInactivityPercent == percent, "Travel percentage");
+            }
+            for (const auto& bad : nlohmann::json::array({-1, 1, 24, 101, 256, "25", 25.5, false, nullptr}))
+                rejected([&](auto& j) { j["travelInactivityPercent"] = bad; });
+        }
+        {
+            Fixture f;
             const auto config = lp::loadConfiguration(f.path);
             check(config.profiles.size() == 5, "All five profiles parsed");
             check(config.profiles.at("himbo").supported, "HIMBO available");

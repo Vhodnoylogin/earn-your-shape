@@ -1,5 +1,6 @@
 #pragma once
 #include "simulation/State.hpp"
+#include "fitness/FastTravel.hpp"
 #include <variant>
 
 namespace lp {
@@ -8,7 +9,7 @@ struct Exercise {
     double units;
 };
 struct Meal { double portions; };
-using Action = std::variant<std::monostate, Exercise, Meal>;
+using Action = std::variant<std::monostate, Exercise, Meal, FastTravel>;
 
 struct StepEffects {
     State beforeAction;

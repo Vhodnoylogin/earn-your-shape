@@ -35,6 +35,15 @@ bool registerPapyrus(RE::BSScript::IVirtualMachine* vm) {
     vm->RegisterFunction("ResetActorScope", "LivingPhysique", +[](RE::StaticFunctionTag*) {
         return Runtime::get().queueActorScope(std::nullopt);
     });
+    vm->RegisterFunction("GetTravelInactivityPercent", "LivingPhysique", +[](RE::StaticFunctionTag*) {
+        return Runtime::get().travelInactivityPercent();
+    });
+    vm->RegisterFunction("SetTravelInactivityPercent", "LivingPhysique", +[](RE::StaticFunctionTag*, std::int32_t percent) {
+        return Runtime::get().queueTravelRate(percent);
+    });
+    vm->RegisterFunction("ResetTravelInactivityPercent", "LivingPhysique", +[](RE::StaticFunctionTag*) {
+        return Runtime::get().queueTravelRate(std::nullopt);
+    });
     vm->RegisterFunction("RestoreLegacyNutritionMode", "LivingPhysique", +[](RE::StaticFunctionTag*, std::int32_t choice) {
         (void)Runtime::get().queueNutritionMode(choice, true);
     });

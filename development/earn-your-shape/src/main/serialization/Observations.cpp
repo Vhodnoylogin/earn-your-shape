@@ -47,9 +47,14 @@ double number(const Json& value) {
 }
 } // namespace
 using record::read32;
+std::uint32_t observationVersion(std::span<const Observation> observations) noexcept {
+    return std::ranges::any_of(observations, [](const Observation& o) { return o.travel.has_value(); })
+        ? travelObservationVersion : observationSchemaVersion;
+}
 std::vector<std::uint8_t> encodeObservations(std::span<const Observation> observations) {
     if (observations.size() > ObservationInbox::capacity)
         throw std::invalid_argument("Too many observations");
+    const auto schema = observationVersion(observations);
     auto payload = Json::array();
     for (const auto& observation : observations) {
         if (!valid(observation)) throw std::invalid_argument("Invalid observation");
@@ -66,27 +71,30 @@ std::vector<std::uint8_t> encodeObservations(std::span<const Observation> observ
             observation.target, observation.source, observation.blocked, observation.power,
             observation.bash, observation.activity, observation.units, observation.day,
             origin(observation.actorOrigin), origin(observation.targetOrigin), sample, rules}));
+        if (schema >= travelObservationVersion)
+            payload.back().push_back(observation.travel ? Json::array({
+                observation.travel->inactivityPercent, observation.travel->onFoot}) : Json(nullptr));
     }
     const auto json = payload.dump();
-    return record::wrap("LPIN", observationSchemaVersion, json, maximumBytes);
+    return record::wrap("LPIN", schema, json, maximumBytes);
 }
 bool decodeObservations(std::span<const std::uint8_t> bytes, std::vector<Observation>& observations,
     std::uint32_t expectedVersion) noexcept {
     try {
         if (!record::matches(bytes, "LPIN", maximumBytes)) return false;
         const auto schema = read32(bytes, 4);
-        if (schema < 1 || schema > observationSchemaVersion || (expectedVersion && schema != expectedVersion)) return false;
+        if (schema < 1 || schema > travelObservationVersion || (expectedVersion && schema != expectedVersion)) return false;
         const auto payload = bytes.subspan(12, bytes.size() - 16);
         if (!boundedDepth(payload)) return false;
         const auto root = Json::parse(payload.begin(), payload.end());
         if (!root.is_array() || root.size() > ObservationInbox::capacity) return false;
-        constexpr std::size_t fields[] = {10, 12, 13, 14};
+        constexpr std::size_t fields[] = {10, 12, 13, 14, 15};
         std::vector<Observation> candidate;
         candidate.reserve(root.size());
         for (const auto& row : root) {
             if (!row.is_array() || row.size() != fields[schema - 1]) return false;
             const auto kind = unsigned32(row[0]);
-            if (kind > static_cast<unsigned>(ObservationKind::activity)) return false;
+            if (kind > static_cast<unsigned>(ObservationKind::fastTravel)) return false;
             Observation observation;
             observation.kind = static_cast<ObservationKind>(kind);
             observation.actor = unsigned32(row[1]);
@@ -122,9 +130,17 @@ bool decodeObservations(std::span<const std::uint8_t> bytes, std::vector<Observa
                 observation.foodRules = NutritionRules{static_cast<NutritionMode>(mode),
                     number(rules[1]), number(rules[2]), number(rules[3]), number(rules[4])};
             }
+            if (schema >= travelObservationVersion && !row[14].is_null()) {
+                const auto& trip = row[14];
+                if (!trip.is_array() || trip.size() != 2 || !trip[1].is_boolean()) return false;
+                const auto percent = travelRate(unsigned32(trip[0]));
+                if (!percent) return false;
+                observation.travel = TravelPolicy{*percent, trip[1].get<bool>()};
+            }
             if (!valid(observation)) return false;
             candidate.push_back(std::move(observation));
         }
+        if (schema == travelObservationVersion && observationVersion(candidate) != schema) return false;
         observations.swap(candidate);
         return true;
     } catch (...) { return false; }

@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "enabled": true,
+  "travelInactivityPercent": 25,
   "actors": {
     "player": true,
     "companions": false,

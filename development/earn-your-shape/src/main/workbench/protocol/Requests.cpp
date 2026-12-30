@@ -14,9 +14,8 @@ double number(const Json& value) {
     return result;
 }
 State readState(const Json& value) {
-    require(value.is_array() && (value.size() == legacyStateBytes ||
-        value.size() == baseStateBytes || value.size() == regionalStateBytes),
-        "Expected LPST v1, v2 or v3 state length");
+    require(value.is_array() && (value.size() == 176 || value.size() == 192),
+        "State must contain 176 legacy or 192 current LPST bytes");
     std::vector<std::uint8_t> bytes;
     bytes.reserve(value.size());
     for (const auto& byte : value) {
@@ -46,24 +45,20 @@ Json detector(const Json& request, std::string_view operation) {
     return {{"schema", 1}, {"ok", true}, {"activity", activity}};
 }
 
-using Loads = std::array<double, regionCount + muscleCount>;
 Json effects(const State& before, const State& advanced, const State& after,
-             const Rules& rules, const std::string& activity, double units, const Loads& requested) {
+             const Rules& rules, const std::string& activity, double units, const Regions& requested) {
     auto regions = Json::object();
-    const auto row = [&](std::string_view name, std::size_t i,
-                         const RegionState& b, const RegionState& a, const RegionState& r) {
-        regions[name] = {{"before", b.condition}, {"after", r.condition},
+    for (std::size_t i = 0; i < regionCount; ++i) {
+        const auto& b = before.regions[i];
+        const auto& a = advanced.regions[i];
+        const auto& r = after.regions[i];
+        regions[regionNames[i]] = {{"before", b.condition}, {"after", r.condition},
             {"decayDelta", a.condition - b.condition}, {"trainingDelta", r.condition - a.condition},
             {"requestedLoad", requested[i]},
             {"acceptedLoad", r.dailyLoad - a.dailyLoad},
             {"cappedLoad", std::max(0.0, requested[i] - (r.dailyLoad - a.dailyLoad))},
             {"remainingDailyLoad", std::max(0.0, rules.dailyLimit - r.dailyLoad)}};
-    };
-    for (std::size_t i = 0; i < regionCount; ++i)
-        row(regionNames[i], i, before.regions[i], advanced.regions[i], after.regions[i]);
-    if (after.muscles)
-        for (std::size_t i = 0; i < muscleCount; ++i)
-            row(muscleNames[i], regionCount + i, muscleState(before, i), muscleState(advanced, i), muscleState(after, i));
+    }
     return {{"fromDay", before.day}, {"toDay", after.day}, {"elapsedDays", after.day - before.day},
         {"activity", activity.empty() ? Json(nullptr) : Json(activity)},
         {"units", activity.empty() ? Json(nullptr) : Json(units)}, {"regions", std::move(regions)}};
@@ -83,10 +78,11 @@ Json evaluateStep(const Json& request, const std::string& operation,
     }
     const auto source = nutritionSource(config.settings.nutrition, survival);
     Json changes = nullptr;
-    if (operation == "advance" || operation == "activity" || operation == "feed") {
+    if (operation == "advance" || operation == "activity" || operation == "feed" || operation == "travel") {
+        const auto arrival = number(request.at("day"));
         Action action;
         std::string name;
-        Loads requested{};
+        Regions requested{};
         double units{};
         if (operation == "activity") {
             name = request.at("activity").get<std::string>();
@@ -95,33 +91,38 @@ Json evaluateStep(const Json& request, const std::string& operation,
             units = number(request.at("units"));
             require(units > 0 && units <= 10000, "Activity units must be >0..10000");
             action = Exercise{activity->second, units};
-            const auto base = activityCoefficients(activity->second);
-            std::copy(base.begin(), base.end(), requested.begin());
-            if (state.muscles) {
-                const auto& a = activity->second;
-                for (std::size_t i = 0; i < muscleCount; ++i)
-                    requested[regionCount + i] = a.muscles ? (*a.muscles)[i] * a.scale : base[parentIndex(i)];
+            requested = activityCoefficients(activity->second);
+        } else if (operation == "travel") {
+            const bool mounted = request.at("mounted").get<bool>();
+            const auto trip = config.settings.journey(arrival - state.day,
+                {config.settings.travelInactivityPercent, !mounted});
+            if (trip.policy.onFoot) {
+                name = "walk";
+                units = trip.walkingSeconds();
+                requested = activityCoefficients(trip.walk);
             }
-            for (auto& load : requested) load *= units;
+            action = trip;
         } else if (operation == "feed") {
             action = Meal{number(request.at("portions"))};
         }
+        for (auto& load : requested) load *= units;
         const auto before = state;
         StepEffects step;
-        state = simulate(before, number(request.at("day")), config.settings.rules,
+        state = simulate(before, arrival, config.settings.rules,
             config.settings.nutrition, survival, survival, action, &step);
         changes = effects(before, step.beforeAction, state, config.settings.rules, name, units, requested);
+        if (const auto* trip = std::get_if<FastTravel>(&action))
+            changes["travel"] = {{"mounted", request.at("mounted")}, {"walkingSeconds", trip->walkingSeconds()},
+                {"inactivityPercent", trip->policy.inactivityPercent}};
         changes["nutrition"] = {{"before", before.nutrition.reserve}, {"after", state.nutrition.reserve},
             {"delta", state.nutrition.reserve - before.nutrition.reserve},
             {"energyPortions", step.energyPortions}, {"deficitDays", step.deficitDays}};
     }
     Json regions = Json::object();
-    const auto row = [&](std::string_view name, const RegionState& r) {
-        regions[name] = {{"condition", r.condition}, {"lastActiveDay", r.lastActiveDay}, {"dailyLoad", r.dailyLoad}};
-    };
-    for (std::size_t i = 0; i < regionCount; ++i) row(regionNames[i], state.regions[i]);
-    if (state.muscles)
-        for (std::size_t i = 0; i < muscleCount; ++i) row(muscleNames[i], (*state.muscles)[i]);
+    for (std::size_t i = 0; i < regionCount; ++i) {
+        const auto& r = state.regions[i];
+        regions[regionNames[i]] = {{"condition", r.condition}, {"lastActiveDay", r.lastActiveDay}, {"dailyLoad", r.dailyLoad}};
+    }
     return {{"schema", 1}, {"ok", true}, {"state", encode(state)}, {"day", state.day},
         {"regions", std::move(regions)}, {"morphs", evaluate(state, *profile.projection,
             nutritionActive(source))}, {"profile", profile.id},
@@ -137,22 +138,22 @@ Json dispatch(const Json& request, std::size_t bytes) {
     const auto operation = request.at("op").get<std::string>();
     if (operation == "movement" || operation == "combat") return detector(request, operation);
     require(operation == "sequence" || operation == "describe" || operation == "initial" || operation == "advance" || operation == "activity" ||
-        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed", "Unknown workbench operation");
+        operation == "evaluate" || operation == "encode" || operation == "decode" || operation == "feed" ||
+        operation == "travel", "Unknown workbench operation");
     const auto& envelope = request.at("config");
     // Preserve the original limit on *serialized* configurations. Only number
     // spellings can grow during a compact UTF-8 round trip. Even the longest
     // finite binary64 spelling fits 32 bytes, so small inputs need no dump.
     if (bytes > config::maxBytes / 32)
         require(envelope.dump().size() <= config::maxBytes, "Configuration exceeds 1 MiB");
-    const auto id = request.at("profile").get_ref<const std::string&>();
-    const auto catalog = config::fromJson(envelope, id);
+    const auto catalog = config::fromJson(envelope);
     require(catalog.settings.enabled, "Simulation configuration is disabled");
+    const auto id = request.at("profile").get<std::string>();
     const auto selected = catalog.profiles.find(id);
     require(selected != catalog.profiles.end(), "Selected workbench profile is missing");
     require(selected->second.supported, "Selected workbench profile has no verified morphs");
     if (operation == "describe") return describe(catalog, selected->second);
     auto state = operation == "initial" ? initialState(number(request.at("day"))) : readState(request.at("state"));
-    if (catalog.settings.regional) enableMuscles(state);
     if (operation != "sequence") return evaluateStep(request, operation, catalog, selected->second, state);
 
     // A short group amortizes matrix parsing without caching caller data.
@@ -163,10 +164,11 @@ Json dispatch(const Json& request, std::size_t bytes) {
     auto results = Json::array();
     for (const auto& step : steps) {
         const auto op = step.at("op").get<std::string>();
-        require(op == "advance" || op == "activity" || op == "feed", "Invalid sequence operation");
+        require(op == "advance" || op == "activity" || op == "feed" || op == "travel", "Invalid sequence operation");
         for (const auto& [key, value] : step.items()) {
-            require(key == "op" || key == "day" || key == "activity" || key == "units" ||
-                key == "portions" || key == "survival", "Invalid sequence field");
+            require(key == "op" || key == "day" || key == "survival" ||
+                (op == "travel" ? key == "mounted" : key == "activity" || key == "units" || key == "portions"),
+                "Invalid sequence field");
         }
         results.push_back(evaluateStep(step, op, catalog, selected->second, state));
     }

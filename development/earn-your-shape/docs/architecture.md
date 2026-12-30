@@ -36,8 +36,7 @@ It uses the same numerical operations, configuration parser and state bytes.
 
 The backend still uses the existing LivingPhysique identifiers for saves,
 scripts, config paths, SKSE consumers and SKEE. Earn Your Shape is the
-display name introduced in 0.3.0. Standard training in 0.4.0 keeps the 0.3.x byte layout
-for states without individual muscle data.
+display name introduced in 0.3.0. The 0.4.0 refactor retains the wire formats.
 
 ## Scope and boundaries
 
@@ -195,14 +194,15 @@ Opting out, death and an unsupported selected profile remain exclusions that
 clear this mod's contributions. Worker results cannot bypass the current
 game-thread eligibility and incarnation checks.
 
-The per-save LPAS checkpoint and its LPDF deferred records stores independent actor/base IDs,
+The new per-save LPAS/LPDF schema 2 checkpoint stores independent actor/base IDs,
 committed states, all pending commands (including in-flight prefixes), selection,
 held nutrition observations and durable cutoff commands. A separate LPIN schema 4
 record stores unresolved scalar receipts with observed ActorBase/race provenance
 and optional captured food rules and samples. Schema 1 origins remain unknown and cannot receive
 credit. See [event-form-boundary.md](event-form-boundary.md) for permanent
 per-participant invalidation, remapping and the unknown first-action limit. Snapshotting both under the runtime mutex
-prevents gaps and duplicate replay. Actor/base IDs
+prevents gaps and duplicate replay. Legacy player LPST schemas 1/2 still migrate;
+the portable 192-byte core codec used by Morphbench is unchanged. Actor/base IDs
 are remapped on load, then resolved/checked on game tasks. No actor pointer,
 engine weak handle, thread, callback, provider interface or mesh token is saved.
 
@@ -215,24 +215,6 @@ GameDaysPassed global. A backwards adjustment within the same world contributes
 zero simulation time. The next forward tick advances from the new calendar
 origin. An optional LPCK co-save record preserves the resulting offset. On load
 the adapter still rejects an actor history newer than the translated game clock.
-
-### Optional regional detail
-
-The installer selects JSON profiles. Both variants use one DLL and one
-[fitness model](activity-matrix.md#individual-muscles). A selected regional
-profile or an explicit per-muscle activity split requests detail. Each new
-muscle inherits its parent's condition, recent activity and used daily quota
-on first activation. It then spends its own quota. Training detail and
-nutrition are independent. The BHUNP mapping retains its original targets.
-
-The native runtime and MorphBench share the [LPST codec](../src/main/serialization/State.cpp).
-Standard states use schema 2 (192 bytes). Schema 3 appends six condition,
-last-active-day and load triples before the checksum (336 bytes total).
-The decoder accepts legacy schema 1. [LPDF](../src/main/serialization/DeferredSave.cpp)
-uses schema 3 when any actor has muscle data or a pending command carries a
-muscle split. Earlier states and commands still decode. Returning to a standard
-profile does not erase stored detail. A 0.3.x rollback needs the original
-ESS and SKSE pair.
 
 ## Shared source and independent provider use
 

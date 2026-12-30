@@ -2,20 +2,41 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import subprocess
 import json
 from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[2] / "tools/regional")]
+sys.path.insert(0, str(HERE))
 from bhunp import scenario
 from check_obody import vertices
 from select_frames import inspect_trial, read, require, sha
-from trajectories import kernel
 
 BODY = "meshes/actors/character/character assets/"
 ROOT = "skse/plugins/livingphysique/"
 SHAPE = "BaseShape"
+
+
+@contextmanager
+def kernel(command):
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          text=True, encoding="utf-8") as process:
+        def send(request):
+            process.stdin.write(json.dumps(request, separators=(",", ":"), allow_nan=False) + "\n")
+            process.stdin.flush()
+            reply = json.loads(process.stdout.readline())
+            if reply["ok"] is not True:
+                raise ValueError(reply["error"])
+            return reply
+
+        try:
+            yield send
+        finally:
+            process.stdin.close()
+            if process.wait(timeout=30):
+                raise ValueError("LP kernel failed")
 
 
 def inputs(trial, host):

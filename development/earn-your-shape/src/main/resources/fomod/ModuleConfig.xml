@@ -40,29 +40,11 @@
               <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
             <plugin name="SkyUI configuration menu">
-              <description>Choose how food affects your body and who trains in each save. You can change both settings in game. Requires SkyUI. Enable LivingPhysiqueMCM.esp after SkyUI. Keep this option if your save already uses the menu.</description>
+              <description>Choose how food affects your body, who trains and how much fast travel time counts as inactivity. You can change these settings in game for each save. Requires SkyUI. Enable LivingPhysiqueMCM.esp after SkyUI. Keep this option if your save already uses the menu.</description>
               <files>
                 <folder source="20 SkyUI" destination="" />
               </files>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
-        <group name="Training detail" type="SelectExactlyOne">
-          <plugins order="Explicit">
-            <plugin name="Standard training">
-              <description>Train six regions. Choose this to keep the original save format when upgrading from 0.3.x. Both choices include the revised low-condition profiles.</description>
-              <files>
-                <folder source="30 Training\standard" destination="" />
-              </files>
-              <typeDescriptor><type name="Recommended" /></typeDescriptor>
-            </plugin>
-            <plugin name="Regional training">
-              <description>Track biceps, triceps, forearms, lats, calves and glutes separately. Uses existing HIMBO, CBBE or 3BA morphs. Back up your save and its SKSE file before switching. Version 0.3.x cannot read the new muscle data.</description>
-              <files>
-                <folder source="30 Training\regional" destination="" />
-              </files>
-              <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
           </plugins>
         </group>

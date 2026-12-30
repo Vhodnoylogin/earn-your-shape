@@ -117,6 +117,21 @@ void Runtime::Impl::drainObservations(std::size_t maximum, double budget, double
                     if (!name.empty() && !prepareActivity(RE::TESForm::LookupByID<RE::Actor>(receipt.actor), name,
                         1, capturedDay, commands, projections, count)) return false;
                 }
+            } else if (receipt.kind == ObservationKind::fastTravel) {
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                if (!player || !player->Is3DLoaded()) return false;
+                const auto state = calculation.state(playerID);
+                if (!state || !state->active || capturedDay <= state->tailDay ||
+                    !acceptOrigin(receipt.actorOrigin, player)) return true;
+                auto command = boundary(capturedDay, playerID);
+                command.kind = CommandKind::fastTravel;
+                const auto trip = config->settings.journey(
+                    std::min(receipt.units, capturedDay - state->tailDay), *receipt.travel);
+                command.units = trip.days;
+                command.travel = trip.policy;
+                command.activity = trip.walk;
+                projections[count] = {playerID, player, command.sample};
+                commands[count++] = {playerID, std::move(command)};
             } else if (receipt.kind == ObservationKind::activity) {
                 // Explicit integrations report completed actions, including a
                 // craft in a paused menu. They never synthesize movement time.
@@ -148,6 +163,11 @@ void Runtime::Impl::drainObservations(std::size_t maximum, double budget, double
             if (!calculation.enqueueBatch(std::span{commands}.first(commandCount), delay())) {
                 warnBackpressure();
                 return false;
+            }
+            if (receipt.kind == ObservationKind::fastTravel) {
+                const auto& trip = commands.front().command;
+                SKSE::log::info("Fast travel admitted: hours={} walking={} inactivity={}%",
+                    trip.units * 24, trip.travel.onFoot, trip.travel.inactivityPercent);
             }
             if (currentSurvival) {
                 const auto& admitted = commands.front().command;

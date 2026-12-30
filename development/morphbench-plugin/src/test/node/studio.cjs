@@ -61,6 +61,36 @@ module.exports = async function studio({plugin, kernel, config, test, both, chec
     assert.throws(() => daily.normalize({...plan, units: -1}));
   });
 
+  await test("fast travel shares the game's clock, walking matrix and mounted exclusion", async () => {
+    for (const rate of [0, 25, 50, 100]) {
+      const options = structuredClone(fed);
+      options.settings.travelInactivityPercent = rate;
+      const request = {schema: 1, config: options, profile, survival};
+      const initial = (await both({...request, op: "initial", day: 0})).n;
+      const describe = (await both({...request, op: "describe"})).n;
+      equal(describe.travelInactivityOptions, [0, 25, 50, 100], "Travel menu options");
+      equal(describe.travelInactivityPercent, rate, "Configured travel rate");
+      const states = [];
+      for (const mounted of [false, true]) {
+        const steps = [{kind: "travel", quantity: 48 * 60, mounted}];
+        const planned = queue.replay(kernel, options, profile, {steps, survival});
+        const direct = (await both({...request, op: "travel", day: 2, state: initial.state, mounted})).n;
+        equal(planned.result.state, direct.state, "Travel replay and native state");
+        equal(planned.trace.at(-1).mounted, mounted, "Report records riding");
+        equal(direct.effects.travel.walkingSeconds, mounted ? 0 : 360, "Capped travel workload");
+        states.push(direct);
+      }
+      equal(states[0].nutrition, states[1].nutrition, "Mounted and walking share elapsed hunger");
+      equal(states[0].regions.arms, states[1].regions.arms, "No arm training");
+      check(states[0].regions.legs.condition > states[1].regions.legs.condition, "Walking benefits legs");
+    }
+    for (const mounted of [null, undefined, 1, "false"]) {
+      assert.throws(() => queue.prepare(kernel, config, profile, {
+        steps: [{kind: "travel", quantity: 60, mounted}], survival
+      }), /способ/);
+    }
+  });
+
   await test("repeated queue respects seconds, game pauses and the operation limit", async () => {
     const steps = [
       {kind: "wait", quantity: 1440},

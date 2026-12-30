@@ -9,9 +9,12 @@ String[] _choices
 Int _requestSerial = 0
 Bool _restorePending = False
 Bool _menuOpen = False
+Int _travelOption
+Int[] _travelRates
+String[] _travelChoices
 
 Int Function GetVersion()
-    Return 4
+    Return 5
 EndFunction
 
 Function RefreshTitle()
@@ -34,6 +37,17 @@ Function InitializeChoices()
     _scopeChoices[0] = "Player only"
     _scopeChoices[1] = "Player and followers"
     _scopeChoices[2] = "Player and all NPCs"
+    _travelRates = New Int[4]
+    _travelRates[0] = 0
+    _travelRates[1] = 25
+    _travelRates[2] = 50
+    _travelRates[3] = 100
+    _travelChoices = New String[4]
+    Int i = 0
+    While i < _travelRates.Length
+        _travelChoices[i] = _travelRates[i] + "%"
+        i += 1
+    EndWhile
 EndFunction
 
 Event OnGameReload()
@@ -88,7 +102,13 @@ Function RequestChoice(Int option, Int wanted, Bool reset = False)
     _requestSerial += 1
     Int serial = _requestSerial
     Bool accepted = False
-    If option == _scopeOption
+    If option == _travelOption
+        If reset
+            accepted = LivingPhysique.ResetTravelInactivityPercent()
+        Else
+            accepted = LivingPhysique.SetTravelInactivityPercent(_travelRates[wanted])
+        EndIf
+    ElseIf option == _scopeOption
         If reset
             accepted = LivingPhysique.ResetActorScope()
         Else
@@ -108,7 +128,12 @@ Function RequestChoice(Int option, Int wanted, Bool reset = False)
         If serial != _requestSerial
             Return
         EndIf
-        If option == _scopeOption
+        If option == _travelOption
+            Int rate = LivingPhysique.GetTravelInactivityPercent()
+            If !reset && rate != _travelRates[wanted]
+                Debug.Notification(ModName + ": fast travel inactivity: " + rate + "%")
+            EndIf
+        ElseIf option == _scopeOption
             Int scope = LivingPhysique.GetActorScope()
             If !reset && scope != wanted
                 Debug.Notification(ModName + ": current scope: " + ScopeLabel(scope))
@@ -136,10 +161,12 @@ Event OnPageReset(String page)
     SetCursorFillMode(TOP_TO_BOTTOM)
     _modeOption = AddMenuOption("Mode", ModeLabel(LivingPhysique.GetNutritionMode()))
     _scopeOption = AddMenuOption("Applies to", ScopeLabel(LivingPhysique.GetActorScope()))
+    _travelOption = AddMenuOption("Fast travel inactivity", LivingPhysique.GetTravelInactivityPercent() + "%")
 EndEvent
 
 Event OnOptionMenuOpen(Int option)
     Int current
+    Int fallback = 0
     If option == _modeOption
         current = LivingPhysique.GetNutritionMode()
         If current < 0 || current > 2
@@ -156,21 +183,30 @@ Event OnOptionMenuOpen(Int option)
             current = 0
         EndIf
         SetMenuDialogOptions(_scopeChoices)
+    ElseIf option == _travelOption
+        current = _travelRates.Find(LivingPhysique.GetTravelInactivityPercent())
+        fallback = 1
+        If current < 0
+            current = fallback
+        EndIf
+        SetMenuDialogOptions(_travelChoices)
     Else
         Return
     EndIf
     SetMenuDialogStartIndex(current)
-    SetMenuDialogDefaultIndex(0)
+    SetMenuDialogDefaultIndex(fallback)
 EndEvent
 
 Event OnOptionMenuAccept(Int option, Int index)
-    If (option == _modeOption || option == _scopeOption) && index >= 0 && index <= 2
+    If option == _travelOption && index >= 0 && index < _travelRates.Length
+        RequestChoice(option, index)
+    ElseIf (option == _modeOption || option == _scopeOption) && index >= 0 && index <= 2
         RequestChoice(option, index)
     EndIf
 EndEvent
 
 Event OnOptionDefault(Int option)
-    If option == _modeOption || option == _scopeOption
+    If option == _modeOption || option == _scopeOption || option == _travelOption
         RequestChoice(option, 0, True)
     EndIf
 EndEvent
@@ -180,5 +216,7 @@ Event OnOptionHighlight(Int option)
         SetInfoText("Food helps maintain muscle in both body fat modes. Enable Bethesda Survival Mode to use its hunger. Default restores the installed mode.")
     ElseIf option == _scopeOption
         SetInfoText("The player, current followers or all eligible NPCs train independently. Excluding an actor pauses progress and removes this mod's morphs. Default restores your installed scope.")
+    ElseIf option == _travelOption
+        SetInfoText("How much fast travel time counts as inactivity. On foot you also get light walking exercise. Riding gives no exercise. Hunger follows the full game clock.")
     EndIf
 EndEvent

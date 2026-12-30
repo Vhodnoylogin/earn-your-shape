@@ -6,11 +6,7 @@ The [C++ test targets](cpp/Tests.cmake) follow the runtime domains. The
 observations. [Serialization](cpp/serialization/) includes the co-save inspector.
 Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
 
-The [BodySlide comparison](bodyslide/README.md) verifies the optional EYS
-body projects with stock presets and individual detail sliders. The
-[0.4.0 integration checks](release/0.4.0.md) cover the common runtime,
-training choices and corresponding MorphBench simulations. For the Skyrim
-SE check on the unmodified BHUNP profile see [0.3.1](release/0.3.1.md#skyrim-se-and-racemenu).
+See the [0.4.0 checks](release/0.4.0.md) and the [0.3.1 SE checks](release/0.3.1.md).
 
 ## Release checks on SE
 
@@ -61,6 +57,21 @@ Survival_StartPrompt record in the installed creation. Its JSON fields are
 button labels). The script checks the full dialogue twice before accepting
 the first button in a new, disposable world. It reads the two official
 globals without ever writing them. Review the before/after hunger readings.
+
+For fast travel, build separate `menu` and `journey` scenarios with
+`python -B development/earn-your-shape/src/test/release/fast_travel.py <case> <new-scenario.json>`.
+Use an empty local-save profile with only the EYS menu registered, muscle
+only and default settings. Compile LPReleaseRead as a separate fixture
+and include Mounted (bool), WhiterunDistance and RiftenDistance (float)
+in the registered player reads. Each scenario uses an owned save and load.
+The journey marks the initial Survival offer as seen only in this world,
+makes both vanilla stable markers available and assigns a vanilla horse to
+the player. No test function submits exercise or advances the clock.
+After the managed run, put its receipt, config and exact input in the trial
+folder as `managed.json`, `config.json` and `scenario.json`. Run
+`python -B development/earn-your-shape/src/test/release/check_travel.py <folder>`
+before discarding the restored runtime. The checker compares walking gain
+with elapsed time and requires unchanged condition through mounting and riding.
 
 For an independent locomotion regression use
 `python -B development/earn-your-shape/src/test/release/movement.py <new-scenario.json>`.
@@ -153,14 +164,6 @@ each camera marker, the actual frames and the restoration receipt. A window
 capture does not guarantee synchronization with a particular render frame.
 Keep selected illustrations and a concise result. Remove disposable sessions
 after checking restoration, queue closure and unchanged save inventories.
-
-## Regional morph experiments
-
-The [offline research guide](morphs/README.md) covers the procedural split,
-editor comparison file, read-only BodySlide measurements and numeric checks.
-See the [technical and distribution notes](../../docs/morph-research.ru.md)
-before considering changes to the original bodies. The release profiles
-and installer exclude the experimental mappings.
 
 ## Earlier verification plans
 

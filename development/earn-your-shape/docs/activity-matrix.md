@@ -8,37 +8,6 @@ The matrices describe authored relationships, not physiological measurements.
 The current balance is provisional. A coefficient is neither a percentage of
 muscle volume nor a promise of the same visible effect on every body preset.
 
-The tables describe the base configuration. The opt-in extension below
-keeps the same six areas for the public API.
-
-## Individual muscles
-
-An active male, female or editor preview profile with at least one nonzero
-muscle coefficient enables tracking. Setting `muscles` on an activity also
-enables tracking. A profile loaded but never selected has no effect on its own.
-
-| Parent | Additional inputs in wire order |
-| --- | --- |
-| `arms` | `biceps`, `triceps`, `forearms` |
-| `back` | `lats` |
-| `legs` | `calves`, `glutes` |
-
-[Regional.hpp](../src/main/fitness/Regional.hpp) gives the default per-action
-fractions. Unknown activities use the full parent weight. Inside an activity,
-`"muscles": {"triceps": 0.15}` sets the **absolute** triceps weight before the
-activity scale, within 0 to 1. Omitted entries stay automatic. In MorphBench,
-use `Авто` to remove an override. Parent weights still determine the broad
-motion and unedited fractions. The energy cost is charged once per action.
-
-A newly enabled muscle inherits the parent's state and quota already used.
-Thereafter it has its own condition, quota and last activity day. Growth and
-decay rates come from the parent. Gains and losses, time freezes and deficits
-apply through the same update functions as for the primary regions. A
-nonregional activity replayed on a state with muscles applies its parent loads.
-Changing the profile does not clear saved progress or reverse a format upgrade.
-See the [storage layout](architecture.md#lifecycle-persistence-and-scheduling)
-and [local fit checks](../src/test/regional/README.md).
-
 ## Activity-to-region matrix
 
 `development/earn-your-shape/src/main/resources/settings.json` is the authoritative default. Each activity
@@ -163,9 +132,21 @@ supported. Movement quantity is measured separately in real seconds: changing
 the game's timescale changes calendar progression, not the measured seconds of
 locomotion per observation.
 
-Sleep, waiting and fast travel can advance the calendar without submitting
-exercise. Their elapsed time is considered on the next eligible simulation
-tick; they grant no invented movement load. Paused menus do not submit training.
+Sleep and waiting advance the calendar without exercise. Paused menus
+do not submit training. A scripted teleport alone has no walking credit.
+
+For the player, an identified fast trip counts 0%, 25% (default), 50% or
+100% of the journey towards muscle inactivity. The exempt fraction shifts
+the per-region inactivity clock. Nutrition, the calendar and daily quotas
+still use elapsed game time. A 48-hour ride at 25% counts as 12 hours of
+inactivity and 48 hours of nutrition.
+
+On foot, the arrival also applies the installed walk row once. Each game
+hour gives ten seconds of equivalent walking, capped at 360 seconds per
+trip, subject to normal growth and daily limits. Riding and uncertain
+mount state give no walking exercise. The game adapter bounds the trip
+by elapsed calendar time still unaccounted for at arrival.
+
 Closing the application does not independently advance the saved game calendar.
 The default sampling interval is one real second and morph reconciliation is
 every five real seconds. These are polling/write intervals, not the duration of
@@ -196,11 +177,10 @@ across midnight, or simulate exercise animations.
 
 Each body profile in `development/earn-your-shape/src/main/resources/profiles/` supplies sparse `above` and
 `below` coefficient vectors for exact morph names, plus a minimum and maximum.
-The base matrix takes the positive and negative branches of each of the six
-regions. Schema 2 optionally adds the muscle inputs in the same way. Missing
-cells contribute zero.
+This is a matrix with twelve conceptual input columns: `max(c,0)` and
+`max(-c,0)` for each of the six regions. Missing cells contribute zero.
 
-For a morph, the evaluator sums all its active contributions using the
+For a morph, the evaluator sums its six regional contributions using the
 applicable positive or negative coefficient, clamps the completed sum to that
 morph's signed range and converts the result once to float32. Limits must
 contain zero. The bounds and the sign are part of the authored profile. A

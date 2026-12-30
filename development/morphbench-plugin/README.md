@@ -8,12 +8,6 @@ actual C++ simulation, configuration parser, activity classifiers and state code
 are compiled into embedded WebAssembly. JavaScript supplies UI and scoped Morphbench
 preview operations, with no second simulation formula.
 
-Match **Training detail** to the game installer. The editor switches between six
-regions and six regions plus six muscle groups, then replays the same plan.
-The [matrix](src/main/docs/workbench.md#export-to-the-native-mod) exports the
-selected configuration. The [regional guide](../earn-your-shape/docs/regional-muscles.ru.md)
-explains the profiles and save formats.
-
 ## Compare two bodies
 
 Select a profile, check the suggested NIF and choose **Запуск симуляции**.

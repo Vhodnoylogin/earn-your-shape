@@ -50,12 +50,14 @@ void invalidate(ObservationOrigin& origin) noexcept {
 }
 bool valid(const Observation& observation) noexcept {
     if (!valid(observation.actorOrigin) || !valid(observation.targetOrigin) ||
+        (observation.travel.has_value() != (observation.kind == ObservationKind::fastTravel)) ||
         (observation.foodSample && (observation.kind != ObservationKind::food || !valid(*observation.foodSample))) ||
         (observation.foodRules && (observation.kind != ObservationKind::food || !valid(*observation.foodRules))) ||
         (!observation.actor && observation.actorOrigin.state != OriginState::unknown) ||
         (!observation.target && observation.targetOrigin.state != OriginState::unknown) ||
         (observation.day != -1.0 && !detail::validDay(observation.day)) ||
-        !std::isfinite(observation.units) || observation.units <= 0 || observation.units > 10000)
+        !std::isfinite(observation.units) || observation.units <= 0 ||
+        (observation.kind != ObservationKind::fastTravel && observation.units > 10000))
         return false;
     switch (observation.kind) {
     case ObservationKind::hit:
@@ -68,6 +70,11 @@ bool valid(const Observation& observation) noexcept {
         return observation.actor && !observation.target && !observation.source &&
             !observation.blocked && !observation.power && !observation.bash &&
             !observation.activity.empty() && observation.activity.size() <= 128 && utf8(observation.activity);
+    case ObservationKind::fastTravel:
+        return observation.actor == playerActorId && !observation.target && !observation.source &&
+            !observation.blocked && !observation.power && !observation.bash &&
+            observation.activity.empty() && observation.day >= observation.units &&
+            travelRate(observation.travel->inactivityPercent).has_value();
     }
     return false;
 }

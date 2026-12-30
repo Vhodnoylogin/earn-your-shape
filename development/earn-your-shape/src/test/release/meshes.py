@@ -8,7 +8,12 @@ import sys
 
 import numpy as np
 
-from profiles import identity
+def identity(name: str) -> str:
+    # Match SKEE and lp::sameMorphIdentity without Unicode case folding.
+    return name.translate(ASCII_LOWER)
+
+
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
 @dataclass

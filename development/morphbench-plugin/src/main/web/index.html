@@ -53,10 +53,6 @@
       </div>
     </div>
     <div class="mode">
-      <select id="trainingMode" aria-label="Детализация тренировок" title="Как в установщике. Изменения двух вариантов хранятся отдельно.">
-        <option value="standard">6 областей</option>
-        <option value="regional">6 + 6 мышц</option>
-      </select>
       <select id="nutritionMode" aria-label="Режим питания" title="Режим в симуляции и settings.json">
         <option value="off">Только мышцы</option>
         <option value="standalone">Мышцы и жир</option>
@@ -135,8 +131,6 @@
     <div id="configuration" class="scroll">
       <details id="activityPanel" open>
         <summary>Действия → группы мышц</summary>
-        <p id="muscleHint" hidden>Дополнительные мышцы наследуют нагрузку области с учётом действия.
-          Измените вес вручную или нажмите «Авто», чтобы вернуть расчёт. При экспорте используйте отдельное сохранение для 0.4.</p>
         <p class="note">Нагрузка за единицу равна весу области, умноженному на масштаб. Расход указан в порциях.</p>
         <div class="table-scroll" tabindex="0" aria-label="Коэффициенты действий">
           <table class="matrix"><thead id="activityHead"></thead><tbody id="activityMatrix"></tbody></table>
@@ -153,6 +147,10 @@
         <summary>Рост, спад и питание</summary>
         <p class="note" id="rulesSummary"></p>
         <div class="fields" id="globalRules"></div>
+        <label>Доля быстрого перемещения, засчитываемая как бездействие
+          <select id="travelInactivityPercent"></select>
+        </label>
+        <p class="note">Голод учитывает всё время в пути. Пеший путь даёт лёгкую нагрузку по строке ходьбы. Поездки верхом её не дают.</p>
         <table><thead><tr><th>Область</th><th>Рост за нагрузку</th><th>Спад за день</th></tr></thead><tbody id="rules"></tbody></table>
         <div id="nutritionRules" class="fields"></div>
       </details>

@@ -1,5 +1,4 @@
 #include "Parsing.hpp"
-#include "fitness/Regional.hpp"
 #include <algorithm>
 
 namespace lp {
@@ -75,11 +74,9 @@ void readNutrition(const Json& data, Settings& s) {
     require(valid(s.nutrition), "Invalid nutrition rules");
 }
 
-void readActivities(const Json& data, Settings& s, bool regional) {
+void readActivities(const Json& data, Settings& s) {
     const auto& activities = data.at("activities");
     require(activities.is_object() && activities.size() <= 128, "Invalid activity catalogue");
-    s.regional = regional || std::any_of(activities.begin(), activities.end(),
-        [](const auto& entry) { return entry.contains("muscles"); });
     for (const auto& [name, entry] : activities.items()) {
         require(name.size() <= 128 && detail::validName(name),
                 "Invalid activity name");
@@ -92,32 +89,25 @@ void readActivities(const Json& data, Settings& s, bool regional) {
         for (double w : a.weights) require(w >= 0 && w <= 1, "Activity weights must be 0..1");
         require(std::any_of(a.weights.begin(), a.weights.end(), [](double w) { return w > 0; }),
                 "Activity requires a positive region weight");
-        if (s.regional) {
-            a.muscles = fitness::exerciseWeights(name, a.weights);
-            if (entry.contains("muscles")) {
-                const auto& overrides = entry.at("muscles");
-                require(overrides.is_object(), "Muscle weights must be an object");
-                for (const auto& [key, value] : overrides.items()) {
-                    const auto muscle = std::find(muscleNames.begin(), muscleNames.end(), key);
-                    require(muscle != muscleNames.end(), "Unknown muscle: " + key);
-                    const auto w = number(value);
-                    require(w >= 0 && w <= 1, "Muscle weights must be 0..1");
-                    (*a.muscles)[static_cast<std::size_t>(muscle - muscleNames.begin())] = w;
-                }
-            }
-        }
         s.activities.emplace(name, a);
     }
 }
 } // namespace
 
-Settings settings(const Json& data, bool regional) {
+Settings settings(const Json& data) {
     require(data.is_object() && data.at("schema").is_number_integer() && data.at("schema") == 1,
         "Expected schema 1");
     Settings s;
     s.enabled = data.at("enabled").get<bool>();
     readActors(data, s);
     readScheduling(data, s);
+    if (data.contains("travelInactivityPercent")) {
+        const auto& value = data.at("travelInactivityPercent");
+        require(value.is_number_integer(), "travelInactivityPercent must be an integer");
+        const auto rate = travelRate(value.get<std::int64_t>());
+        require(rate.has_value(), "travelInactivityPercent must be 0, 25, 50 or 100");
+        s.travelInactivityPercent = *rate;
+    }
     s.maleProfile = data.at("maleProfile").get<std::string>();
     s.femaleProfile = data.at("femaleProfile").get<std::string>();
     s.tickSeconds = number(data.at("tickSeconds"));
@@ -134,7 +124,7 @@ Settings settings(const Json& data, bool regional) {
     s.rules.dailyLimit = number(rules.at("dailyLimit"));
     require(valid(s.rules), "Invalid simulation rules");
     readNutrition(data, s);
-    readActivities(data, s, regional);
+    readActivities(data, s);
     return s;
 }
 } // namespace config

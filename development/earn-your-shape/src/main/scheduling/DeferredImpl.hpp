@@ -101,7 +101,7 @@ struct Deferred::Impl {
         bool selection = actor.checkpoint.admissionActive;
         if (c.kind == CommandKind::resume) { if (selection) return reject(); selection = true; }
         else { if (!selection) return reject(); if (c.kind == CommandKind::pause) selection = false; }
-        if (c.day < day || actor.checkpoint.pending.size() >= actorLimit || pending >= limit ||
+        if (!fitsInterval(c, day, id) || actor.checkpoint.pending.size() >= actorLimit || pending >= limit ||
             (chargedActors() + pending + 1) * chargedBytes > budget ||
             actor.checkpoint.pending.size() >= std::numeric_limits<std::uint64_t>::max() - actor.checkpoint.committedSequence) return reject();
         // Prepare every allocation before committing an ordinary receipt. In

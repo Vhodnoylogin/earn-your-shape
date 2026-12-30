@@ -65,7 +65,7 @@
   async function calculate(plan, signal, progress = () => {}) {
     const {simulation, steps, rows} = plan;
     const points = [frame(simulation.result)];
-    // Probe intermediate dates from each wait's own initial state. Probes
+    // Probe each wait or journey from its own initial state. Probes
     // show grace, decay and saturation but never enter the committed trace.
     const budget = Math.max(1, Math.floor(120 / Math.max(1, steps.length)));
     let last = now(), done = 0, state = simulation.result.state;
@@ -73,12 +73,13 @@
     for (const group of simulation.groups(steps)) {
       for (const result of group) {
         const step = steps[done], row = rows[done];
-        if (step.op === "advance" && budget > 1) {
+        if ((step.op === "advance" || step.op === "travel") && budget > 1) {
           const days = step.day - row.from;
           const intervals = Math.min(budget, 40, Math.ceil(days * 4));
           for (let i = 1; i < intervals; ++i) {
             const day = row.from + days * (i / intervals);
-            const sample = simulation.call("advance", {state, day, survival: step.survival});
+            if (day <= row.from || day >= step.day) continue;
+            const sample = simulation.call(step.op, {...step, state, day});
             points.push(frame(sample, row));
             if (now() - last >= 12) {
               await tick();

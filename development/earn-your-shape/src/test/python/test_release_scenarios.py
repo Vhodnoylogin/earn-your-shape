@@ -8,10 +8,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 try:
     import actor_scope
     import bhunp
+    import check_travel
+    import fast_travel
     import modes
     import movement
     import photographs
-    import regional_gameplay
     import smi
 finally:
     del sys.path[0]
@@ -22,25 +23,41 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
-    def test_regional_training_needs_a_measurable_change_in_each_key(self):
-        def case(biceps, triceps, forearm):
-            return dict(regions={"arms": {"condition": .113}},
-                        morphs=dict(ArmsBiceps=biceps, ArmsBicepsBack=triceps, ArmsFore=forearm))
+    def test_fast_travel_observes_both_endpoints_and_the_same_horse(self):
+        steps = fast_travel.scenario()["steps"]
+        self.assertEqual([s["args"]["args"][0]["form"] for s in steps
+                          if s["args"].get("function") == "FastTravel"], ["0x00096A46", "0x00072879"])
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "Mounted"],
+                         [False, False, True, True])
+        self.assertEqual([s["args"]["self"]["form"] for s in steps
+                          if s["args"].get("function") == "IsBeingRidden"], ["0x000984AB"] * 2)
+        self.assertFalse(any(s["args"].get("function") == "SubmitActivity" for s in steps))
+        self.assertTrue(all(s["args"]["function"] in ("Tracked", "WhiterunDistance", "RiftenDistance",
+                                                       "Mounted") for s in steps
+                            if s.get("poll") and s["tool"] == "papyrus"))
+        self.assertEqual([s["args"]["action"] for s in steps if s.get("poll") and s["tool"] == "menu"],
+                         ["list"] * 3)
 
-        archery = case(.007, .015, .028)
-        shield = case(.003, .034, .024)
-        with self.assertRaisesRegex(ValueError, "ArmsBiceps does not exceed"):
-            regional_gameplay.se(archery, case(.000388, .0043, .003), .002)
-        doc = regional_gameplay.se(archery, shield, .002)
-        submitted = [s["args"]["args"][-2:] for s in doc["steps"]
-                     if s["args"].get("function") in ("SubmitActivity", "SubmitActivityFor")]
-        self.assertEqual(submitted, [["archery", regional_gameplay.ARCHERY],
-                                     ["block", regional_gameplay.BLOCKS]])
-        by_name = {s["name"]: s for s in doc["steps"]}
-        for actor in ("player", "NPC"):
-            for key in regional_gameplay.ARM_KEYS:
-                self.assertEqual(by_name[f"trained {actor} {key}"]["assert"],
-                                 by_name[f"loaded {actor} {key}"]["assert"])
+    def test_fast_travel_rejects_missing_walking_credit_and_mounted_training(self):
+        values = {"Horse has rider": True, "Same horse has rider": True}
+        for i, name in enumerate(("Before walk", "After walk", "Before ride", "After ride")):
+            for key, value in zip(("mounted", "distance", "calendar", "legs", "core", "arms"),
+                                  (i >= 2, 100., (.3, .8, .81, 1.31)[i],
+                                   .007174 if i else 0., .001439 if i else 0., 0.)):
+                values[name + " " + key] = value
+        self.assertAlmostEqual(check_travel.measure(values)["rideHours"], 12.)
+        for key, bad in (("Before walk legs", .01), ("After walk legs", 0.), ("After ride legs", .01),
+                         ("Before ride mounted", False), ("After walk core", float("nan")),
+                         ("After ride distance", 180000.), ("After ride calendar", .81)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_travel.measure({**values, key: bad})
+
+    def test_fast_travel_menu_observes_native_and_rendered_rates_before_reload_and_reset(self):
+        steps = fast_travel.scenario("menu")["steps"]
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "GetTravelInactivityPercent"],
+                         [25, 25, 25, 0, 25, 100, 50, 50, 25])
+        self.assertEqual(sum(s["name"] == "Four displayed travel rates" for s in steps), 4)
+        self.assertEqual(sum(s["name"].startswith("Rendered travel rate") for s in steps), 5)
 
     def test_smi_requests_toggle_and_observes_the_providers_own_hunger(self):
         doc = smi.scenario()

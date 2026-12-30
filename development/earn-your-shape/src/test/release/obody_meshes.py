@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[2] / "tools/regional"))
+sys.path.insert(0, str(HERE))
 from meshes import Reader  # noqa: E402
 from obody import GARMENTS  # noqa: E402
 

@@ -11,6 +11,7 @@ void Runtime::Impl::invalidate(bool discard) {
     pendingPublication.clear();
     publicationCursor = 0;
     playerSurvival = {};
+    travel = {};
     lastPlayerMeal = {};
     refreshPlayerSurvivalAfterReceipts = false;
     views.clear(); tracked.clear(); trackedCursor = highCursor = 0;
@@ -74,6 +75,7 @@ bool Runtime::Impl::replaceConfiguration(std::shared_ptr<const Configuration> ca
     const auto day = ready ? sessionClock.observe(gameDay()).value_or(-1) : -1;
     if (ready && day < 0) return false;
     if (config && ready && day >= 0) {
+        if (travel.pending() && !admitTravel(day, paused())) return false;
         drainObservations(ObservationInbox::capacity, std::numeric_limits<double>::infinity(), day);
         if (!inbox.empty()) {
             SKSE::log::warn("Configuration reload deferred: earlier receipts still await numerical admission");
@@ -104,6 +106,7 @@ bool Runtime::Impl::replaceConfiguration(std::shared_ptr<const Configuration> ca
         }
     }
     config = std::move(candidate);
+    travel = {};
     ++configToken;
     for (auto& [id, view] : views) {
         view.receiptOrigin = {}; // New configuration needs a safe collection witness.

@@ -122,53 +122,6 @@ void invalidDefinitions() {
     rejected([](auto& j) { j["schema"] = 1; j["morphs"] = Json::array(); });
     rejected([](auto& j) { j["schema"] = 4294967297ULL; });
 }
-// Preserve the independent schema 1 oracle. Only the measured low-condition
-// endpoints and limits from the 0.4 calibration may differ from 0.3.1.
-void lowCondition(lp::Profile& expected) {
-    using enum lp::Region;
-    auto rule = [&](const char* name) -> lp::MorphRule& {
-        const auto it = std::ranges::find(expected.morphs, name, &lp::MorphRule::name);
-        check(it != expected.morphs.end(), "Missing frozen low-condition output");
-        return *it;
-    };
-    const auto at = [](lp::Region slot) { return static_cast<std::size_t>(slot); };
-    if (expected.id == "himbo") {
-        rule("ArmsBiceps").minimum = rule("ArmsBiceps").below[at(arms)] = -.38;
-        rule("ArmsBicepsBack").minimum = rule("ArmsBicepsBack").below[at(arms)] = -.33;
-        rule("PecsMass").minimum = rule("PecsMass").below[at(chest)] = -.50;
-        rule("LegsThigh").minimum = rule("LegsThigh").below[at(legs)] = -.73;
-        const auto add = [&](const char* name, lp::Region slot, double loss, double reserve, double limit) {
-            lp::MorphRule row;
-            row.name = name;
-            row.minimum = std::min(0., limit);
-            row.maximum = std::max(0., limit);
-            row.below[at(slot)] = loss;
-            row.nutritionBelow = reserve;
-            expected.morphs.push_back(row);
-        };
-        add("PecsFlatten", chest, .38, .28, .66);
-        add("PecsLower", chest, -.28, -.18, -.46);
-        add("TorsoFlatAbs", core, .48, .26, .74);
-        add("TorsoRibsDefinition", core, .10, .40, .50);
-        add("TorsoBelly", core, 0., -.20, -.20);
-        add("LegsCalfUpper", legs, -.29, -.13, -.42);
-        add("ArmsTraps", shoulders, .17, .11, .28);
-    } else if (expected.id == "cbbe" || expected.id == "3ba") {
-        rule("Arms").maximum = rule("Arms").below[at(arms)] = .58;
-        rule("ForearmSize").minimum = rule("ForearmSize").below[at(arms)] = -.74;
-        rule("Thighs").minimum = rule("Thighs").below[at(legs)] = -.68;
-        rule("CalfSize").minimum = -.82;
-        rule("CalfSize").below[at(legs)] = -.62;
-        rule("ChubbyArms").minimum = rule("ChubbyArms").nutritionBelow = -.32;
-        rule("ChubbyWaist").minimum = rule("ChubbyWaist").nutritionBelow = -.33;
-        rule("LegsThin").maximum = rule("LegsThin").nutritionBelow = .52;
-        rule("RibsProminance").maximum = rule("RibsProminance").nutritionBelow = .46;
-        expected.morphs.push_back(lp::MorphRule{
-            .name = "BreastsSmall", .minimum = 0, .maximum = .70, .nutritionBelow = .70});
-        expected.morphs.push_back(lp::MorphRule{
-            .name = "BreastFlatness", .minimum = 0, .maximum = .18, .nutritionBelow = .18});
-    }
-}
 void defaultsAndFrozenEndpoints() {
     const auto current = lp::loadConfiguration(lp::test::mainResources);
     const auto legacy = lp::loadConfiguration(lp::test::testResources / "legacy-schema1-3cfc8c8");
@@ -193,6 +146,7 @@ void defaultsAndFrozenEndpoints() {
             butt->below = {};
             butt->nutritionAbove = -.30;
             butt->nutritionBelow = .15;
+            lp::compileProfile(expected);
         } else if (expected.id == "3ba") {
             // The NeverNude centre strip also deforms under combined reserve and training.
             for (auto& rule : expected.morphs) {
@@ -201,6 +155,7 @@ void defaultsAndFrozenEndpoints() {
                 if (rule.name == "ChubbyLegs") rule.maximum = rule.nutritionAbove = .04;
                 if (rule.name == "ChubbyButt") rule.maximum = rule.nutritionAbove = .20;
             }
+            lp::compileProfile(expected);
         } else if (expected.id == "cbbe") {
             // Preserve the older reference and apply only the NeverNude calibration.
             const auto rule = [&expected](std::string_view name) -> lp::MorphRule& {
@@ -221,9 +176,8 @@ void defaultsAndFrozenEndpoints() {
             }
             expected.morphs.push_back(lp::MorphRule{
                 .name = "SlimThighs", .minimum = -.18, .maximum = 0, .nutritionAbove = -.18});
+            lp::compileProfile(expected);
         }
-        lowCondition(expected);
-        lp::compileProfile(expected);
         check(p.schemaVersion == 2 && p.projection && p.athleticResponse == lp::Response::signedSmoothstep &&
               p.nutritionResponse == lp::Response::signedSmoothstep, "Every shipped layer explicitly chooses S");
         check(p.morphs == expected.morphs, "Endpoint coefficients must match frozen defaults plus explicit calibration");

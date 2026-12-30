@@ -8,7 +8,9 @@
     {key: "food", label: "Еда", unit: "шт.", amount: 1, max: api.maxOperations},
     {key: "wait", label: "Пауза", unit: "игр. ч", amount: 24, minutes: 60},
     {key: "wait/days", label: "Пауза в днях", unit: "сут.", amount: 1, minutes: 1440},
-    {key: "wait/minutes", label: "Пауза в минутах", unit: "игр. мин", amount: 30, minutes: 1}
+    {key: "wait/minutes", label: "Пауза в минутах", unit: "игр. мин", amount: 30, minutes: 1},
+    {key: "travel/foot", label: "Быстрое перемещение пешком", unit: "игр. ч", amount: 12, minutes: 60, mounted: false},
+    {key: "travel/ride", label: "Быстрое перемещение верхом", unit: "игр. ч", amount: 12, minutes: 60, mounted: true}
   ];
   const activityKey = name => "activity/" + name;
 
@@ -104,8 +106,12 @@
       let key, quantity;
       if (step?.kind === "wait") {
         const scale = step.quantity % 1440 === 0 ? 1440 : step.quantity % 60 === 0 ? 60 : 1;
-        key = extras.find(item => item.minutes === scale).key;
+        key = extras.find(item => item.key.startsWith("wait") && item.minutes === scale).key;
         quantity = step.quantity / scale;
+      } else if (step?.kind === "travel") {
+        api.operationsFor(step, this.activities, 1);
+        key = step.mounted ? "travel/ride" : "travel/foot";
+        quantity = step.quantity / 60;
       } else if (step?.kind === "activity") {
         key = activityKey(step.activity);
         // Convert legacy minutes/cadence into explicit engine units once.
@@ -158,6 +164,7 @@
       const key = row.querySelector("select").value;
       const quantity = row.querySelector("input").valueAsNumber;
       const item = this.choices.get(key);
+      if (item?.mounted !== undefined) return {kind: "travel", mounted: item.mounted, quantity: quantity * item.minutes};
       if (item?.minutes) return {kind: "wait", quantity: quantity * item.minutes};
       if (key === "food") return {kind: "food", quantity};
       return {kind: "activity", activity: key.slice(9), quantity, unit: item?.seconds ? "seconds" : "events"};

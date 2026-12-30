@@ -10,6 +10,7 @@
 #include "adapters/skyrim/Readback.hpp"
 #include "common/SessionClock.hpp"
 #include "adapters/skyrim/VRStartup.hpp"
+#include "adapters/skyrim/TravelCapture.hpp"
 #include "adapters/racemenu/Skee.hpp"
 #include <algorithm>
 #include <array>
@@ -100,6 +101,9 @@ struct Runtime::Impl {
     Clock::time_point lastOriginWarning{};
     std::set<std::string_view> reportedActivityOutcomes;
     SessionClock sessionClock;
+    TravelCapture travel;
+    void observeDeparture(double day, bool isPaused);
+    bool admitTravel(double day, bool isPaused);
     Clock::time_point lastCapture{}, lastApplication{}, lastWarning{};
     struct ProjectionRequest { ActorId id{}; RE::Actor* actor{}; SurvivalSample sample; };
     std::chrono::milliseconds delay() const;

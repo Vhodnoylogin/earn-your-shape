@@ -34,8 +34,6 @@ SHARED_FILES = (
     "src/main/python/projection.py",
     *shared_units("model-sources.txt"),
     *shared_units("workbench/workbench-sources.txt"),
-    "tools/regional/preview.py",
-    "tools/regional/profiles.py",
     "src/main/resources/settings.json",
     "src/main/resources/profiles/himbo.json",
     "src/main/resources/profiles/cbbe.json",
@@ -194,12 +192,6 @@ def build(args: argparse.Namespace) -> dict:
     locked = verify_source(source, json_include, projection_dir, args.pin_source)
     if args.pin_only:
         return {"sourceLock": str(LOCK), "source": locked}
-    # Use only pinned code to regenerate matrix variants. An optional local
-    # overlay chooses approved inputs and never supplies user-authored files.
-    sys.path.insert(0, str(source / "tools"))
-    from regional.preview import variants
-    selected = variants(source / "src/main/resources/profiles",
-                        Path(args.regional_overlay).resolve() if args.regional_overlay else None)
     notices = runtime_notices(local, source)
     output.mkdir(parents=True, exist_ok=True)
     web = ROOT / "src/main/web"
@@ -262,11 +254,8 @@ def build(args: argparse.Namespace) -> dict:
     catalog = {"settings": json.loads((source / "src/main/resources/settings.json").read_text(encoding="utf-8")),
                "profiles": [json.loads((source / f"src/main/resources/profiles/{name}.json").read_text(encoding="utf-8"))
                             for name in ("himbo", "cbbe", "3ba", "bhunp", "unp")], "source": locked}
-    catalog["regional"] = {name: json.loads(raw) for name, raw in selected.items()}
-    catalog["source"] = dict(locked, regionalProfiles={
-        name: hashlib.sha256(raw).hexdigest() for name, raw in selected.items()})
     (output / "catalog.js").write_text("globalThis.LivingPhysiqueCatalog=" + json.dumps(catalog, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8")
-    write_json(output / "source.json", catalog["source"])
+    write_json(output / "source.json", locked)
     write_json(output / "notices.json", notices)
     expected_names = web_names | generated
     actual_paths = sorted(path for path in output.rglob("*") if path.is_file())
@@ -313,7 +302,6 @@ def main() -> int:
     parser.add_argument("--emscripten", "--emxx", help="External em++ compiler")
     parser.add_argument("--json-include", help="External include folder containing nlohmann/json.hpp")
     parser.add_argument("--output-dir", default="target/plugin")
-    parser.add_argument("--regional-overlay", help="Same optional developer selection as the game installer")
     parser.add_argument("--pin-source", action="store_true", help="Explicitly refresh reviewed shared-source hashes")
     parser.add_argument("--pin-only", action="store_true", help="Validate or refresh source identity without compiling")
     args = parser.parse_args()

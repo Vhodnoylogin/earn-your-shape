@@ -42,11 +42,6 @@ bool valid(const Profile& profile) noexcept
                 return false;
             }
         }
-        for (std::size_t i = 0; i < muscleCount; ++i) {
-            if (!std::isfinite(morph.muscleAbove[i]) || !std::isfinite(morph.muscleBelow[i]) ||
-                (profile.schemaVersion == 1 && (morph.muscleAbove[i] != 0.0 || morph.muscleBelow[i] != 0.0)))
-                return false;
-        }
         for (std::size_t i = 0; i < regionCount; ++i) {
             if (!std::isfinite(morph.below[i]) || !std::isfinite(morph.above[i])) {
                 return false;
