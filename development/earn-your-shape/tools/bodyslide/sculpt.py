@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 from accents import accents
+from definition import abdominal_wall, lower_body, shoulder_line
 from contours import band, contours, forearm, join_mask, ramp
 
 # Key = extra BodySlide name. Values drive the extra channel in the EYS profile.
@@ -28,12 +29,15 @@ DETAILS = {
     "EYS_ForearmRidge": ("arms", 0., 1.),
     "EYS_UpperArmSoftness": ("reserve", 0., 1.),
     "EYS_Midriff": ("reserve", 0., 1.),
+    "EYS_ThighTaper": ("legs", .63, 0.),
+    "EYS_Hamstring": ("legs", 0., 1.),
+    "EYS_Trapezius": ("shoulders", 0., 1.),
 }
 
 # Complementary contribution from low energy reserves. The two shares
 # reach one only when both their respective sources reach the minimum.
 DEPLETION = {"EYS_RibContour", "EYS_ForearmTaper", "EYS_NeckHollow",
-             "EYS_ChestPlane", "EYS_CalfTaper", "EYS_Scapula"}
+             "EYS_ChestPlane", "EYS_CalfTaper", "EYS_Scapula", "EYS_ThighTaper"}
 
 
 def channels(male: bool) -> tuple[str, ...]:
@@ -96,18 +100,15 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
 
     # The CBBE Arms slider is inverted. A positive EYS peak always means growth.
     biceps = field(arm, upper * (.30 if male else -.30) * ramp(y, -7, -2))
-    biceps[:, 1] += (.37 if male else .21) * upper * ramp(y, -4.8, -.9)
+    biceps[:, 1] += (.61 if male else .39) * upper * ramp(y, -4.8, -.9)
     deltoid = field(shoulder, cap * .24)
     if not male:
         # MuscleArms has little travel at the top of the deltoid in CBBE.
         deltoid += field(arm, cap * -.23)
-    sweep = field(thigh, quad * .22)
-    # Keep the midline and the transverse tendinous intersections shallower
-    # than the muscle bellies. Taper both ends before the rib cage and pelvis.
-    columns = band(x, 2.35, 2.85) - .32 * band(x, 0, 1.25)
-    rows = sum(band(z, height, 2.5) for height in (81.3, 85.5, 89.5))
-    relief = np.zeros_like(points, dtype=np.float64)
-    relief[:, 1] = .30 * front * columns * rows
+    cap_shape, traps = shoulder_line(points, male)
+    deltoid += cap_shape
+    sweep, rear, slim = lower_body(points, male)
+    sweep += field(thigh, quad * .22)
     # Underfeeding hollows the flanks below the costal margin. A surplus
     # rounds the lower lip of a fold, with a softer crease immediately above.
     contour = field(waist, -.16 * flank)
@@ -119,7 +120,9 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
     roll += field(waist, .11 * flank * band(z, 81.5, 3))
     extra = {
         "EYS_BicepsPeak": biceps, "EYS_ShoulderCap": deltoid, "EYS_QuadSweep": sweep,
-        "EYS_AbdominalRelief": relief, "EYS_RibContour": contour, "EYS_WaistFold": roll,
+        "EYS_AbdominalRelief": abdominal_wall(points, male),
+        "EYS_RibContour": contour, "EYS_WaistFold": roll,
+        "EYS_Hamstring": rear, "EYS_ThighTaper": slim, "EYS_Trapezius": traps,
         "EYS_ForearmTaper": taper,
         "EYS_ForearmRidge": ridge,
     }

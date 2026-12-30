@@ -17,7 +17,7 @@ def generator():
     }
     for folder, files in (
         ("tools/bodyslide", ("prepare.py", "profiles.py", "project.py", "sculpt.py",
-                            "accents.py", "contours.py", "osd.py")),
+                            "accents.py", "contours.py", "definition.py", "osd.py")),
         ("tools/regional", ("profiles.py", "preview.py")),
         ("src/main/resources/profiles", ("himbo.json", "cbbe.json", "3ba.json")),
     ):

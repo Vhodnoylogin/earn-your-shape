@@ -47,7 +47,8 @@ class ContourTests(unittest.TestCase):
                           (16., 0., 104.), (18., -3., 94.), (10., 4., 50.),
                           (3., 6., 80.), (2.4, 6., 85.5), (5., -8., 93.),
                           (18., -7.5, 95.), (9., -5., 92.), (5.8, 5., 102.8),
-                          (10., -8., 27.), (4.52, -7.5, 99.), (9., -1., 80.5)])
+                          (10., -8., 27.), (4.52, -7.5, 99.), (9., -1., 80.5),
+                          (10., -6., 50.), (7.5, -3., 108.), (8.7, 3.8, 50.)])
         mirror = np.array([-1., 1., 1.])
         pts = np.concatenate([right, right * mirror])
         n = len(right)
@@ -77,10 +78,41 @@ class ContourTests(unittest.TestCase):
             self.assertGreater(added["EYS_ForearmRidge"][8, 0], 0)
             self.assertLess(added["EYS_UpperArmSoftness"][15, 1], 0)
             self.assertGreater(added["EYS_Midriff"][13, 1], 0)
+            self.assertLess(added["EYS_Hamstring"][21, 1], 0)
+            self.assertGreater(added["EYS_Trapezius"][22, 2], 0)
+            self.assertLess(added["EYS_ThighTaper"][23, 1], 0)
+            self.assertGreater(added["EYS_ThighTaper"][21, 1], 0)
+            self.assertFalse(added["EYS_Hamstring"][23].any())
             self.assertFalse(added["EYS_ForearmRidge"][[0, 1, 5, 6, 7, 10]].any())
             self.assertFalse(added["EYS_Midriff"][[0, 5, 6, 7, 8, 10]].any())
             for key in ("TricepsSweep", "LatSpread", "UpperChest", "CalfHead", "Scapula", "FlankRoll"):
                 self.assertFalse(added["EYS_" + key][[0, 6, 7]].any(), key)
+
+    def test_thigh_fields_stop_before_joints_and_retain_front_and_back(self):
+        from definition import lower_body
+        for male in (True, False):
+            z = 56. if male else 63.
+            pts = np.array([(9., -6., 38.), (11., 3., z), (8., 4., 50.),
+                            (10., -6., 50.), (0., 5., 50.), (24., -3., 50.)])
+            front, rear, loss = lower_body(pts, male)
+            for field in (front, rear, loss):
+                self.assertFalse(field[[0, 1, 4, 5]].any())
+                self.assertFalse(field[:, 2].any())
+            self.assertGreater(front[2, 1], 0.)
+            self.assertLess(rear[3, 1], 0.)
+            self.assertFalse(front[3].any() or rear[2].any())
+            self.assertTrue(loss[2, 1] < 0. < loss[3, 1])
+
+    def test_abdomen_shows_paired_relief_and_preserves_the_back(self):
+        from definition import abdominal_wall
+        v = np.array([(0., 6., 86.), (2.2, 6., 86.), (2.2, 6., 83.7),
+                      (2.2, -3., 86.), (13., 6., 86.), (2.2, 6., 97.)])
+        for male in (True, False):
+            y = abdominal_wall(v, male)[:, 1]
+            self.assertLess(y[0], 0.)
+            self.assertGreater(y[1], 0.)
+            self.assertGreater(y[1], y[2])
+            self.assertFalse(y[3:].any())
 
     def test_body_profile_preserves_the_selected_training(self):
         with self.assertRaises(ValueError):

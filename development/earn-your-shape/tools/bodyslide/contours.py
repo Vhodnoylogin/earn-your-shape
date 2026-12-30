@@ -61,13 +61,14 @@ def forearm(points, male):
     # HIMBO leaves the bulge towards the wrist. The two female projects
     # instead hold on to the volume just below the elbow.
     if male:
-        # The same TRI is used at both weights. The low-weight forearm
-        # is already narrow, so stop the taper well before the elbow.
-        belt = ramp(along, .45, 4.4) * (1 - ramp(along, 6.45, 11.85))
-        taper = .168 * belt
+        # Keep a longer tendon next to the fixed wrist. Ease out before
+        # the belly of the brachioradialis instead of leaving a second
+        # hollow halfway to the elbow on the high-weight mesh.
+        belt = ramp(along, .52, 4.67) * (1 - ramp(along, 6.18, 11.63))
+        taper = (.164 + .011 * band(along, 6.2, 1.92)) * belt
     else:
         belt = ramp(along, .8, 6.1) * (1 - ramp(along, 13, 16.8))
-        taper = (.04025 + .05865 * band(along, 12.7, 5.5)) * belt
+        taper = (.062 + .070 * band(along, 12.7, 5.5)) * belt
     localize = (1 - ramp(radius, 4.8, 7.5)) * ramp(local, 14, 18)
     result = -radial * (taper * localize)[:, None]
     # Preserve more depth than width at the tendons.
@@ -75,9 +76,9 @@ def forearm(points, male):
     # Growth follows the outer muscle belly close to the elbow. A larger
     # uniform diameter would make the tendon end almost as thick as the arm.
     outside = ramp(radial[:, 0] * np.sign(points[:, 0]), -.85, 2.2)
-    ridge = localize * band(along, 11.65, 6.35) * (.16 + .84 * outside)
+    ridge = localize * band(along, 11.1, 5.65) * (.11 + .89 * outside)
     ridge *= ramp(radius, .1, 1.8) * (1 - ramp(along, 13.7, 16.9))
-    growth = radial * ((.13 if male else .098) * ridge)[:, None]
+    growth = radial * ((.17 if male else .12) * ridge)[:, None]
     return result, localize * band(along, 14, 5.5), growth
 
 
@@ -86,7 +87,7 @@ def contours(points, male):
     u = np.abs(x)
     # Thin the trapezius and ease the transition to the fixed head ring.
     neck = band(u, 5.7 if male else 4.5, 6.0) * band(y, -1.5, 8.0) * band(z, 110, 6.7)
-    strength = 1.12 if male else .67
+    strength = 1.24 if male else .79
     collar = np.zeros_like(points)
     collar[:, 0] = -.070 * x * neck * strength
     collar[:, 1] = -.044 * (y + 1.7) * neck * strength
@@ -100,8 +101,8 @@ def contours(points, male):
     clavicle = (105.4 if male else 104.1) + .19 * (u - 4)
     groove = band(z, clavicle - 2., 2.6) * band(u, 5.7, 5.7)
     ridge = band(z, clavicle, 1.5) * band(u, 5.5, 5.)
-    shelf = band(z, 97.1, 3.9) * band(u, 5.9, 5.4) if male else 0.
-    chest[:, 1] = ramp(y, -.4, 2.9) * (.17 * ridge - .33 * groove - .54 * shelf)
+    shelf = band(z, 97.4, 4.6) * band(u, 5.9, 6.1) if male else 0.
+    chest[:, 1] = ramp(y, -.4, 2.9) * (.24 * ridge - .42 * groove - .61 * shelf)
 
     # Model one costal margin and the hollow beneath it, not another row
     # of abdominal blocks. Midline, pelvis and spine keep their anchors.
@@ -115,11 +116,11 @@ def contours(points, male):
     # them out before the sternum and before the armpit.
     ribs = (band(z, arch + 2.9, 1.4) + .7 * band(z, arch + 5.3, 1.4))
     ribs *= band(u, 7.5, 4.8) * band(z, 92, 5.6)
-    abdomen[:, 1] = front * (.39 * sides * margin - .30 * sides * bottom - .58 * hollow + .14 * ribs)
+    abdomen[:, 1] = front * (.43 * sides * margin - .38 * sides * bottom - .75 * hollow + .19 * ribs)
     abdomen[:, 0] = np.sign(x) * ramp(y, -4.3, 2.) * (
         sides * (.23 * margin - .11 * bottom) + .16 * ribs)
     if not male:
-        abdomen *= .83
+        abdomen *= .93
 
     # The tibial crest, knee and foot join are intentionally excluded.
     calf = np.zeros_like(points)

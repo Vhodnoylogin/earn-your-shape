@@ -57,6 +57,13 @@ def authoring_profile(base, family):
         mass = next(r for r in matrices["athletic"]["rows"] if r["output"] == "TorsoMass")
         mass["above"] = {"core": .08, "back": .03, "chest": .02}
         outputs["TorsoMass"]["maximum"] = .13
+        # At the depleted corner PecsLower and PecsFlatten compress the
+        # same small front faces. Move the broad plane in EYS_ChestPlane
+        # instead of pulling the underside so far up.
+        for layer, source, value in (("athletic", "chest", -.21), ("nutrition", "reserve", -.13)):
+            lower = next(r for r in matrices[layer]["rows"] if r["output"] == "PecsLower")
+            lower["below"][source] = value
+        outputs["PecsLower"]["minimum"] = -.34
     else:
         edits = (("Arms", "arms", .49, -1.), ("MuscleAbs", "core", -.04, .48),
                  ("ForearmSize", "arms", -.74, .59),
