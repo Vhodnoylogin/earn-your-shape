@@ -1,4 +1,4 @@
-# Earn Your Shape 0.4.0 (development)
+# Earn Your Shape 0.4.0
 
 Earn Your Shape changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
@@ -37,6 +37,8 @@ Pick **one** column for your game. Match plugins to the installed executable.
 Replace the previous installation and keep your SkyUI menu choice. The
 optional `LivingPhysiqueMCM.esp` retains the Form 44 header introduced
 in 0.3.1. The **No menu** option still installs no ESP.
+The four body profiles are unchanged from 0.3.1. Keep your existing
+BodySlide output. This update does not require rebuilding bodies or outfits.
 
 ## Updating from Living Physique
 
