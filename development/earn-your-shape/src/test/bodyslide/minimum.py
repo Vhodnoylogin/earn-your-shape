@@ -56,7 +56,8 @@ def projections(profile, native, wasm):
                     f"{family}: {control} must only follow nutrition")
     if DETAILS.keys() <= low.keys():
         inactive = {k for k in DETAILS if not low[k]}
-        require(inactive == {"EYS_WaistFold", "EYS_AbdominalRelief"}, "Wrong detail channels")
+        require(inactive == {k for k, (_, negative, _) in DETAILS.items() if not negative},
+                "Wrong detail channels")
     rows = [projection(s[:6], s[6]) for s in product((-1, 1), repeat=7)]
     require(rows[0] == low, "Synthetic minimum disagrees with long idle")
     return [*rows, detrained, hungry]

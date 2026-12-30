@@ -2,28 +2,35 @@
 from __future__ import annotations
 
 import numpy as np
+from accents import accents
 from contours import band, contours, forearm, join_mask, ramp
 
 # Key = extra BodySlide name. Values drive the extra channel in the EYS profile.
 # Existing BodySlide presets leave it at zero. Negative reserve is independent
 # of detraining, and a surplus softens the extra abdominal definition.
 DETAILS = {
-    "EYS_BicepsPeak": ("arms", -.10, .85),
-    "EYS_ShoulderCap": ("shoulders", -.25, .80),
-    "EYS_QuadSweep": ("legs", -.32, .75),
-    "EYS_AbdominalRelief": ("core", 0., .72),
+    "EYS_BicepsPeak": ("arms", -.10, 1.),
+    "EYS_ShoulderCap": ("shoulders", -.25, 1.),
+    "EYS_QuadSweep": ("legs", -.32, 1.),
+    "EYS_AbdominalRelief": ("core", 0., 1.),
     "EYS_RibContour": ("core", .24, 0.),
-    "EYS_WaistFold": ("reserve", 0., .85),
+    "EYS_WaistFold": ("reserve", 0., 1.),
     "EYS_ForearmTaper": ("arms", .75, 0.),
     "EYS_NeckHollow": ("shoulders", .65, 0.),
     "EYS_ChestPlane": ("chest", .61, 0.),
     "EYS_CalfTaper": ("legs", .60, 0.),
+    "EYS_TricepsSweep": ("arms", 0., 1.),
+    "EYS_LatSpread": ("back", 0., 1.),
+    "EYS_UpperChest": ("chest", 0., 1.),
+    "EYS_CalfHead": ("legs", 0., 1.),
+    "EYS_Scapula": ("back", .34, 0.),
+    "EYS_FlankRoll": ("reserve", 0., 1.),
 }
 
 # Complementary contribution from low energy reserves. The two shares
 # reach one only when both their respective sources reach the minimum.
 DEPLETION = {"EYS_RibContour", "EYS_ForearmTaper", "EYS_NeckHollow",
-             "EYS_ChestPlane", "EYS_CalfTaper"}
+             "EYS_ChestPlane", "EYS_CalfTaper", "EYS_Scapula"}
 
 
 def channels(male: bool) -> tuple[str, ...]:
@@ -49,6 +56,8 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
     fade = join_mask(points, body_faces) if body_faces is not None else np.ones(len(points))
     # Distance to the approximate centre of each upper arm in the reference pose.
     upper = band(x + .35 * (z - 94), 18, 6) * band(z, 94, 9)
+    axilla = band(x, 12., 4.) * band(y, -3.4, 5.8) * band(z, 98.5, 4.9)
+    upper *= ramp(x, 12.5, 16.)
     cap = band(x, 14.5, 6) * band(z, 105, 6)
     quad = band(x, 10, 7.5) * band(z, 51, 12) * ramp(y, -6, 1)
     if male:
@@ -65,11 +74,11 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
     # A stock slider remains one linear field. Use the same spatial gain on
     # both sides of zero. The matrix sets the two independent end amplitudes.
     gains = {
-        arm: .22 * upper - .12 * cap,
+        arm: .22 * upper - .12 * cap - (.52 if male else .22) * axilla,
         shoulder: .18 * cap - .12 * upper,
         thigh: .20 * quad,
         trunk: .14 * chest if male else .22 * abdomen,
-        lean: .12 * flank + .16 * ribs if male else .28 * ribs,
+        lean: .12 * flank + .16 * ribs - .32 * axilla if male else .28 * ribs,
         belly: .12 * lower if male else .28 * lower,
         waist: .10 * flank,
         lower_arm: (-.26 if male else -.08) * elbow,
@@ -112,5 +121,6 @@ def sculpt(points: np.ndarray, source: dict[str, np.ndarray], male: bool, body_f
     detail = contours(points, male)
     extra["EYS_RibContour"] += detail.pop("EYS_CostalArch")
     extra.update(detail)
+    extra.update(accents(points, male))
     extra = {key: value * fade[:, None] for key, value in extra.items()}
     return changed, {key: delta for key, delta in extra.items() if np.abs(delta).max() > .0002}

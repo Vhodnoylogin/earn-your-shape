@@ -1,10 +1,41 @@
-"""Author a schema 2 overlay for the optional local BodySlide variant."""
+"""Author a schema 2 overlay for the optional local BodySlide variant.
+
+The stronger profile exists only in the authoring tools. In a local build
+the full OSD fields are available, while both sides of the EYS matrix use
+80% of their calibrated travel. Never rescale the player's own preset.
+"""
 from copy import deepcopy
 
 from sculpt import DEPLETION, DETAILS
 
+GAME_SHARE = .8
+
+
+def playable_profile(authoring):
+    """Scale each linear contribution AND the final clamp, once.
+
+    Scaling only a cap would flatten the high end. Scaling the seven
+    inputs before signedSmoothstep would distort intermediate responses.
+    The same factor applies to overlapping reserve and training terms.
+    """
+    profile = deepcopy(authoring)
+    for target in profile["outputs"]:
+        for key in ("minimum", "maximum"):
+            target[key] = round(target[key] * GAME_SHARE, 12)
+    for matrix in profile["matrices"].values():
+        for row in matrix["rows"]:
+            for side in ("below", "above"):
+                for source, value in row.get(side, {}).items():
+                    row[side][source] = round(value * GAME_SHARE, 12)
+    profile["description"] += f" Game range {GAME_SHARE:.0%} of the authored limits."
+    return profile
+
 
 def make_profile(base, family):
+    return playable_profile(authoring_profile(base, family))
+
+
+def authoring_profile(base, family):
     if base["schema"] != 2 or base["id"] != family or not base["supported"]:
         raise ValueError("Expected the matching Earn Your Shape schema 2 profile")
     profile = deepcopy(base)
@@ -12,17 +43,23 @@ def make_profile(base, family):
     if any(name.lower().startswith("eys_") for name in outputs):
         raise ValueError("This profile already has EYS detail channels")
     matrices = profile["matrices"]
-    # The reshaped fields already supply extra volume at their centres. Keep
-    # the original high-load caps on the biceps, inner thighs and armpits.
     # Tune the two sides separately, using the correct polarity for Arms.
     if family == "himbo":
         # ArmsFore removes most volume near the elbow. The local taper
         # handles the distal half independently and leaves the hand fixed.
-        edits = (("ArmsBiceps", "arms", -.28, .20), ("ArmsDelts", "shoulders", -.51, 1.06),
-                 ("ArmsFore", "arms", -.37, 1.), ("PecsMass", "chest", -.39, 1.17),
+        edits = (("ArmsBiceps", "arms", -.28, .20), ("ArmsDelts", "shoulders", -.51, 1.),
+                 ("ArmsFore", "arms", -.37, .89), ("PecsMass", "chest", -.39, 1.),
+                 ("LegsThigh", "legs", -.73, 1.), ("LegsCalfSize", "legs", -.6, 1.),
+                 ("TorsoBackSize", "back", -.6, 1.),
                  ("Lean", "reserve", .48, 0.))
+        # At the back of the armpit overall mass adds to ArmsBiceps and
+        # either Chubby or Lean. Keep most of the extra width below it.
+        mass = next(r for r in matrices["athletic"]["rows"] if r["output"] == "TorsoMass")
+        mass["above"] = {"core": .08, "back": .03, "chest": .02}
+        outputs["TorsoMass"]["maximum"] = .13
     else:
-        edits = (("Arms", "arms", .49, -1.25), ("MuscleAbs", "core", -.04, .48),
+        edits = (("Arms", "arms", .49, -1.), ("MuscleAbs", "core", -.04, .48),
+                 ("ChubbyArms", "reserve", -.32, .42),
                  ("Belly", "reserve", -.34, .82), ("RibsProminance", "reserve", .52, 0.))
     for name, region, low, high in edits:
         layer = matrices["nutrition" if region == "reserve" else "athletic"]
@@ -45,8 +82,8 @@ def make_profile(base, family):
         if high:
             row["above"] = {region: high}
         matrices["nutrition" if region == "reserve" else "athletic"]["rows"].append(row)
-    matrices["nutrition"]["rows"].append({"output": "EYS_AbdominalRelief", "above": {"reserve": -.58}})
+    matrices["nutrition"]["rows"].append({"output": "EYS_AbdominalRelief", "above": {"reserve": -.84}})
     profile["description"] = (
         f"Earn Your Shape / {family} BodySlide variant. Rebuild with Build Morphs. "
-        "Separate training, loss, ribs and waist fold channels. Use the matching local body.")
+        "Separate training, loss and reserve channels. Use the matching local body.")
     return profile

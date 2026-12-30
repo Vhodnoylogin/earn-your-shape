@@ -10,9 +10,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/bodyslide"))
 from contours import join_mask
-from prepare import PROFILES, body_profile
+from prepare import PROFILES, body_profile, calibrated_profile
 from regional.preview import reviewed
-from profiles import make_profile
+from profiles import GAME_SHARE, make_profile
 from sculpt import channels, DEPLETION, DETAILS, sculpt
 
 
@@ -45,7 +45,9 @@ class ContourTests(unittest.TestCase):
                           (6., 6., 89.), (3., 6., 86.), (12., -5., 28.),
                           (27., .2, 77.), (27., -1.7, 82.), (23., -3., 87.),
                           (16., 0., 104.), (18., -3., 94.), (10., 4., 50.),
-                          (3., 6., 80.), (2.4, 6., 85.5), (5., -8., 93.)])
+                          (3., 6., 80.), (2.4, 6., 85.5), (5., -8., 93.),
+                          (18., -7.5, 95.), (9., -5., 92.), (5.8, 5., 102.8),
+                          (10., -8., 27.), (4.52, -7.5, 99.), (9., -1., 80.5)])
         mirror = np.array([-1., 1., 1.])
         pts = np.concatenate([right, right * mirror])
         n = len(right)
@@ -66,6 +68,14 @@ class ContourTests(unittest.TestCase):
             self.assertTrue(np.all(added["EYS_AbdominalRelief"][14] == 0.))
             self.assertLess(added["EYS_RibContour"][4, 1], 0)
             self.assertGreater(added["EYS_RibContour"][3, 1], 0)
+            self.assertLess(added["EYS_TricepsSweep"][15, 1], 0)
+            self.assertGreater(added["EYS_LatSpread"][16, 0], 0)
+            self.assertGreater(added["EYS_UpperChest"][17, 1], 0)
+            self.assertLess(added["EYS_CalfHead"][18, 1], 0)
+            self.assertLess(added["EYS_Scapula"][19, 1], 0)
+            self.assertGreater(added["EYS_FlankRoll"][20, 0], 0)
+            for key in ("TricepsSweep", "LatSpread", "UpperChest", "CalfHead", "Scapula", "FlankRoll"):
+                self.assertFalse(added["EYS_" + key][[0, 6, 7]].any(), key)
 
     def test_body_profile_preserves_the_selected_training(self):
         with self.assertRaises(ValueError):
@@ -87,7 +97,28 @@ class ContourTests(unittest.TestCase):
                                        sum(regional[name].get("above", {}).values()))
             for name, row in rows(selected).items():
                 self.assertEqual(row.get("above", {}).keys(), regional[name].get("above", {}).keys())
-            self.assertEqual(regional["EYS_BicepsPeak"]["above"], {"biceps": DETAILS["EYS_BicepsPeak"][2]})
+            for key, source in (("EYS_BicepsPeak", "biceps"), ("EYS_TricepsSweep", "triceps"),
+                                ("EYS_LatSpread", "lats"), ("EYS_CalfHead", "calves")):
+                self.assertEqual(regional[key]["above"], {source: DETAILS[key][2] * GAME_SHARE})
+
+    def test_both_signs_and_sources_leave_authoring_headroom(self):
+        self.assertEqual(GAME_SHARE, .8)
+        for family in reviewed():
+            for mode in ("standard", "regional"):
+                authored = calibrated_profile(family, mode)
+                game = body_profile(family, mode)
+                for a, g in zip(authored["outputs"], game["outputs"], strict=True):
+                    self.assertEqual(a["name"], g["name"])
+                    for bound in ("minimum", "maximum"):
+                        self.assertLessEqual(abs(g[bound]), GAME_SHARE, a["name"])
+                        self.assertAlmostEqual(g[bound] * 1.25, a[bound], places=10)
+                for layer, matrix in authored["matrices"].items():
+                    for a, g in zip(matrix["rows"], game["matrices"][layer]["rows"], strict=True):
+                        self.assertEqual(a["output"], g["output"])
+                        for side in ("below", "above"):
+                            self.assertEqual(a.get(side, {}).keys(), g.get(side, {}).keys())
+                            for name, amount in a.get(side, {}).items():
+                                self.assertAlmostEqual(g[side][name] * 1.25, amount, places=10)
 
     def test_stock_masks_change_local_gain_without_extending_support(self):
         probes = np.array([(18., -3., 94.), (14.5, -2., 105.), (10., 4., 50.),
@@ -132,9 +163,10 @@ class ContourTests(unittest.TestCase):
                              DEPLETION | {"EYS_AbdominalRelief"})
             for key in DEPLETION:
                 region, inactive, _ = DETAILS[key]
-                self.assertEqual(active[key]["below"], {region: inactive})
-                self.assertAlmostEqual(inactive + nutrition[key]["below"]["reserve"], 1.)
-                self.assertEqual((outputs[key]["minimum"], outputs[key]["maximum"]), (0., 1.))
+                self.assertAlmostEqual(active[key]["below"][region], inactive * GAME_SHARE)
+                self.assertAlmostEqual(active[key]["below"][region] + nutrition[key]["below"]["reserve"],
+                                       GAME_SHARE)
+                self.assertEqual((outputs[key]["minimum"], outputs[key]["maximum"]), (0., GAME_SHARE))
             if family != "himbo":
                 for key in ("BreastsSmall", "BreastFlatness"):
                     self.assertNotIn(key, active)

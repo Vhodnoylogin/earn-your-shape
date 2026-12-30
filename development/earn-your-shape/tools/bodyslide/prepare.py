@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 # The portable MorphBench interpreter intentionally omits the script directory.
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
-from profiles import make_profile
+from profiles import authoring_profile, playable_profile
 from project import TEMPLATES, local_file, variant
 from regional.preview import SELECTION, reviewed
 from regional.profiles import regional_profile
@@ -19,9 +19,9 @@ from regional.profiles import regional_profile
 PROFILES = HERE.parents[1] / "src/main/resources/profiles"
 
 
-def body_profile(family, training):
+def calibrated_profile(family, training):
     base = json.loads((PROFILES / f"{family}.json").read_bytes())
-    result = make_profile(base, family)
+    result = authoring_profile(base, family)
     if training == "standard":
         return result
     if training != "regional":
@@ -31,11 +31,19 @@ def body_profile(family, training):
     reviewed(PROFILES)
     active, reduced, _ = SELECTION[family]
     result = regional_profile(result, family, active, reduced)
-    # Only the isolated peak tracks biceps directly. Keep the depletion
-    # contours driven by their whole region and reserve, including at rest.
-    peak = next(r for r in result["matrices"]["athletic"]["rows"] if r["output"] == "EYS_BicepsPeak")
-    peak["above"]["biceps"] = peak["above"].pop("arms")
+    # Positive detail follows the individual muscle. A loss of mass still
+    # depends on the whole region and its reserve, including at rest.
+    details = {"EYS_BicepsPeak": ("arms", "biceps"), "EYS_TricepsSweep": ("arms", "triceps"),
+               "EYS_LatSpread": ("back", "lats"), "EYS_CalfHead": ("legs", "calves")}
+    for row in result["matrices"]["athletic"]["rows"]:
+        if row["output"] in details:
+            group, muscle = details[row["output"]]
+            row["above"][muscle] = row["above"].pop(group)
     return result
+
+
+def body_profile(family, training):
+    return playable_profile(calibrated_profile(family, training))
 
 
 def generate(host, roots, families, output, training="standard"):

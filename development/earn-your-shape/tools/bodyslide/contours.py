@@ -63,11 +63,11 @@ def forearm(points, male):
     if male:
         # The same TRI is used at both weights. The low-weight forearm
         # is already narrow, so stop the taper well before the elbow.
-        belt = ramp(along, .45, 4.4) * (1 - ramp(along, 5.6, 11.45))
-        taper = .146 * belt
+        belt = ramp(along, .45, 4.4) * (1 - ramp(along, 6.45, 11.85))
+        taper = .168 * belt
     else:
         belt = ramp(along, .8, 6.1) * (1 - ramp(along, 13, 16.8))
-        taper = (.035 + .051 * band(along, 12.7, 5.5)) * belt
+        taper = (.04025 + .05865 * band(along, 12.7, 5.5)) * belt
     localize = (1 - ramp(radius, 4.8, 7.5)) * ramp(local, 14, 18)
     result = -radial * (taper * localize)[:, None]
     # Preserve more depth than width at the tendons.
