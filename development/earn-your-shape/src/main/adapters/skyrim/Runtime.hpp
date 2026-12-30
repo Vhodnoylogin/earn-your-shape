@@ -25,6 +25,7 @@ public:
     float condition(std::int32_t index, RE::FormID actor = 0x14);
     float nutritionReserve(RE::FormID actor = 0x14);
     std::string nutritionStatus(RE::FormID actor = 0x14);
+    std::vector<std::string> conditionPage() const;
     std::int32_t nutritionMode() const;
     std::int32_t actorScope() const;
     std::int32_t travelInactivityPercent() const;

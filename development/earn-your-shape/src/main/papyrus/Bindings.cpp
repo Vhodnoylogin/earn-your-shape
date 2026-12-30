@@ -8,6 +8,9 @@ bool registerPapyrus(RE::BSScript::IVirtualMachine* vm) {
     vm->RegisterFunction("SubmitActivity", "LivingPhysique", +[](RE::StaticFunctionTag*, std::string name, float units) {
         return Runtime::get().submit(std::move(name), units);
     });
+    vm->RegisterFunction("GetConditionPage", "LivingPhysique", +[](RE::StaticFunctionTag*) {
+        return Runtime::get().conditionPage();
+    });
     vm->RegisterFunction("GetCondition", "LivingPhysique", +[](RE::StaticFunctionTag*, std::int32_t region) {
         return Runtime::get().condition(region);
     });

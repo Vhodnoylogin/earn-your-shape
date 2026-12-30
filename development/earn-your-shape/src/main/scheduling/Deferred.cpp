@@ -29,12 +29,24 @@ std::optional<DeferredState> Deferred::state(ActorId id) const {
     return DeferredState{actor.checkpoint.state, actor.checkpoint.baseId, actor.checkpoint.admissionActive, actor.incarnation, actor.revision,
         actor.checkpoint.pending.size() + static_cast<std::size_t>(actor.checkpoint.pendingPause.has_value()), tailDay(actor.checkpoint)};
 }
+std::optional<ConditionReport> Deferred::report(ActorId id) const {
+    std::scoped_lock lock(impl_->mutex);
+    const auto found = impl_->actors.find(id);
+    if (found == impl_->actors.end() || !found->second.history) return {};
+    const auto& data = found->second.checkpoint;
+    return ConditionReport{data.state, *found->second.history, data.admissionActive,
+                           data.observation.value_or(SurvivalSample{})};
+}
 bool Deferred::setServiceClass(ActorId id, ServiceClass service) {
     if (!validServiceClass(service)) return false;
     std::scoped_lock lock(impl_->mutex);
     const auto found = impl_->actors.find(id); if (found == impl_->actors.end()) return false;
     auto& actor = found->second;
     if (actor.ready) impl_->ready.reclassify(actor.readyPosition, actor.service, service);
+    if (service == ServiceClass::player && !actor.history) {
+        actor.history.reset(new (std::nothrow) ConditionHistory{});
+        if (actor.history) actor.history->observe(actor.checkpoint.state);
+    } else if (service != ServiceClass::player) actor.history.reset();
     actor.service = service;
     return true;
 }

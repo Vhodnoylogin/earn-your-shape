@@ -20,6 +20,7 @@ add_test(NAME earn-your-shape-projection-dependency COMMAND "${Python3_EXECUTABL
     -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/src/test/python"
     -p test_projection_dependency.py -v)
 
+eys_test_suite(condition earn-your-shape-core ConditionTests.cpp)
 eys_test_suite(fitness earn-your-shape-fitness FitnessTests.cpp)
 eys_test_suite(hunger earn-your-shape-hunger HungerTests.cpp)
 eys_test_suite(survivalmode earn-your-shape-hunger SurvivalModeTests.cpp)

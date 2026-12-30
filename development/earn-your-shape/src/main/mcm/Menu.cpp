@@ -1,6 +1,16 @@
 #include "adapters/skyrim/RuntimeImpl.hpp"
+#include "mcm/ConditionPage.hpp"
 
 namespace lp {
+std::vector<std::string> Runtime::conditionPage() const {
+    std::scoped_lock lock(impl_->mutex);
+    if (!impl_->ready || !impl_->config) return {};
+    const auto& settings = impl_->config->settings;
+    if (!settings.enabled || !settings.actors.player) return {"Player disabled"};
+    const auto report = impl_->calculation.report(playerID);
+    if (!report) return {};
+    return describeCondition(*report, settings.rules, settings.nutrition);
+}
 std::int32_t Runtime::nutritionMode() const {
     std::scoped_lock lock(impl_->mutex);
     return impl_->config ? static_cast<std::int32_t>(impl_->config->settings.nutrition.mode) : -1;

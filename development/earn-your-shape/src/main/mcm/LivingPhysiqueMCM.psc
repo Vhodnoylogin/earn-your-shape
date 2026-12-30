@@ -14,7 +14,7 @@ Int[] _travelRates
 String[] _travelChoices
 
 Int Function GetVersion()
-    Return 5
+    Return 6
 EndFunction
 
 Function RefreshTitle()
@@ -23,8 +23,7 @@ EndFunction
 
 Event OnConfigInit()
     RefreshTitle()
-    Pages = New String[1]
-    Pages[0] = "General"
+    SetupPages()
     InitializeChoices()
 EndEvent
 
@@ -57,6 +56,7 @@ Event OnGameReload()
     _menuOpen = False
     ; ModName can be restored from a save created before the rename.
     RefreshTitle()
+    SetupPages()
     Parent.OnGameReload()
     If _selectedMode >= 0 && _selectedMode <= 2
         ; Only a legacy save without native mode state can use this request.
@@ -156,7 +156,57 @@ Function RequestChoice(Int option, Int wanted, Bool reset = False)
     EndIf
 EndFunction
 
+Function SetupPages()
+    Pages = New String[2]
+    Pages[0] = "General"
+    Pages[1] = "Condition"
+EndFunction
+
+Function ShowCondition()
+    String[] data = LivingPhysique.GetConditionPage()
+    If !data || data.Length < 33
+        If data && data.Length == 1
+            AddHeaderOption(data[0])
+        Else
+            AddHeaderOption("Waiting for player data")
+        EndIf
+        Return
+    EndIf
+    String[] zones = New String[6]
+    zones[0] = "Arms"
+    zones[1] = "Shoulders"
+    zones[2] = "Chest"
+    zones[3] = "Core"
+    zones[4] = "Back"
+    zones[5] = "Legs"
+    SetCursorFillMode(LEFT_TO_RIGHT)
+    AddTextOption("Nutrition", data[0])
+    AddTextOption("Reserve / 24h", data[1])
+    AddTextOption("Fed gain factor", data[2])
+    AddTextOption("--", "No history")
+    Int i = 0
+    While i < 6
+        SetCursorPosition(4 + (i / 2) * 12 + (i % 2))
+        SetCursorFillMode(TOP_TO_BOTTOM)
+        Int k = 3 + i * 5
+        AddHeaderOption(zones[i])
+        AddTextOption("Form / 24h", data[k])
+        AddTextOption("Load / cap", data[k + 1])
+        AddTextOption("Trained", data[k + 2])
+        AddTextOption("Grace left", data[k + 3])
+        AddTextOption("Growth", data[k + 4])
+        i += 1
+    EndWhile
+EndFunction
+
 Event OnPageReset(String page)
+    _modeOption = -1
+    _scopeOption = -1
+    _travelOption = -1
+    If page == "Condition"
+        ShowCondition()
+        Return
+    EndIf
     InitializeChoices()
     SetCursorFillMode(TOP_TO_BOTTOM)
     _modeOption = AddMenuOption("Mode", ModeLabel(LivingPhysique.GetNutritionMode()))

@@ -1,5 +1,6 @@
 #pragma once
 #include "actors/History.hpp"
+#include "fitness/ConditionHistory.hpp"
 #include "morphs/Projection.hpp"
 #include "scheduling/ServiceOrder.hpp"
 #include <chrono>
@@ -65,6 +66,7 @@ public:
     // Transient engine-role witness, affecting ready publication only. Durable
     // numerical scheduling/history and old callers' ordinary FIFO are unchanged.
     bool setServiceClass(ActorId id, ServiceClass service);
+    std::optional<ConditionReport> report(ActorId id) const;
     std::optional<DeferredState> state(ActorId id) const;
     // A publication pass examines at most this many ready entries.
     std::vector<DeferredResult> takeResults(std::size_t maximumChecks);
