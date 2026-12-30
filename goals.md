@@ -1,0 +1,170 @@
+# Earn Your Shape goals
+
+Dates use local calendar days (YYYY-MM-DD). An empty completedAt means open.
+targetVersion is the planned EYS milestone. targetGameVersions describes
+coverage, not a runtime allowlist. For design and study goals the milestone
+is for a decision, not delivery of a feature. Close each goal with evidence.
+See [design notes](development/earn-your-shape/docs/gameplay-plans.md)
+and [community requests](development/earn-your-shape/docs/backlog.md).
+
+```json
+[
+  {
+    "id": "EYS-SMI",
+    "title": "Confirm the existing SMI 1.7.1 result for the published build",
+    "kind": "verification",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.4.0",
+    "targetGameVersions": [
+      "SE 1.7.104"
+    ],
+    "completedAt": "2026-12-31",
+    "acceptance": "Check feeding, reload and disabling Survival against the final SE package report. No new hunger adapter.",
+    "evidence": "development/earn-your-shape/src/test/release/0.4.0.md#skyrim-se-17104",
+    "run": "20261230-162938-6bb403"
+  },
+  {
+    "id": "EYS-STATUS",
+    "title": "Show physical condition in SkyUI",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.5.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Show six signed conditions, daily loads, last training, grace remaining, 24-hour changes, reserve, active source and limits on growth. Distinguish unavailable history from zero."
+  },
+  {
+    "id": "EYS-BALANCE",
+    "title": "Expose balance controls in SkyUI",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.5.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Slow, Balanced, Fast and Custom. Adjust gain, loss, grace, daily cap, fat gain and loss, energy use, nutrition influence and player/NPC multipliers. Preserve custom ratios and verify save, reload and reset."
+  },
+  {
+    "id": "EYS-VR",
+    "title": "Audit how VR actions reach EYS",
+    "kind": "study",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.5.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Compare real action signals and negative controls for SE and VR. Record physical, virtual and API-only coverage separately. Identify losses and duplicates before adding detectors."
+  },
+  {
+    "id": "EYS-DUMMIES",
+    "title": "Design in-world training using practice targets and strength equipment",
+    "kind": "design",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.5.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Specify existing targets, optional new stations, interaction, interruption and duplicate prevention for SE and VR. Design only. No training power."
+  },
+  {
+    "id": "EYS-WORK",
+    "title": "Recognize physical work",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.6.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Count completed wood chopping, mining, smithing and sharpening cycles once. Reject purchases, transfers, cancelled use and duplicate API credit."
+  },
+  {
+    "id": "EYS-COMBAT",
+    "title": "Differentiate combat effort",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.6.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Separate unarmed hits, shield bashes and one-handed and two-handed weapons without stacking extra credit on existing melee. Verify both hands and VR contacts."
+  },
+  {
+    "id": "EYS-TRAVEL",
+    "title": "Account for movement and load",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.6.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Evaluate jumps, carried load, armour and saddle balance. No walking credit while mounted, no jumps on falls, no double counting fast travel."
+  },
+  {
+    "id": "EYS-FOOD",
+    "title": "Calculate portions without food lists",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.6.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Use record data for standalone meals. Cover modded foods, missing or unknown keywords, extreme weights, drinks, potions and poisons. Verify player, NPC and MorphBench parity. Preserve existing Survival delegation."
+  },
+  {
+    "id": "EYS-RECOVERY",
+    "title": "Model sleep and training recovery",
+    "kind": "design",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.7.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Design optional pending training, sleep versus waiting, insufficient nutrition, elapsed time and save/load. No gameplay change until reviewed."
+  },
+  {
+    "id": "EYS-DIGESTION",
+    "title": "Model gradual digestion",
+    "kind": "design",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.7.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Describe delayed reserve changes, multiple meals, long time jumps and integration with existing hunger sources. Design only."
+  },
+  {
+    "id": "EYS-NPC",
+    "title": "Explore individual NPC lifestyles",
+    "kind": "design",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.7.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Compare observed routines, conservative maintenance and optional profession hints. Bound background costs and exclude double credit. Design only."
+  }
+]
+```

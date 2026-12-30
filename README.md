@@ -7,7 +7,7 @@ after a change of nutrition mode. The four body profiles are unchanged from
 0.3.1. Keep your current BodySlide output.
 
 [0.4.0 checks](development/earn-your-shape/src/test/release/0.4.0.md) ·
-[Community requests](development/earn-your-shape/docs/backlog.md) ·
+[Goals](goals.md) · [Community requests](development/earn-your-shape/docs/backlog.md) ·
 [Module map](development/earn-your-shape/docs/architecture.md#one-character-one-timeline)
 
 ![Earn Your Shape cover illustration. The same adventurer is slim on the left and muscular on the right.](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape-Split.png)

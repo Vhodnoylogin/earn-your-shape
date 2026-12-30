@@ -1,5 +1,12 @@
 # Earn Your Shape backlog
 
+## After 0.4.0
+
+See [goals](../../../goals.md) for delivery targets.
+The [training request](https://www.nexusmods.com/skyrimspecialedition/mods/198750?tab=posts&comment_id=182871126)
+is being explored through in-world targets and equipment only. No training
+power is planned.
+
 ## 0.4.0 · Gameplay
 
 Review on 30 December 2026 covered all nine [Nexus comments](https://www.nexusmods.com/skyrimspecialedition/mods/198750?tab=posts),
@@ -26,18 +33,9 @@ balance in normal play remain unverified.
 
 [Domek97 asked about SunHelm and iNeed](https://www.nexusmods.com/skyrimspecialedition/mods/198750?tab=posts&comment_id=182792742).
 Standalone nutrition can run independently, so its reserve may disagree with
-the other mod. Direct detection remains open for both. These are requests
-to investigate, with no compatibility claim or delivery date.
-
-- **SunHelm** — identify a supported hunger reading and the threshold for a
-  well-fed player. Check meals, hunger progression and save/load in isolation.
-- **iNeed** — identify the supported versions and hunger scale independently.
-  Verify how disabling the provider and reloading a save affect the reading.
-
-For either provider, avoid duplicate hunger drain and preserve the source
-mod's state. A related design idea is to show the active hunger source in
-SkyUI so players can tell whether EYS is running its own model. This is
-an internal proposal.
+the other mod. Direct adapters for SunHelm and iNeed
+are outside the current plan by owner decision. Keep the existing
+Bethesda integration and expose the active source in the status page.
 
 ### Already addressed
 
@@ -45,6 +43,7 @@ an internal proposal.
   was [fixed in 0.3.1](../src/test/release/0.3.1.md). The header uses Form 44.
 - [Survival Mode Improved SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/198750?tab=posts&comment_id=182798058)
   already works through Bethesda's hunger globals in the
-  [tested SE combination with SMI 1.7.1](../src/test/release/0.3.1.md#survival-mode-improved-skse-171).
+  [0.3.1 test](../src/test/release/0.3.1.md#survival-mode-improved-skse-171)
+  and [0.4.0 final SE package test with SMI 1.7.1](../src/test/release/0.4.0.md#skyrim-se-17104).
 - Internal testing exposed a missed first NPC meal after a mode change.
   The fix is included in the 0.4.0 branch. See the [test history](../src/test/release/0.4.0.md).
