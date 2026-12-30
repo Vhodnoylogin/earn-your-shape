@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from audit import matching_pair
 from cases import EXTRA, cases, sample_points
-from envelope import chord_lower, refine
+from envelope import MAX_AXES, chord_lower, refine
 from geometry import (arm_response, dense, evaluate_grid, normal_motion,
                       normal_polynomial, screen, seam_test)
 from projection import profile, with_controls
@@ -153,10 +153,14 @@ class AreaTests(unittest.TestCase):
         for c in (rng.normal(size=len(i)), np.ones(len(i)), -np.ones(len(i))):
             direct = 1 + (x[:, :, i] * x[:, :, j]) @ c
             self.assertLessEqual(chord_lower(i, j, c, lo, hi), direct.min() + 1e-12)
-        pairs = [(i, 0) for i in range(1, 12)]
-        grid = np.zeros((2, 11))
-        warning = refine(pairs, np.ones((11, 1)), grid, np.array([[0, 1]]), np.array([-1.0]))
-        self.assertEqual(warning[0], -1)
+        for count in (11, MAX_AXES, MAX_AXES + 1):
+            pairs = [(i, 0) for i in range(1, count + 1)]
+            grid = np.zeros((2, count))
+            bound = refine(pairs, np.ones((count, 1)), grid, np.array([[0, 1]]), np.array([-1.0]))
+            if count <= MAX_AXES:
+                self.assertAlmostEqual(bound[0], 1 - count * 2e-6)
+            else:
+                self.assertEqual(bound[0], -1)
 
     def test_quadratic_matches_direct_cross_products(self):
         rng = np.random.default_rng(54)

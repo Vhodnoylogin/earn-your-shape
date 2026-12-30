@@ -21,8 +21,8 @@ from regional.trajectories import kernel
 from sections import perimeter
 
 
-def projections(profile, native, wasm):
-    """Use the production kernels for both reachable and independently selected states."""
+def evaluator(profile, native, wasm):
+    """Evaluate the same state with both production kernels."""
     family = profile["id"]
     settings = json.loads((PROFILES.parent / "settings.json").read_bytes())
     settings["nutrition"]["mode"] = "standalone"
@@ -35,6 +35,13 @@ def projections(profile, native, wasm):
         require(a["morphs"] == b["morphs"], f"{family}: mismatched WASM projection")
         return a
 
+    return run
+
+
+def projections(profile, native, wasm):
+    """Use the production kernels for both reachable and independently selected states."""
+    family = profile["id"]
+    run = evaluator(profile, native, wasm)
     start = run("initial", day=0)
     require(not any(start["morphs"].values()), "Non-neutral initial state")
     idle = run("advance", day=1200, state=start["state"])
@@ -81,34 +88,39 @@ def tapered_arms(base, triangles, controls, low):
     return np.mean(sides, axis=0).round(3).tolist()
 
 
-def evaluate_build(folder, cfg, weight, profile, rows, detailed):
+def load_shapes(folder, cfg, weight, family):
     from morphbench.common.model import BodyModel
     from morphbench.morphs import MorphSet
 
-    family = profile["id"]
     body = TEMPLATES[family].body
     stem = "malebody" if family == "himbo" else "femalebody"
     assets = folder / "meshes/actors/character/character assets"
     model = BodyModel.from_nif(assets / f"{stem}_{weight}.nif", cfg)
     fields = MorphSet.from_file(assets / f"{stem}.tri", cfg, model=model).by_shape
     visible = [body, "HIMBO - Boxers"] if family == "himbo" else [body, "Bra", "Panty"]
-    require(rows[0].keys() <= fields[body].keys(), f"{family}: missing body controls")
+    return {k: (model.shapes[k], fields[k]) for k in visible}
+
+
+def evaluate_build(folder, cfg, weight, profile, rows, detailed):
+    family = profile["id"]
+    body = TEMPLATES[family].body
+    shapes = load_shapes(folder, cfg, weight, family)
+    main, body_fields = shapes[body]
+    require(rows[0].keys() <= body_fields.keys(), f"{family}: missing body controls")
     ratios = {}
-    for name in visible:
-        shape = model.shapes[name]
+    for name, (shape, controls) in shapes.items():
         points = shape.verts.astype(float)
-        stats = screen(points, shape.tris, fields[name], profile["outputs"], rows)
+        stats = screen(points, shape.tris, controls, profile["outputs"], rows)
         require(stats["controls"] and stats["nonPositive"] == 0,
                 f"{folder.name} weight {weight} {name}: orientation {stats}")
         ratios[name] = round(stats["minRatio"], 5)
     result = dict(family=family, detail=detailed, weight=100 * weight, minAreaRatio=ratios)
     if detailed:
-        shape = model.shapes[body]
-        base = shape.verts.astype(float)
-        fixed = join_mask(base, shape.tris) == 0
+        base = main.verts.astype(float)
+        fixed = join_mask(base, main.tris) == 0
         for key in DETAILS:
-            require(not dense(fields[body][key], len(base))[fixed].any(), f"{key} moves a join")
-        result["forearm"] = tapered_arms(base, shape.tris, fields[body], rows[0])
+            require(not dense(body_fields[key], len(base))[fixed].any(), f"{key} moves a join")
+        result["forearm"] = tapered_arms(base, main.tris, body_fields, rows[0])
     return result
 
 

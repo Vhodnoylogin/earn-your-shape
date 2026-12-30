@@ -5,6 +5,10 @@ import itertools
 
 import numpy as np
 
+# The upper chest can combine fourteen controls in the optional project.
+# Keep enumeration bounded even when a different body carries more sliders.
+MAX_AXES = 14
+
 
 def refine(pairs, coeffs, outputs, cells, lower):
     """Estimate the minimum over sign-separated LP inputs at one fixed weight.
@@ -26,7 +30,7 @@ def refine(pairs, coeffs, outputs, cells, lower):
         column = coeffs[:, face]
         use = column != 0
         ids, remap = np.unique(np.r_[0, left[use], right[use]], return_inverse=True)
-        if len(ids) - 1 > 10:  # Bound the vertex enumeration. Keep the original warning.
+        if len(ids) - 1 > MAX_AXES:
             continue
         i, j = np.split(remap[1:], 2)
         c = column[use]
@@ -48,9 +52,10 @@ def chord_lower(i, j, c, lo, hi):
     flags = np.array(list(itertools.product((0, 1), repeat=lo.shape[1])))
     diagonal = np.where(i == j, np.maximum(c, 0), 0)
     bound = np.inf
-    for start in range(0, len(lo), 16):
-        low = lo[start:start + 16]
-        width = hi[start:start + 16] - low
+    batch = min(16, max(1, 16384 // len(flags)))
+    for start in range(0, len(lo), batch):
+        low = lo[start:start + batch]
+        width = hi[start:start + batch] - low
         x = np.ones((len(low), len(flags), low.shape[1] + 1))
         x[:, :, 1:] = low[:, None, :] + width[:, None, :] * flags
         values = (x[:, :, i] * x[:, :, j]) @ c
