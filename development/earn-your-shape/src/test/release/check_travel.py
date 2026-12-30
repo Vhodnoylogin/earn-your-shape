@@ -1,4 +1,4 @@
-"""Check a restored SE journey against the default EYS walking rule."""
+"""Check restored SE or VR travel scenarios against the default EYS walking rule."""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,8 @@ import math
 from pathlib import Path
 
 from fast_travel import scenario
-from select_frames import inspect_trial, read, require
+from select_frames import inspect_trial, read, require, sha
+import vr_gameplay
 
 
 def measure(values):
@@ -41,29 +42,75 @@ def measure(values):
     return dict(walkHours=walk, rideHours=ride, condition=dict(zip(regions, samples[1])))
 
 
+def verify_providers(pins, vfs, *, vr):
+    """Include absence pins and the two VR guards added by Autotest 0.7."""
+    expected = {p["path"].casefold(): p for p in pins}
+    require(len(expected) == len(pins) > 0, "Missing or duplicate VFS pins")
+    if vr:
+        for path in ("skse/plugins/opencompositeinput.dll", "root/openvr_api.dll"):
+            expected.setdefault(path, {"absent": True})
+            require(expected[path].get("absent") is True, "Unexpected VR override")
+    actual = {r["path"].casefold(): r for r in vfs["files"]}
+    require(vfs["complete"] and len(actual) == len(vfs["files"]) and actual.keys() == expected.keys(),
+            "Incomplete or duplicate VFS inventory")
+    for path, pin in expected.items():
+        row = actual[path]
+        if pin.get("absent"):
+            require(row["status"] == "not-found" and not row["real"] and not row["sha256"],
+                    "Unexpected provider for " + path)
+        else:
+            require(row["status"] == "verified" and row["sha256"] == pin["sha256"] and
+                    Path(row["real"]).resolve() == Path(pin["real"]).resolve(), "Wrong provider for " + path)
+    return len(actual)
+
+
+def verify_order(result, run):
+    """Run before removing the private source profile used by Autotest."""
+    if "profileStartup" in result:
+        startup = result["profileStartup"]
+        require(not startup["changedOrderFiles"] and
+                startup["coldModlistSha256"] == startup["postBootModlistSha256"],
+                "Profile changed during startup")
+        return
+
+    # Autotest 0.7 records the source hashes and retains the managed copy.
+    order = result["profileOrderInputs"]
+    source = Path(order["sourceProfile"])
+    for name in ("plugins.txt", "loadorder.txt", "modlist.txt"):
+        before = (source / name).read_bytes()
+        after = (run / "test-profile" / name).read_bytes()
+        require(sha(before) == order["files"][name], "Source profile changed: " + name)
+        if name == "modlist.txt":
+            # MO2 can add disabled folders from other profiles on startup.
+            def enabled(blob):
+                return [line for line in blob.decode("utf-8-sig").splitlines()
+                        if line and not line.startswith(("#", "-"))]
+
+            require(enabled(before) and enabled(before) == enabled(after), "Active mod order changed")
+        else:
+            require(before == after, "Plugin order changed: " + name)
+
+
 def check(folder):
-    identity, plan, checks = inspect_trial(folder)
-    case = "menu" if plan == scenario("menu") else "journey"
-    require(plan == scenario(case), "Unexpected fast travel scenario")
+    config = read(folder / "config.json")
+    vr = config["game_edition"] == "vr"
+    require(vr or config["game_edition"] == "se", "Unexpected edition")
+    identity, plan, checks = inspect_trial(folder, expected_cell=vr_gameplay.CELL if vr else "QASmoke")
+    if plan == (vr_gameplay.scenario("travel") if vr else scenario("menu")):
+        case = "menu"
+    else:
+        require(plan == (vr_gameplay.scenario(journey=True) if vr else scenario()), "Unexpected travel scenario")
+        case = "journey"
     run = Path(read(folder / "managed.json")["run"])
     result = read(run / "result.json")
     exit_info = result["gameTermination"]
     require(exit_info["kind"] == "normal_close" and exit_info["exitCode"] == 0, "Abnormal game exit")
-    startup = result["profileStartup"]
-    require(not startup["changedOrderFiles"] and startup["coldModlistSha256"] == startup["postBootModlistSha256"],
-            "Profile changed during startup")
-    pins = read(folder / "config.json")["vfs_pins"]
+    verify_order(result, run)
     with (run / "steps.jsonl").open(encoding="utf-8-sig") as stream:
         verifications = [row for row in map(json.loads, stream) if row["kind"] == "skse-predispatch-vfs-verified"]
     require(len(verifications) == 1 and verifications[0]["runId"] == identity, "Missing pre-launch VFS check")
-    vfs = verifications[0]["observation"]
-    require(vfs["complete"] and len(vfs["files"]) == len(pins) > 0, "Incomplete VFS inventory")
-
-    def providers(rows):
-        return {(r["path"].casefold(), Path(r["real"]).resolve(), r["sha256"]) for r in rows}
-
-    require(providers(pins) == providers(vfs["files"]), "Unexpected file provider")
-    summary = dict(run=identity, case=case, files=len(pins), steps=len(checks))
+    count = verify_providers(config["vfs_pins"], verifications[0]["observation"], vr=vr)
+    summary = dict(run=identity, edition=config["game_edition"], case=case, files=count, steps=len(checks))
     if case == "menu":
         return summary
     cells = [c["observation"]["cell"]["editorId"] for c in checks if c["name"].endswith(" world")

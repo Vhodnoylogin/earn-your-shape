@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import argparse
+from fast_travel import travel
+from skyui import page
 from steps import PLAYER, Sequence
 
 CELL = "RealmLorkhan"
@@ -12,16 +14,20 @@ PLUGIN = "LivingPhysique"
 TRAINED = {"min": .112, "max": .115}
 
 
-def menu_checks(q, reload, checkpoint):
+def menu_checks(q, mode, checkpoint):
     # Use the same journal entry point and the same readbacks as SE.
-    from skyui import page
-
-    if reload:
+    if mode == "reload":
         checkpoint(False)
         checkpoint(True)
         q.await_value("Restored world", "Tracked", True)
+    if mode == "travel":
+        q.call("Reject unsupported rate", PLUGIN, "SetTravelInactivityPercent", [70], False)
+        q.call("Default unchanged", PLUGIN, "GetTravelInactivityPercent", [], 25)
     q.wait("SkyUI registration", 5.)
-    page(q, 0, (1, 2, 0), scopes=(1, 2, 0))
+    if mode == "travel":
+        page(q, 0, (), travel=25, rates=(0, 25, 100, 50))
+    else:
+        page(q, 0, (1, 2, 0), scopes=(1, 2, 0))
     for row in q.steps:
         if row["args"].get("function") == "Settle":
             args = row["args"]["args"]
@@ -39,9 +45,20 @@ def menu_checks(q, reload, checkpoint):
     inspect("Choose registered mod", "before")
     inspect("General available", "after")
     q.await_value("Player remained active", "Tracked", True)
+    if mode == "travel":
+        checkpoint(False)
+        q.call("Reset after save", PLUGIN, "ResetTravelInactivityPercent", [], True)
+        q.call("Rate changed before load", PLUGIN, "GetTravelInactivityPercent", [], 25)
+        checkpoint(True)
+        q.await_value("Player active after reload", "Tracked", True)
+        q.call("Travel preference restored", PLUGIN, "GetTravelInactivityPercent", [], 50)
+        q.call("Restore default", PLUGIN, "ResetTravelInactivityPercent", [], True)
+        q.call("Default restored", PLUGIN, "GetTravelInactivityPercent", [], 25)
 
 
-def scenario(menu=None, *, swim=None):
+def scenario(menu=None, *, swim=None, journey=False):
+    if menu not in (None, "new", "reload", "travel") or (menu and journey):
+        raise ValueError("Choose one VR scenario")
     q = Sequence("vr")
     q.step("Realm loaded", "inspect", {"kind": "scene"},
            {"playerLoaded": True, "cell.editorId": CELL})
@@ -67,14 +84,19 @@ def scenario(menu=None, *, swim=None):
     q.call("Default scope", PLUGIN, "GetActorScope", [], 0)
     q.await_value("Default mode", "Source", "off")
     # Only poll world readiness during gameplay. An open journal pauses the world.
-    if not menu:
+    if journey:
+        q.call("Default rate", PLUGIN, "GetTravelInactivityPercent", [], 25)
+        travel(q, vr=True)
+    elif not menu:
         gameplay(q, checkpoint, swim)
     for step in q.steps:
         if step.get("poll"):
             step["guardWorld"] = True
     if menu:
-        menu_checks(q, menu == "reload", checkpoint)
+        menu_checks(q, menu, checkpoint)
         label = "Earn Your Shape SkyUI VR selectors"
+    elif journey:
+        label = "Earn Your Shape VR fast travel"
     else:
         label = "Earn Your Shape VR training and saves"
     return dict(schemaVersion=1, name=label, cell=CELL,
@@ -130,7 +152,9 @@ def gameplay(q, checkpoint, swim=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--menu", choices=("new", "reload"), help="Check both SkyUI selectors instead")
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--menu", choices=("new", "reload", "travel"), help="Check SkyUI selectors instead")
+    checks.add_argument("--journey", action="store_true", help="Walk and ride between stable markers")
     args = parser.parse_args()
     with args.output.open("x", encoding="utf-8") as stream:
-        json.dump(scenario(args.menu), stream, indent=2)
+        json.dump(scenario(args.menu, journey=args.journey), stream, indent=2)

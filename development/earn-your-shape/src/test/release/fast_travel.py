@@ -1,4 +1,4 @@
-"""Build disposable SE travel checks. Launch via the managed test runner only."""
+"""Build disposable travel checks. Launch via the managed test runner only."""
 import argparse
 import json
 from pathlib import Path
@@ -34,29 +34,33 @@ def sample(q, title, city, mounted):
         q.call(title + " " + label, "LivingPhysique", "GetCondition", [region])
 
 
-def settle_exterior(q, name):
+def settle_exterior(q, name, vr):
+    controls = {"messageBoxOpen": False}
+    if not vr:
+        controls["openMenus"] = ["HUD Menu"]
     q.step(name + " controls", "menu", dict(action="list"),
-           {"messageBoxOpen": False, "openMenus": ["HUD Menu"]}, poll=True)
+           controls, poll=True)
     q.steps[-1]["timeout"] = 60
     q.wait(name, 5.)
 
 
-def travel(q):
+def travel(q, *, vr=False):
     # A first exterior visit normally offers Survival. Mark just that prompt
     # as seen in the disposable world. Do not dismiss arbitrary dialogs.
-    q.step("Skip initial Survival offer", "console",
-           dict(action="exec", command="set Survival_PlayerHasBeenPrompted to 1"))
+    if not vr:
+        q.step("Skip initial Survival offer", "console",
+               dict(action="exec", command="set Survival_PlayerHasBeenPrompted to 1"))
     for city, marker in STABLES.items():
         q.call("Reveal " + city, "ObjectReference", "AddToMap", [True], subject=marker)
         q.call("Accessible " + city, "ObjectReference", "CanFastTravelToMarker", [], True, subject=marker)
     # Avoid a latent cross-world Papyrus call during the initial loading screen.
     q.step("Position without travel", "console",
            dict(action="exec", command="player.moveto " + STABLES["Whiterun"][2:]))
-    settle_exterior(q, "initial exterior")
+    settle_exterior(q, "initial exterior", vr)
     q.call("Travel enabled", "Game", "IsFastTravelEnabled", [], True)
     sample(q, "Before walk", "Whiterun", False)
     q.call("Travel on foot", "Game", "FastTravel", [{"form": STABLES["Riften"]}])
-    settle_exterior(q, "walk arrival")
+    settle_exterior(q, "walk arrival", vr)
     sample(q, "After walk", "Riften", False)
 
     # Keep the horse at its own stable, where its AI package expects it.
@@ -74,7 +78,7 @@ def travel(q):
     sample(q, "Before ride", "Riften", True)
     q.call("Horse has rider", "Actor", "IsBeingRidden", [], True, subject=HORSE)
     q.call("Travel on horseback", "Game", "FastTravel", [{"form": STABLES["Whiterun"]}])
-    settle_exterior(q, "ride arrival")
+    settle_exterior(q, "ride arrival", vr)
     sample(q, "After ride", "Whiterun", True)
     q.call("Same horse has rider", "Actor", "IsBeingRidden", [], True, subject=HORSE)
 

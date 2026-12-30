@@ -1,4 +1,4 @@
-"""Offline structure checks for the private SE scenarios. Never start a game here."""
+"""Offline structure checks for private SE and VR scenarios. Never start a game here."""
 import json
 from pathlib import Path
 import sys
@@ -14,6 +14,7 @@ try:
     import movement
     import photographs
     import smi
+    import vr_gameplay
 finally:
     del sys.path[0]
 
@@ -23,6 +24,55 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_vr_travel_uses_real_markers_without_toggling_survival(self):
+        doc = vr_gameplay.scenario(journey=True)
+        self.assertEqual((doc["startMode"], doc["cell"]), ("new-game", "RealmLorkhan"))
+        self.assertTrue(doc["requireSaveCustody"])
+        steps = doc["steps"]
+        self.assertEqual([s["args"]["args"][0]["form"] for s in steps
+                          if s["args"].get("function") == "FastTravel"], ["0x00096A46", "0x00072879"])
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "Mounted"],
+                         [False, False, True, True])
+        self.assertEqual([s["args"]["command"] for s in steps if s["tool"] == "console"],
+                         ["player.moveto 00072879"])
+        self.assertTrue(all(s.get("guardWorld") for s in steps if s.get("poll")))
+        self.assertFalse(any(s.get("poll") for s in steps if s["args"].get("function") == "FastTravel"))
+        with self.assertRaises(ValueError):
+            vr_gameplay.scenario("travel", journey=True)
+
+    def test_vr_rate_is_changed_between_save_and_load(self):
+        steps = vr_gameplay.scenario("travel")["steps"]
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "GetTravelInactivityPercent"],
+                         [25, 25, 0, 25, 100, 50, 25, 50, 25])
+        self.assertEqual(sum(s["name"] == "Four displayed travel rates" for s in steps), 4)
+        names = [s["name"] for s in steps]
+        self.assertLess(names.index("save_game"), names.index("Reset after save"))
+        self.assertLess(names.index("Rate changed before load"), names.index("load_game"))
+        self.assertLess(names.index("load_game"), names.index("Travel preference restored"))
+
+    def test_travel_rejects_missing_absence_pins_or_unexpected_vr_provider(self):
+        pins = [dict(path="SKSE/Plugins/skee64.dll", absent=True)]
+        rows = [dict(path=path, status="not-found", real=None, sha256=None) for path in
+                (pins[0]["path"], "SKSE/Plugins/OpenCompositeInput.dll", "Root/openvr_api.dll")]
+        def count(files):
+            return check_travel.verify_providers(pins, dict(complete=True, files=files), vr=True)
+        self.assertEqual(count(rows), 3)
+        for bad in (rows[1:], rows[:-1], rows + rows[:1], [*rows[:2], dict(rows[2], real="override")]):
+            with self.assertRaises(ValueError):
+                count(bad)
+
+    def test_first_npc_meal_immediately_follows_the_mode_change(self):
+        steps = actor_scope.scenario(first_meal=True)["steps"]
+        i = next(i for i, s in enumerate(steps) if s["name"] == "Enable NPC nutrition")
+        change, eat, credited = steps[i:i + 3]
+        self.assertEqual(change["args"]["function"], "SetNutritionMode")
+        self.assertEqual(eat["args"]["function"], "EquipItem")
+        self.assertEqual(eat["args"]["self"], {"form": actor_scope.NPC})
+        self.assertFalse(eat.get("poll"))
+        self.assertTrue(credited["poll"])
+        self.assertEqual(credited["args"]["function"], "Reserve")
+        self.assertEqual(credited["args"]["args"], [eat["args"]["self"]])
+
     def test_fast_travel_observes_both_endpoints_and_the_same_horse(self):
         steps = fast_travel.scenario()["steps"]
         self.assertEqual([s["args"]["args"][0]["form"] for s in steps
