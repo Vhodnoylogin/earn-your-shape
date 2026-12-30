@@ -58,20 +58,35 @@ button labels). The script checks the full dialogue twice before accepting
 the first button in a new, disposable world. It reads the two official
 globals without ever writing them. Review the before/after hunger readings.
 
-For fast travel, build separate `menu` and `journey` scenarios with
+For fast travel on SE, build separate `menu`, `journey` and `rates` scenarios with
 `python -B development/earn-your-shape/src/test/release/fast_travel.py <case> <new-scenario.json>`.
 Use an empty local-save profile with only the EYS menu registered, muscle
 only and default settings. Compile LPReleaseRead as a separate fixture
 and include Mounted (bool), WhiterunDistance and RiftenDistance (float)
-in the registered player reads. Each scenario uses an owned save and load.
+in the registered player reads. For `rates`, include Source (string), ArmCondition
+and Reserve (float). Each scenario uses an owned save and load.
 The journey marks the initial Survival offer as seen only in this world,
 makes both vanilla stable markers available and assigns a vanilla horse to
-the player. No test function submits exercise or advances the clock.
+the player. The `rates` scenario continues on the same horse until the arm
+grace period expires. It enables standalone nutrition and compares four
+rides at different inactivity rates. No test function submits exercise
+or advances the clock.
+
+For VR, generate `vr_gameplay.py <new-scenario.json> --journey` or
+`vr_gameplay.py <new-scenario.json> --menu travel`. Both start in RealmLorkhan
+with a virtual headset and controllers. Use the installed VR runner with
+owned save/load and its DevBench file mapping for the menu check.
 After the managed run, put its receipt, config and exact input in the trial
 folder as `managed.json`, `config.json` and `scenario.json`. Run
 `python -B development/earn-your-shape/src/test/release/check_travel.py <folder>`
-before discarding the restored runtime. The checker compares walking gain
+before removing the source profile or discarding the restored runtime.
+The checker compares walking gain
 with elapsed time and requires unchanged condition through mounting and riding.
+
+To reproduce the first-meal regression, pass `--first-meal` to
+`actor_scope.py <new-scenario.json>` and register Reserve for the player and
+Faendal. The NPC consumes an apple in the call immediately after enabling
+nutrition. Only the observation can be polled.
 
 For an independent locomotion regression use
 `python -B development/earn-your-shape/src/test/release/movement.py <new-scenario.json>`.

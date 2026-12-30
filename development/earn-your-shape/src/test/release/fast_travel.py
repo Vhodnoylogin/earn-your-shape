@@ -8,6 +8,7 @@ from steps import BASE, PLAYER, Sequence
 
 STABLES = {"Whiterun": "0x00072879", "Riften": "0x00096A46"}
 HORSE = "0x000984AB"  # Skyrim.esm RiftenPlayersHorseRef
+RATES = (0, 25, 50, 100)
 
 
 def menu(q):
@@ -83,6 +84,43 @@ def travel(q, *, vr=False):
     q.call("Same horse has rider", "Actor", "IsBeingRidden", [], True, subject=HORSE)
 
 
+def rate_sweep(q):
+    """Compare mounted travel after the normal arm grace period, without changing game time."""
+    travel(q)
+
+    def ride(tag, city):
+        q.call(tag + " depart mounted", "LPReleaseRead", "Mounted", [{"form": PLAYER}], True)
+        q.call(tag + " travel", "Game", "FastTravel", [{"form": STABLES[city]}])
+        settle_exterior(q, tag, False)
+        q.await_value(tag + " location", city + "Distance", {"min": 0., "max": 1600.})
+        q.await_value(tag + " arrive mounted", "Mounted", True)
+        q.call(tag + " horse", "Actor", "IsBeingRidden", [], True, subject=HORSE)
+        q.call(tag + " combat", "Actor", "IsInCombat", [], False, subject=PLAYER)
+
+    def snapshot(tag):
+        q.call(tag + " day", "Utility", "GetCurrentGameTime", [])
+        q.call(tag + " condition", "LivingPhysique", "GetCondition", [0])
+        q.call(tag + " reserve", "LPReleaseRead", "Reserve", [{"form": PLAYER}])
+
+    # Two more trips at full cost put the arms beyond one day of inactivity.
+    # Turn nutrition on only then so the four measured rides stay above the
+    # food deficit threshold. A muscle loss from hunger would confound the test.
+    q.call("Age at full rate", "LivingPhysique", "SetTravelInactivityPercent", [100], True)
+    ride("Warmup out", "Riften")
+    ride("Warmup back", "Whiterun")
+    q.await_value("Past grace", "ArmCondition", {"min": -.02, "max": -.003})
+    q.call("Enable nutrition for clock comparison", "LivingPhysique", "SetNutritionMode", [1], True)
+    q.await_value("Standalone for timed rides", "Source", "standalone")
+    q.await_value("Start near neutral", "Reserve", {"min": -.002, "max": 0.})
+    for rate, city in zip(RATES, ("Riften", "Whiterun") * 2):
+        tag = f"Ride {rate}%"
+        q.call(tag + " set", "LivingPhysique", "SetTravelInactivityPercent", [rate], True)
+        q.call(tag + " read", "LivingPhysique", "GetTravelInactivityPercent", [], rate)
+        snapshot(tag + " before")
+        ride(tag, city)
+        snapshot(tag + " after")
+
+
 def scenario(case="journey"):
     q = Sequence("travel")
     q.step("Disposable world", "inspect", {"kind": "scene"},
@@ -91,14 +129,14 @@ def scenario(case="journey"):
     q.await_value("Tracked player", "Tracked", True)
     q.call("Ready", "LivingPhysique", "IsReady", [], True)
     q.call("Default rate", "LivingPhysique", "GetTravelInactivityPercent", [], 25)
-    {"menu": menu, "journey": travel}[case](q)
+    {"menu": menu, "journey": travel, "rates": rate_sweep}[case](q)
     return dict(schemaVersion=1, requireSaveCustody=True, cell="QASmoke",
                 name="Earn Your Shape SE fast travel " + case, steps=q.steps)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("menu", "journey"))
+    parser.add_argument("case", choices=("menu", "journey", "rates"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     with args.output.open("x", encoding="utf-8") as out:
