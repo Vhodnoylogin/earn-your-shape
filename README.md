@@ -1,12 +1,14 @@
 # Earn Your Shape
 
-This branch develops **0.4.0**. See the [module map](development/earn-your-shape/docs/architecture.md#one-character-one-timeline)
-for the shared simulator and the Skyrim and MorphBench adapters. The current release is **0.3.1**.
-The screenshots show the same gameplay and menus in **0.3.0**.
+**0.4.0** adds control over fast travel in Skyrim and MorphBench. On foot,
+the journey lightly trains your legs and core. On horseback, the journey
+gives no walking exercise. The update also fixes missed NPC meals immediately
+after a change of nutrition mode. The four body profiles are unchanged from
+0.3.1. Keep your current BodySlide output.
 
-See the [0.4.0 backlog](development/earn-your-shape/docs/backlog.md) for
-community requests and the scope of this update. The game and MorphBench
-continue to use the four body profiles from 0.3.1.
+[0.4.0 checks](development/earn-your-shape/src/test/release/0.4.0.md) ·
+[Community requests](development/earn-your-shape/docs/backlog.md) ·
+[Module map](development/earn-your-shape/docs/architecture.md#one-character-one-timeline)
 
 ![Earn Your Shape cover illustration. The same adventurer is slim on the left and muscular on the right.](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape-Split.png)
 
@@ -14,12 +16,12 @@ Your character builds muscle through movement and combat. Rest long enough
 and the gains fade. With nutrition enabled, meals and activity also change
 body fat.
 
-**[Download 0.3.1](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.1)** ·
+**[Latest published release](https://github.com/Vhodnoylogin/earn-your-shape/releases/latest)** ·
 [Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/198750)
 
-Version 0.3.1 fixes the MO2 Form 43 warning for the optional SkyUI menu.
-Replace the previous installation and keep the same menu selection.
-The quest, scripts, profiles and save format are unchanged.
+Replace the previous installation and keep the same menu selection. The
+optional SkyUI plugin keeps the Form 44 header introduced in 0.3.1.
+Back up your save and matching SKSE co-save before updating.
 
 The cover is an illustration. See the [in-game comparison](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape.png)
 from [Earn Your Shape 0.3.0](https://github.com/Vhodnoylogin/earn-your-shape/releases/tag/v0.3.0).
@@ -67,7 +69,7 @@ Only the player is tracked by default.
 [SkyUI and NPC checks](development/earn-your-shape/src/test/release/actor-scope.md) ·
 [0.3.1 checks](development/earn-your-shape/src/test/release/0.3.1.md) ·
 [0.3.0 SE package checks](development/earn-your-shape/src/test/release/0.3.0-refresh.md) ·
-[Skyrim VR checks](development/earn-your-shape/src/test/release/vr-gameplay.md) ·
+[0.3.0 VR checks](development/earn-your-shape/src/test/release/vr-gameplay.md) ·
 [Original SE tests and photos](development/earn-your-shape/src/test/release/0.3.0.md) ·
 [Previous releases](https://github.com/Vhodnoylogin/earn-your-shape/releases)
 
@@ -101,7 +103,8 @@ went through character creation and retained the tint after a reload.
 Production code and resources live in `development/earn-your-shape/src/main/`.
 Offline tests and inspection scenarios live in `development/earn-your-shape/src/test/`. Generated files are
 kept in ignored `target/` or an explicit external build directory. The development checkout excludes game assets and external SDKs.
-The [GitHub source kit](https://github.com/Vhodnoylogin/earn-your-shape/releases/download/v0.3.1/EarnYourShape-0.3.1-source.zip) contains redistributable build inputs for the 0.3.1 release.
+Use the source kit from the [matching GitHub release](https://github.com/Vhodnoylogin/earn-your-shape/releases)
+for the redistributable build inputs.
 
 See the [architecture](development/earn-your-shape/docs/architecture.md), [build guide](development/earn-your-shape/docs/build.md)
 and [test instructions](development/earn-your-shape/src/test/README.md). The initial configuration is editable JSON.
@@ -137,9 +140,10 @@ for the player or a selected NPC and read cached condition/nutrition snapshots.
 Bounded numerical backpressure retains event receipts; a blocked hit's two actor
 commands are admitted atomically before its receipt is acknowledged. The
 [observed-form event fence](development/earn-your-shape/docs/event-form-boundary.md) rejects stale or
-unknown participant origins. LPIN schema 4 preserves sampled food rules across
-save/load, with readers for schemas 1–3. Newly seen actors can lose an action
-before their first safe sample.
+unknown participant origins. LPIN schema 4 preserves sampled food rules.
+Pending travel uses LPIN schema 5. Readers still accept schemas 1–4.
+LPFT stores the character's travel override. Newly seen actors can lose
+an action before their first safe sample.
 
 ## Architecture and source layout
 

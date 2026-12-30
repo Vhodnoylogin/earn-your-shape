@@ -31,17 +31,20 @@
 
 У каждой группы мышц свой дневной предел нагрузки. После игровых суток без тренировок эта группа начинает терять форму.
 
+В [b]Fast travel inactivity[/b] выберите, какую часть быстрого перемещения учитывать как бездействие. По умолчанию это [b]25%[/b], то есть три часа из двенадцати. Также доступны [b]0%[/b], [b]50%[/b] и [b]100%[/b]. Пешее путешествие немного тренирует ноги и корпус. Поездка верхом такой нагрузки не даёт. Если включено питание, для голода проходят все двенадцать часов.
+
 [center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
 
 [size=4][color=#D0B17A][b]Зависимости[/b][/color][/size]
 
 [list]
-[*][url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] и [url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url].[/*]
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] с включённым BodyMorph. Версии SKSE, Address Library и RaceMenu должны подходить к вашей версии игры.[/*]
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] для настройки в игре.[/*]
+[*][b]SE / AE[/b] — [url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] с включённым BodyMorph.[/*]
+[*][b]VR[/b] — [url=https://skse.silverlock.org/]SKSEVR[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/58101]VR Address Library[/url], ресурсы и скрипты [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] и [url=https://www.nexusmods.com/skyrimspecialedition/mods/156898]RaceMenu VR[/url] (skeevr.dll).[/*]
+[*][url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url] для всех версий игры.[/*]
+[*]Для настройки в игре установите [url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] (SE / AE) или [url=https://www.nexusmods.com/skyrimspecialedition/mods/91535]SkyUI VR[/url] и [url=https://www.nexusmods.com/skyrimspecialedition/mods/27782]Skyrim VR Tools[/url] (VR).[/*]
 [*]Тело с морфами — [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] для мужчин, [url=https://www.nexusmods.com/skyrimspecialedition/mods/198]CBBE[/url] или CBBE [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]3BA[/url] для женщин. В комплекте есть и профиль [url=https://www.nexusmods.com/skyrimspecialedition/mods/31126]BHUNP[/url].[/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] с опцией [b]Build Morphs[/b] для тела и одежды, если они ещё не содержат нужных морфов.[/*]
-[*]Официальный режим выживания Bethesda требуется только для третьего режима.[/*]
+[*]Официальный режим выживания Bethesda требуется только для третьего режима. Для питания в VR выберите [b]Muscle and body fat[/b].[/*]
 [/list]
 
 [center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]

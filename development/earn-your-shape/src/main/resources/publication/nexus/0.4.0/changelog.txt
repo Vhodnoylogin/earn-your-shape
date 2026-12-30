@@ -1,0 +1,5 @@
+Fast travel now gives light exercise to the legs and core when you travel on foot. Riding gives no walking credit.
+
+Set Fast travel inactivity in SkyUI to 0%, 25% (default), 50% or 100%. Hunger follows the full trip. The optional MorphBench editor can simulate both ways of travelling and export the setting.
+
+Fixed an issue that could cause an NPC's first meal after a nutrition mode change to go uncounted. Body profiles are unchanged. No BodySlide rebuild is needed for this update.

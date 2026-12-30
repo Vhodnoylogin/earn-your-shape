@@ -27,7 +27,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect_trial(folder):
+def inspect_trial(folder, *, expected_cell="QASmoke"):
     receipt = read(folder / "managed.json")
     run = Path(receipt["run"]).resolve(strict=True)
     config = read(folder / "config.json")
@@ -41,7 +41,7 @@ def inspect_trial(folder):
     require(after["before"]["sha256"] == sha(before.read_bytes()) and after["difference"]["identical"] and
             after["status"] == "unchanged" and after["snapshot"] == read(before)["snapshot"], "Save drift")
     scenario = read(folder / "scenario.json")
-    require(scenario["requireSaveCustody"] and scenario["cell"] == "QASmoke", "Unexpected world")
+    require(scenario["requireSaveCustody"] and scenario["cell"] == expected_cell, "Unexpected world")
     all_checks = result["checks"]
     require(all(c["result"] in ("passed", "observed") for c in all_checks), "Failed check")
     # The runner can prepend startup checks, separate from the scenario markers.

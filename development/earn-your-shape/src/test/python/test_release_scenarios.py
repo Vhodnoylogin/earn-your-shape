@@ -1,5 +1,6 @@
-"""Offline structure checks for the private SE scenarios. Never start a game here."""
+"""Offline structure checks for private SE and VR scenarios. Never start a game here."""
 import json
+import math
 from pathlib import Path
 import sys
 import unittest
@@ -14,6 +15,7 @@ try:
     import movement
     import photographs
     import smi
+    import vr_gameplay
 finally:
     del sys.path[0]
 
@@ -23,6 +25,79 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_travel_rates_discriminate_inactivity_from_hunger_after_grace(self):
+        steps = fast_travel.scenario("rates")["steps"]
+        self.assertEqual([returned(s) for s in steps if s["name"].endswith("% read")], [0, 25, 50, 100])
+        self.assertEqual(sum(s["args"].get("function") == "FastTravel" for s in steps), 8)
+        self.assertFalse(any(s["args"].get("function") in ("AdvanceTo", "SubmitActivity") for s in steps))
+        values = {}
+        day, arm, reserve = 2.3, -.01, 0.
+        for rate in (0, 25, 50, 100):
+            for when in ("before", "after"):
+                if when == "after":
+                    day += .49
+                    arm = (1. + arm) * math.exp(-.035 * .49 * rate / 100) - 1.
+                    reserve -= .49 / 14.
+                tag = f"Ride {rate}% {when} "
+                values.update({tag + "day": day, tag + "condition": arm, tag + "reserve": reserve})
+        measured = check_travel.measure_rates(values)
+        self.assertAlmostEqual(measured[25]["inactiveHours"], 2.94)
+        self.assertAlmostEqual(measured[0]["hungerHours"], 11.76)
+        for key, bad in (("Ride 0% after reserve", 0.), ("Ride 0% after condition", -.027),
+                         ("Ride 50% after condition", values["Ride 50% before condition"]),
+                         ("Ride 100% after reserve", -.16), ("Ride 25% before day", math.nan)):
+            with self.assertRaises(ValueError):
+                check_travel.measure_rates({**values, key: bad})
+
+    def test_vr_travel_uses_real_markers_without_toggling_survival(self):
+        doc = vr_gameplay.scenario(journey=True)
+        self.assertEqual((doc["startMode"], doc["cell"]), ("new-game", "RealmLorkhan"))
+        self.assertTrue(doc["requireSaveCustody"])
+        steps = doc["steps"]
+        self.assertEqual([s["args"]["args"][0]["form"] for s in steps
+                          if s["args"].get("function") == "FastTravel"], ["0x00096A46", "0x00072879"])
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "Mounted"],
+                         [False, False, True, True])
+        self.assertEqual([s["args"]["command"] for s in steps if s["tool"] == "console"],
+                         ["player.moveto 00072879"])
+        self.assertTrue(all(s.get("guardWorld") for s in steps if s.get("poll")))
+        self.assertFalse(any(s.get("poll") for s in steps if s["args"].get("function") == "FastTravel"))
+        with self.assertRaises(ValueError):
+            vr_gameplay.scenario("travel", journey=True)
+
+    def test_vr_rate_is_changed_between_save_and_load(self):
+        steps = vr_gameplay.scenario("travel")["steps"]
+        self.assertEqual([returned(s) for s in steps if s["args"].get("function") == "GetTravelInactivityPercent"],
+                         [25, 25, 0, 25, 100, 50, 25, 50, 25])
+        self.assertEqual(sum(s["name"] == "Four displayed travel rates" for s in steps), 4)
+        names = [s["name"] for s in steps]
+        self.assertLess(names.index("save_game"), names.index("Reset after save"))
+        self.assertLess(names.index("Rate changed before load"), names.index("load_game"))
+        self.assertLess(names.index("load_game"), names.index("Travel preference restored"))
+
+    def test_travel_rejects_missing_absence_pins_or_unexpected_vr_provider(self):
+        pins = [dict(path="SKSE/Plugins/skee64.dll", absent=True)]
+        rows = [dict(path=path, status="not-found", real=None, sha256=None) for path in
+                (pins[0]["path"], "SKSE/Plugins/OpenCompositeInput.dll", "Root/openvr_api.dll")]
+        def count(files):
+            return check_travel.verify_providers(pins, dict(complete=True, files=files), vr=True)
+        self.assertEqual(count(rows), 3)
+        for bad in (rows[1:], rows[:-1], rows + rows[:1], [*rows[:2], dict(rows[2], real="override")]):
+            with self.assertRaises(ValueError):
+                count(bad)
+
+    def test_first_npc_meal_immediately_follows_the_mode_change(self):
+        steps = actor_scope.scenario(first_meal=True)["steps"]
+        i = next(i for i, s in enumerate(steps) if s["name"] == "Enable NPC nutrition")
+        change, eat, credited = steps[i:i + 3]
+        self.assertEqual(change["args"]["function"], "SetNutritionMode")
+        self.assertEqual(eat["args"]["function"], "EquipItem")
+        self.assertEqual(eat["args"]["self"], {"form": actor_scope.NPC})
+        self.assertFalse(eat.get("poll"))
+        self.assertTrue(credited["poll"])
+        self.assertEqual(credited["args"]["function"], "Reserve")
+        self.assertEqual(credited["args"]["args"], [eat["args"]["self"]])
+
     def test_fast_travel_observes_both_endpoints_and_the_same_horse(self):
         steps = fast_travel.scenario()["steps"]
         self.assertEqual([s["args"]["args"][0]["form"] for s in steps
@@ -43,14 +118,26 @@ class ReleaseScenarios(unittest.TestCase):
         for i, name in enumerate(("Before walk", "After walk", "Before ride", "After ride")):
             for key, value in zip(("mounted", "distance", "calendar", "legs", "core", "arms"),
                                   (i >= 2, 100., (.3, .8, .81, 1.31)[i],
-                                   .007174 if i else 0., .001439 if i else 0., 0.)):
+                                     -math.expm1(-.0072) if i else 0., -math.expm1(-.00144) if i else 0., 0.)):
                 values[name + " " + key] = value
-        self.assertAlmostEqual(check_travel.measure(values)["rideHours"], 12.)
+        log = ("Fast travel admitted: hours=12 walking=true inactivity=25%\n"
+               "Fast travel admitted: hours=12 walking=false inactivity=25%\n")
+        ticks = {.3: 0., .8: 15., .81: 20., 1.31: 35.}
+
+        def measure(readings, text=log):
+            hours = check_travel.trip_hours(text, readings, ticks, sweep=False)
+            return check_travel.measure(readings, hours)
+
+        self.assertAlmostEqual(measure(values)["rideHours"], 12.)
+        for bad_log in (log + log, log.replace("false", "true"), log.replace("12 ", "11 "),
+                        log.replace("25%", "50%"), ""):
+            with self.assertRaises(ValueError):
+                measure(values, bad_log)
         for key, bad in (("Before walk legs", .01), ("After walk legs", 0.), ("After ride legs", .01),
                          ("Before ride mounted", False), ("After walk core", float("nan")),
                          ("After ride distance", 180000.), ("After ride calendar", .81)):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                check_travel.measure({**values, key: bad})
+                measure({**values, key: bad})
 
     def test_fast_travel_menu_observes_native_and_rendered_rates_before_reload_and_reset(self):
         steps = fast_travel.scenario("menu")["steps"]

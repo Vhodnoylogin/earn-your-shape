@@ -31,17 +31,20 @@ Under [b]Applies to[/b], choose [b]Player only[/b], [b]Player and followers[/b] 
 
 Each region has its own daily training limit. After one in-game day without training, that region starts to lose muscle.
 
+In [b]Fast travel inactivity[/b], choose how much of your journey counts as time off training. At the default [b]25%[/b], a 12-hour trip counts as three hours of inactivity. You can also choose [b]0%[/b], [b]50%[/b] or [b]100%[/b]. On foot, you get light exercise for your legs and core. Riding a horse gives no walking credit. With nutrition enabled, hunger still follows all 12 hours.
+
 [center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
 
 [size=4][color=#D0B17A][b]Requirements[/b][/color][/size]
 
 [list]
-[*][url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] and the [url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url].[/*]
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] with BodyMorph enabled. Match SKSE, Address Library and RaceMenu to your game version.[/*]
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] for the in-game settings.[/*]
+[*][b]SE / AE[/b] — [url=https://skse.silverlock.org/]SKSE64[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] with BodyMorph.[/*]
+[*][b]VR[/b] — [url=https://skse.silverlock.org/]SKSEVR[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/58101]VR Address Library[/url], assets and scripts from [url=https://www.nexusmods.com/skyrimspecialedition/mods/19080]RaceMenu[/url] with [url=https://www.nexusmods.com/skyrimspecialedition/mods/156898]RaceMenu VR[/url] (skeevr.dll).[/*]
+[*][url=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist]Microsoft Visual C++ Redistributable (x64)[/url] for all editions.[/*]
+[*]For in-game settings, use [url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url] (SE / AE) or [url=https://www.nexusmods.com/skyrimspecialedition/mods/91535]SkyUI VR[/url] with [url=https://www.nexusmods.com/skyrimspecialedition/mods/27782]Skyrim VR Tools[/url] (VR).[/*]
 [*]A matching body and morphs — [url=https://www.nexusmods.com/skyrimspecialedition/mods/46311]HIMBO[/url] for men, [url=https://www.nexusmods.com/skyrimspecialedition/mods/198]CBBE[/url] or CBBE [url=https://www.nexusmods.com/skyrimspecialedition/mods/30174]3BA[/url] for women. A [url=https://www.nexusmods.com/skyrimspecialedition/mods/31126]BHUNP[/url] profile is also included.[/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/201]BodySlide[/url] with [b]Build Morphs[/b] for your body and outfits, unless they already have matching morphs.[/*]
-[*]Bethesda’s Survival Mode only for the third mode.[/*]
+[*]Bethesda’s Survival Mode only for the third mode. For nutrition in VR, select [b]Muscle and body fat[/b].[/*]
 [/list]
 
 [center][img width=600,height=100]https://staticdelivery.nexusmods.com/mods/1704/images/194796/194796-1791664990-433961669.png[/img][/center]
