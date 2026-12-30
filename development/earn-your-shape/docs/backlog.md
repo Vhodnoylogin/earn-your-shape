@@ -17,9 +17,10 @@ inactivity and fast travel grants no walking credit.
 The [new rules](activity-matrix.md#native-game-clock)
 allow 0%, 25% (default), 50% or 100% of the trip to count towards inactivity.
 A journey on foot gives the legs and core light exercise. Riding gives
-no walking credit. The [SE and MorphBench checks](../src/test/release/0.4.0.md#fast-travel)
-cover the menu and both forms of travel. VR event handling, third-party
-travel systems and long-term balance in normal play remain unverified.
+no walking credit. The [SE, VR and MorphBench checks](../src/test/release/0.4.0.md)
+cover the menu and both forms of travel. The Skyrim checks use the engine's
+fast travel call. Manual map input, third-party travel systems and long-term
+balance in normal play remain unverified.
 
 ### Read hunger from other survival mods
 

@@ -1,0 +1,1 @@
+One installer for Skyrim SE, AE and VR. Choose a starting mode and the optional SkyUI menu. Set how much fast travel counts as inactivity. Keep your previous menu choice and BodySlide output when updating.

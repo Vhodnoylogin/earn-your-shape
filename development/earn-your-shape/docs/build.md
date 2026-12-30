@@ -223,7 +223,7 @@ missing historical fixtures separately.
 The packager rejects incomplete builds, mismatched projection receipts and
 changed dependency notices. It reopens the ZIP and compares all payload hashes.
 Its adjacent manifest records input and payload hashes. See the
-[0.3.1 checks](../src/test/release/0.3.1.md) for game results.
+[0.4.0 checks](../src/test/release/0.4.0.md) for results tied to each tested ZIP.
 
 For the [editor](../../morphbench-plugin/src/main/docs/build.md), use Emscripten
 6.0.13, its runtime notices and the same dependency prefix. In the source
