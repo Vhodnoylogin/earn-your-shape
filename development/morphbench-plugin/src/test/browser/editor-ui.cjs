@@ -81,6 +81,16 @@ async function run(){
 
   await tab("matrix");
   await expand(frame,"activityPanel","morphPanel","rulePanel","profilesPanel","files");
+  if (args["travel-only"] === "true") {
+    await require("./travel-ui.cjs")({ui, nativeDownload, runList, snapshot, check});
+    assert.deepEqual((await sdk("previews.list")).previews, []);
+    assert.deepEqual({scene:await sdk("scene.get"),morphs:await sdk("morphs.get"),view:await sdk("view.get")},mainBefore);
+    assert.deepEqual(report.pageErrors, []);
+    assert.deepEqual(report.failedRequests, []);
+    assert.deepEqual(report.failedResponses, []);
+    report.passed = true;
+    return;
+  }
   if(args["capture-only"]==="true"){
    report.captureOnly=true;
    await screenshot("activity-inputs",frame.locator("#activityMatrix input").first());
