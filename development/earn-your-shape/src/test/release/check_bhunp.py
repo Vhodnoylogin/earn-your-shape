@@ -53,7 +53,7 @@ def inputs(trial, host):
     pinned("skse/plugins/livingphysique.dll")
     config = dict(settings=read(pinned(ROOT + "settings.json")),
                   profiles=[read(pinned(key)) for key in sorted(pins) if key.startswith(ROOT + "profiles/")])
-    require(config["settings"]["femaleProfile"] == "bhunp", "Set femaleProfile to bhunp in the test mod")
+    require(config["settings"]["femaleProfile"] == "bhunp", "Expected the BHUNP profile in the separate EYS configuration")
     profile, = [p for p in config["profiles"] if p["id"] == "bhunp"]
     names = {o["name"] for o in profile["outputs"]}
     exclusive = names - {row["output"] for row in profile["matrices"]["athletic"]["rows"]}

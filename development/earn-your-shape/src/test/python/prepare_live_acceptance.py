@@ -1,4 +1,4 @@
-"""Prepare bounded LP scenarios and explicit configuration overlays without installing or launching."""
+"""Prepare three diagnostic plans and expected values without emitting installable EYS files."""
 from __future__ import annotations
 
 import argparse
@@ -138,7 +138,8 @@ def main() -> None:
     settings = json.loads((ROOT / "src/main/resources/settings.json").read_bytes())
     actors = dict(player=False, companions=False, otherNPCs=True)
     settings["actors"] = actors
-    profiles = [json.loads(path.read_bytes()) for path in sorted((ROOT / "src/main/resources/profiles").glob("*.json"))]
+    profile_paths = sorted((ROOT / "src/main/resources/profiles").glob("*.json"))
+    profiles = [json.loads(path.read_bytes()) for path in profile_paths]
     profiles = [profile for profile in profiles if profile["supported"]]
     config = dict(settings=settings, profiles=profiles)
     nutrition = copy.deepcopy(config)
@@ -229,22 +230,20 @@ def main() -> None:
 
     for name, scenario in scenarios.items():
         write(output / name / "scenario.json", scenario)
-        selected = nutrition if name == "nutrition-cap-and-food" else config
-        destination = output / name / "configuration"
-        write(destination / "settings.json", selected["settings"])
-        for profile in profiles:
-            write(destination / "profiles" / (profile["id"] + ".json"), profile)
     write(output / "compiled-oracles.json", dict(muscle=muscle_expected, nutrition=nutrition_expected))
-    write(output / "preparation.json", dict(prepared=True, installed=False, gameLaunched=False,
+    write(output / "preparation.json", dict(prepared=True, installed=False, gameLaunched=False, diagnosticOnly=True,
+        scenePlugin=FIXTURE_PLUGIN,
         sourceTemplate=str(arguments.template), templateSha256=hashlib.sha256(arguments.template.read_bytes()).hexdigest(),
         nativeCli=str(arguments.native_cli), nativeCliSha256=hashlib.sha256(arguments.native_cli.read_bytes()).hexdigest(),
         stockSettingsSha256=hashlib.sha256((ROOT / "src/main/resources/settings.json").read_bytes()).hexdigest(),
-        explicitOverrides=dict(actors=actors,
-                               nutritionModeForFoodScenario="standalone"),
-        scenarios={name: dict(steps=len(data["steps"]), maximumMinutes=5) for name, data in scenarios.items()},
+        stockProfileSha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in profile_paths},
+        requiredActors=actors,
+        scenarios={name: dict(steps=len(data["steps"]), maximumMinutes=5,
+                              nutritionMode="standalone" if name == "nutrition-cap-and-food" else settings["nutrition"]["mode"])
+                   for name, data in scenarios.items()},
         reviewRequired=["Verify the two current actor reference/base identities and fresh inactive fixture records",
-                        "Use separately copied profile and staged stock-derived configuration, never the arms-only zero fixture",
-                        "Verify configured DevBench 1.36 Papyrus signatures and execute existing schema validation",
+                        "Keep diagnostic options outside the scene and check the original EYS resource providers",
+                        "Verify the installed DevBench Papyrus signatures and validate the plan before use",
                         "Combat needs actual AI/collision enabled, a landed damaging hit and automatic training; API injection does not qualify hit capture",
                         "Food and potion must actually leave inventory; a failed consumption is unavailable evidence, not event rejection",
                         "No chronological age parameter or fabricated age source is introduced"]))

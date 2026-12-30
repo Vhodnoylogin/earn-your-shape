@@ -1,6 +1,7 @@
 # Actor integration qualification fixture
 
-This original, test-only fixture is separate from the runtime package. It has
+Build [test_EYS_ActorIntegration.zip](../../scenes/README.md) for this scene.
+The standalone archive contains its own ESP and quest script. It has
 two persistent stationary male humanoids in QASmoke and one startup quest. The
 quest waits at most 120 half-second updates for loaded actors, a connected
 Earn Your Shape provider and tracked actor states. It freezes only its two
@@ -20,6 +21,12 @@ existing physiological state during this narrow case. A successful read of the
 or automatic crafting capture. The artificial 100-unit integration action is a
 bounded API test, not 100 game crafting actions.
 
+The archive builder reads the shared actor and cell source from a pinned
+CLAW Git tree. It creates new, initially enabled EYS references. No disabled
+CLAW pair or second ESP belongs in this scene.
+
+## Alternative template from a local master
+
 `recipe.json` contains only original field edits and vanilla template identities.
 `build.py` reads the owner's external Skyrim.esm, creates an external seed with
 the two own NPC bases/references, serializes it to generated Spriggit YAML, adds
@@ -33,16 +40,16 @@ ignored target; third-party game payloads are never committed here.
 python development/earn-your-shape/src/test/fixtures/actor-integration/build.py --out <NEW-BUILDS-DIR> \
   --esm <OWNER-SKYRIM.ESM> --compiler <CAPRICA.EXE> --spriggit <SPRIGGIT.EXE> \
   --flags <TESV_PAPYRUS_FLAGS.FLG> --import-path <VANILLA-PSC-DIR> \
-  --api <REPOSITORY>/src/main/papyrus/LivingPhysique.psc \
+  --api <REPOSITORY>/development/earn-your-shape/src/main/papyrus/LivingPhysique.psc \
   --translation-cache <EXISTING-Spriggit.Yaml.Skyrim/0.41.0>
 ```
 
 The optional translation cache is copied into the isolated build TEMP; no tool
 installation or live files are changed. The builder emits `build-report.json`
 with input/output hashes, command logs, exact local identities and verification
-facts. Its package contains only the fixture ESP/PEX. Install separately under
-the coordinated Polygon/Foundation slot; this builder never installs, starts a
-game, writes MO2 or submits an order.
+facts. Its package contains only the fixture ESP/PEX. Keep this alternative
+build separate from the archived template and record which one was used.
+All future installation and game checks use the shared launch queue.
 
 Resolve final full reference/base IDs from the actual installed load order.
 Local bases are 000800/000801, persistent references 000900/000901, quest 000820.

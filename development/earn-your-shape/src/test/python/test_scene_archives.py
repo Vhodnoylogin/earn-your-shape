@@ -1,7 +1,9 @@
 """Offline scene selection, helper signatures and archive isolation."""
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -124,6 +126,38 @@ class ScenePackaging(unittest.TestCase):
                 build_scenes.write_scene(Path(directory), "Observation",
                                          {"Scripts/LPReleaseRead.pex": pex(b"NiOverride")})
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+
+@unittest.skipUnless(os.environ.get("LP_SCENE_NATIVE"), "Set LP_SCENE_NATIVE to the offline workbench CLI")
+class SceneDiagnostics(unittest.TestCase):
+    def test_reports_do_not_stage_eys_resources(self):
+        cli = os.environ["LP_SCENE_NATIVE"]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            template = root / "template.json"
+            template.write_text(json.dumps({"schemaVersion": 1, "fixture": {
+                "saveStem": "synthetic", "essSha256": "a" * 64, "skseSha256": "b" * 64}}))
+            plans = root / "plans"
+            oracle = root / "actor"
+            for script, args in (
+                ("prepare_live_acceptance.py", ["--template", template, "--native-cli", cli, "--output", plans]),
+                ("actor-integration-oracle.py", ["--native", cli, "--output-dir", oracle]),
+            ):
+                subprocess.run([sys.executable, "-B", TEST / "python" / script, *args],
+                               check=True, stdout=subprocess.PIPE, timeout=30)
+            prep = json.loads((plans / "preparation.json").read_bytes())
+            self.assertEqual(prep["scenePlugin"], "test_CLAWLPRegression.esp")
+            modes = {"combat-capture": "off", "eligibility-and-displacement": "off",
+                     "nutrition-cap-and-food": "standalone"}
+            self.assertEqual({k: v["nutritionMode"] for k, v in prep["scenarios"].items()}, modes)
+            self.assertFalse(prep["requiredActors"]["player"])
+            pair = json.loads((oracle / "oracle.json").read_bytes())
+            self.assertTrue(pair["requiredActors"]["player"])
+            self.assertNotEqual(pair["trainedMorphs"], pair["controlMorphs"])
+            self.assertTrue(all("config" not in req for req in pair["requests"]))
+            expected = {"template.json", "actor/oracle.json", "plans/preparation.json", "plans/compiled-oracles.json"}
+            expected.update(f"plans/{name}/scenario.json" for name in modes)
+            self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}, expected)
 
 
 if __name__ == "__main__":

@@ -1,23 +1,23 @@
 # First actor integration game check
 
-Status: offline preparation only. No installed input identities, released order
-or Skyrim acceptance follow from this document. Respect Skyrim-Foundation's
-current shared preparation hold before any game, MO2, profile or install writes.
+This is an offline plan. A live check needs its own authorized, disposable
+test profile and the shared launch queue.
 
-Use the autonomous fixture under `../../src/test/fixtures/actor-integration`. It has two own
+Use [test_EYS_ActorIntegration.zip](../../src/test/scenes/README.md). It has two
 persistent humanoid actors and a bounded startup quest. The quest invokes
 `SubmitActivityFor(trained, "smithing", 100.0)` once after readiness, observes
 cached condition, and traces control/player invariance. It must report refusal,
 missing readiness or timeout explicitly. Merely starting Skyrim/entering QASmoke
 is preparation, not a factual mod-test checkpoint.
 
-Stage the actual numerical oracle, without Python formulas:
+Compute the numerical expectations with the native CLI in a fresh directory.
 
 ```text
 python development/earn-your-shape/src/test/python/actor-integration-oracle.py --native <built-workbench-cli.exe> --output-dir <external-stage>
 ```
 
-The fixture uses ordinary non-teammate NPCs. Its configuration enables
+The only generated file, `oracle.json`, is an external report. The fixture
+uses ordinary non-teammate NPCs. The diagnostic configuration enables
 `player` and `otherNPCs`, disables `companions` and nutrition, and uses
 the distributed matrices, rates and profiles. Both fixtures are male, so the expected
 profile is the configured HIMBO. The native CLI computes neutral and one-submission
@@ -25,12 +25,11 @@ results. The arbitrary zero oracle day is valid only for a fresh game/fixture
 that remains within initial regional grace; use a fresh pinned fixture/save and
 do not replay the quest's action on a previously trained actor.
 
-After settled coordination, the origin owns a pinned subject package, fixture,
-installed settings/profile/body/TRI/SKSE/RaceMenu/runtime identities and actual
-reference/base IDs from the current load order. Polygon owns its separately
-qualified tool platform and copied-profile/launch/restoration lifecycle. Do not
-guess load-order prefixes, insert provider versions into a schema-2 subject, or
-use unsupported Papyrus script/function selectors in a semantic subject plan.
+Install EYS and each dependency separately from its original archive. Record
+the scene ZIP hash, active providers for the settings, profiles, body, TRI,
+SKSE and RaceMenu, and the reference/base IDs from the actual load order.
+Keep all diagnostic options outside the scene. Runs with overrides cannot
+qualify the release installer.
 
 Independent existing subject semantics can read actual SKEE key storage:
 

@@ -3,18 +3,21 @@
 `development/earn-your-shape/src/test/python/prepare_live_acceptance.py` generates three independent scenarios
 for the current two disabled, persistent male regression actors. It reads an
 explicit existing scenario as the immutable save/cell template, validates the
-save identities, and writes plans plus configuration overlays into a fresh
-external build directory. It does not install mods, modify a manager or launch
-Skyrim. Each scenario requires an independently authorized owned session and a
-fresh load of that fixture. Its local bound is five minutes.
+save identities, and writes three plans, their numerical expectations and a
+summary of required settings. No product files are staged. Use the shared
+launch queue and a fresh load of that fixture for each authorized session.
+Each case is bounded to five minutes.
 
-The current fixture is `test_CLAWLPRegression.esp`, references `0x0D000900` and
-`0x0D000901`, bases `0x0D000800` and `0x0D000801`. Pass `--references` and `--bases`
-for another qualified load order. The native world observer checks exact disabled
+The scene is the standalone CLAW regression archive containing only
+`test_CLAWLPRegression.esp`. These plans use the two initially disabled references.
+Keep the [EYS startup quest](../actor-integration/README.md) out of this profile.
+The historical defaults are references `0x0D000900` and `0x0D000901`, bases
+`0x0D000800` and `0x0D000801`. Pass `--references` and `--bases` for the actual
+load order. The native world observer checks exact disabled
 reference/base identity before Enable. The platform actor domain then checks its
 enabled incarnation, sex and loaded model; it cannot identify a disabled actor.
 The operator must verify the exact fixture, installed DLL/PEX/body identities,
-DevBench 1.36 Papyrus contract and restored environment before a run. Schema
+DevBench Papyrus contract and restored environment before a run. Schema
 validation of a generated plan establishes structure rather than live capability.
 Public LP/Actor reads use one bounded eight-second settlement followed by one
 assertion. The current executor's restricted Papyrus polling list stays intact.
@@ -25,13 +28,13 @@ Example preparation from the native repository root
 python development/earn-your-shape/src/test/python/prepare_live_acceptance.py --template <current-owned-scenario.json> --output <fresh-workspace-Builds-directory>
 ```
 
-Install only the generated `configuration/settings.json` and four profiles into
-a separately copied test profile. The settings are taken from production source
-and override `actors` to player=false, companions=false, otherNPCs=true. Both
-fixture actors belong to the ordinary NPC scope. Only the
-nutrition case also overrides nutrition.mode to standalone. Production settings
-remain unchanged. The existing arms-only exact-zero fixture is incompatible with
-these plans because it omits stock activities and regional/nutrition mappings.
+The generated JSON is for the runner and reviewer. Install EYS and its
+dependencies separately from their original archives. The private diagnostic
+assumptions in `preparation.json` require player=false, companions=false and
+otherNPCs=true. Both actors are ordinary NPCs. Nutrition is off except in the
+standalone food case. Any required non-default settings belong to the isolated
+subject configuration outside the scene. These overrides do not qualify a
+release. Retain the stock profiles and activity mappings.
 
 ## Actual combat capture
 
@@ -93,7 +96,7 @@ werewolf feeding or per-item nutritional values.
 ## Evidence
 
 Generated `preparation.json` records exact template, native oracle and stock
-settings hashes, explicit overrides, case bounds and remaining preflight work.
-`compiled-oracles.json` contains full actual C++ responses. The raw game reports
-must retain API returns, SKEE storage, actual combat/item witnesses, native log and
-restoration outcome. No screenshots or aesthetic review are required here.
+settings and profile hashes, required options, case bounds and preflight work.
+`compiled-oracles.json` contains the C++ responses. Retain the observed API
+returns, SKEE values, actual combat/item outcomes and restoration result in the
+test summary. Discard transient logs after successful restoration.

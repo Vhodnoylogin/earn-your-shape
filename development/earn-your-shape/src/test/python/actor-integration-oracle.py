@@ -1,8 +1,7 @@
-"""Stage NPC integration settings and expected SKEE values using the native core.
+"""Calculate expected SKEE values without shipping settings or profiles in the scene.
 
-No game, MO2, order submission or independent Python simulation is involved.
-Actual installed form identities and platform qualification must be supplied
-later, after the shared installation reservation is available.
+The CLI only evaluates the model. Runtime identities and observed values are
+separate evidence from a future authorized session.
 """
 from __future__ import annotations
 
@@ -53,13 +52,11 @@ def main() -> None:
     requests.append({**prefix, "op": "activity", "state": responses[0]["state"],
                      "day": 0, "activity": "smithing", "units": 100})
     responses.append(call(requests[1]))
-    output.mkdir(parents=True, exist_ok=True)
-    staged = output / "settings.json"
-    staged.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    output.mkdir(parents=True, exist_ok=False)
     oracle = {
-        "schemaVersion": 1, "status": "offline-staged-not-installed-not-submitted",
+        "schemaVersion": 2, "status": "offline", "diagnosticOnly": True,
         "sourceSettings": {"path": str(settings_path), "sha256": sha(settings_path)},
-        "settings": {"path": str(staged), "sha256": sha(staged)},
+        "requiredActors": settings["actors"], "nutritionMode": settings["nutrition"]["mode"],
         "native": {"path": str(native), "sha256": sha(native)},
         "profiles": [{"path": str(path), "sha256": sha(path)} for path in profile_paths],
         "profile": settings["maleProfile"], "activity": "smithing", "units": 100,
@@ -68,12 +65,13 @@ def main() -> None:
                  "No automatic craft detection or visual quality claim.",
         "storageTolerance": 0.000001,
         "controlMorphs": responses[0]["morphs"], "trainedMorphs": responses[1]["morphs"],
-        "requests": requests, "responses": responses,
-        "liveRequirements": ["Foundation settled clearance and an exclusive installation window",
+        "requests": [{k: v for k, v in request.items() if k != "config"} for request in requests],
+        "responses": responses,
+        "liveRequirements": ["Disposable test profile and the shared launch queue",
                              "Actual installed fixture/reference/base identities from current load order",
                              "Pinned DLL/PEX/settings/profile/body TRI/SKSE/RaceMenu/runtime inputs",
-                             "Polygon actor/SKEE observation mapping qualified for the exact platform",
-                             "Owner-authorized bounded launch, restoration and raw evidence collection"],
+                             "Independent actor and SKEE reads on the exact platform",
+                             "Verify save custody, restoration and queue closure"],
     }
     destination = output / "oracle.json"
     destination.write_text(json.dumps(oracle, indent=2) + "\n", encoding="utf-8")

@@ -16,7 +16,7 @@ def main() -> int:
     suffix = ".exe" if os.name == "nt" else ""
     cli = (args.native / ("earn-your-shape-workbench-cli" + suffix)).resolve(strict=True)
     inspector = (args.native / ("earn-your-shape-cosave-inspect" + suffix)).resolve(strict=True)
-    for group in ("SWIMMING", "FOOD_RESERVE", "PHOTO", "FOUR_BODY_PHOTO", "DRY_MOTION",
+    for group in ("SCENE", "SWIMMING", "FOOD_RESERVE", "PHOTO", "FOUR_BODY_PHOTO", "DRY_MOTION",
                   "INVENTORY_CHECKPOINT"):
         os.environ[f"LP_{group}_NATIVE"] = str(cli)
     for group in ("FOOD_RESERVE", "INVENTORY_CHECKPOINT"):
