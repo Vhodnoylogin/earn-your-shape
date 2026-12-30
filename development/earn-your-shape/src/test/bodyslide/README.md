@@ -15,15 +15,22 @@ last three are `EYS_Trapezius`, `EYS_Hamstring` and `EYS_ThighTaper`.
 | CBBE 2.0.3 | 13,554 / 26 | 121 → 143 | 0.00004052 |
 | CBBE 3BA 2.48 | 16,277 / 49 | 132 → 154 | 0.00003998 |
 
+At both actor weights, the stock 3BA body carries all 121 CBBE slider
+names plus 11 more. Both bind to the same 26 bones, with 23 additional
+bindings on 3BA, including Breast01, Breast02 and Breast03 on each side.
+Shared names do not imply matching vertex indices. Use the TRI built
+for each corresponding NIF.
+
 [endpoints.py](endpoints.py) reads the reference profiles from the **shipped**
 0.3.1 SE installer (`b86dae832570a2812aec70169cc9826c1d02871d9a1361fac478a5f39d1b966d`).
 It applies them to the stock zero builds. The other side uses the generated
 standard profiles and local zero builds. The native kernel is compared with
-the corresponding editor WASM on each side. Six states at weights 0 and
-100 cover neutral, depleted, trained, surplus, both maxima and training
-with low reserves. A separate 1,200-day idle check reaches the depleted
-state. All 192 position hashes, including garment parts, matched the
-independent inputs used for the multi-angle comparison after a second build.
+the corresponding editor WASM on each side. Seven states at weights 0
+and 100 cover neutral, depleted, trained, surplus, both maxima, training
+with low reserves and low muscle with high reserves (`soft`). A separate
+1,200-day idle check reaches the depleted state. All 192 position hashes
+for the first six states, including garment parts, matched the independent
+inputs used for the multi-angle comparison after a second build.
 
 The following cross sections use model units at weight 100. Depleted
 means all six muscle inputs and reserves at −1. Trained means muscles
@@ -41,12 +48,12 @@ The depleted HIMBO forearm measured 17.061, 17.350 and 17.497 at 25%,
 At both actor weights, [ranges.py](ranges.py) checked the 80% response
 against the full authoring limits in the sweep described below. The
 smallest conservative face estimate at the technical limit was 0.0044105.
-An additional static triangle intersection check on the six states for
-both projects at weights 0, 25, 50, 75 and 100 (linear interpolation)
-found no non-adjacent body self-intersections in 180 samples. The body
-and integrated garments intersect in both the original and local builds,
-including at rest. These checks cannot certify clothing fit, in-game
-lighting or behaviour under animation.
+The [surface test](intersections.py) in Blender 5.3.1 checked the original, playable and
+authoring shapes in all seven states at weights 0, 25, 50, 75 and 100
+(linear interpolation). No non-adjacent body faces intersected in the
+315 samples. The body and integrated garments intersected in every
+sample, including the unmodified neutral builds. These static checks
+cannot certify clothing fit, in-game lighting or behaviour under animation.
 
 Two packages produced the same 15-file generator ZIP, SHA-256
 `9cd90b5867eda4a116afd3e7a265c9b2fe871c9c2b07acad49d65ecdfc428121`.
@@ -228,6 +235,18 @@ if ($LASTEXITCODE) { throw 'Range projection or geometry check failed' }
 & $python -B "$test/endpoints.py" --host $mb --results $results --native $native --editor $editor --installer $installer --original-editor $shippedEditor
 if ($LASTEXITCODE) { throw 'Stock and experimental comparison failed' }
 ```
+
+For the optional surface check, add `--blender (Get-Command blender).Source`
+to the last command. To also [render](reference_views.py) the comparison
+locally, append `--render low muscle fat together fit soft rest` or a
+subset of these states. Keep `$results/views` absent before rendering.
+The Blender worker reads temporary local arrays that the checker removes
+on exit. Only the selected WebP views remain. Keep these local.
+
+The full comparison has 312 views at four angles. Both sides use the
+same neutral frame after the position check. Repeating `--render soft rest`
+produced 72 views. All 24 neutral silhouettes matched at the 50% opacity
+threshold. Expect small shading differences across renders.
 
 The checker reads both BODYTRI references and compares actual vertices
 and topology. For the existing preset, compare its NIF difference to
