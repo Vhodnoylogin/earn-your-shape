@@ -54,7 +54,7 @@ when continuing a save that already has the menu.
    the body and outfits for your preset. Vanilla bodies and plain UNP
    Renewal have no supported profile.
 3. Open **EarnYourShape-0.4.0-SE.zip** in the mod manager. The installer sets an
-   initial mode. Keep the recommended SkyUI menu to change both options in game. To use it,
+   initial mode. Keep the recommended SkyUI menu to change all three settings in game. To use it,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save
    already uses it. Replace any older installation in full. CLAW and MorphBench are optional and run independently.
@@ -74,8 +74,19 @@ hits add training. Skill, armour and carried weight do not multiply it.
 The six regions are arms, shoulders, chest, core, back and legs. Each has a
 daily load limit of 1 by default. After the last positive activity each region
 has one game day of grace. Longer inactivity can lower it below the starting
-shape. Waiting, sleeping and fast travel advance game time without granting
-exercise. This system models condition, independent of character age.
+shape. Waiting and sleeping advance game time without granting exercise.
+This system models condition, independent of character age.
+
+In **General → Fast travel inactivity**, choose how much of a player's
+journey counts as inactivity. The options are **0%, 25% (default), 50%**
+and **100%**. A 12-hour trip at 25% counts as three hours of inactivity.
+Hunger still advances for all 12 hours. Without SkyUI, set
+`travelInactivityPercent` in `settings.json`.
+
+Fast travel on foot also gives light exercise to the legs and core on
+arrival. Each game hour counts as ten seconds of regular walking, up to
+six minutes per trip. Normal daily limits apply. Riding gives no walking
+exercise.
 
 In **General → Applies to**, choose **Player only**, **Player and followers**
 or **Player and all NPCs**. The last option includes followers. Every actor
@@ -102,9 +113,9 @@ Configuration → Earn Your Shape → General → Mode** after SkyUI registers i
 | Muscle and body fat | `standalone` | Food replenishes reserves. Time and exercise spend them. |
 | Muscle and body fat (Survival) | `survival` | Official Survival Mode controls the player's hunger. |
 
-Both menu choices belong to the save. Use SkyUI's default action on one
+All three menu choices belong to the save. Use SkyUI's default action on one
 selector to restore that setting from the last loaded file. A successful
-`ReloadConfiguration()` reloads the file and resets both selectors.
+`ReloadConfiguration()` reloads the file and resets all three selectors.
 
 Standalone starts with three portions per day for maintenance, before
 exercise. Ordinary food adds one abstract portion per consumption event.

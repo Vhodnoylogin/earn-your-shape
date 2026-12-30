@@ -40,7 +40,7 @@
               <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
             <plugin name="SkyUI configuration menu">
-              <description>Choose how food affects your body and who trains in each save. You can change both settings in game. Requires SkyUI. Enable LivingPhysiqueMCM.esp after SkyUI. Keep this option if your save already uses the menu.</description>
+              <description>Choose how food affects your body, who trains and how much fast travel time counts as inactivity. You can change these settings in game for each save. Requires SkyUI. Enable LivingPhysiqueMCM.esp after SkyUI. Keep this option if your save already uses the menu.</description>
               <files>
                 <folder source="20 SkyUI" destination="" />
               </files>

@@ -45,7 +45,15 @@ The last completed result remains available until a new run succeeds.
 | Combat | Counted events such as hits | None |
 | Smithing and custom integrations | Events submitted by the integration | None |
 | Еда | Whole food items, each worth `foodPortion` portions | None |
+| Быстрое перемещение пешком | Game hours | Advances the clock and adds light walking on arrival |
+| Быстрое перемещение верхом | Game hours | Advances the clock without walking |
 | Пауза | Game hours, days or minutes, as selected | Advances the clock |
+
+For a direct comparison, run the same number of hours on foot and on
+horseback. Select 0%, 25% (default), 50% or 100% for the share counted
+towards inactivity. The exported `travelInactivityPercent` applies to
+both trips. Hunger always uses the full interval. Each hour on foot
+counts as ten seconds of walking up to six minutes per trip.
 
 Run the default list to see the effect of swimming for 600 seconds each day
 for 30 days. The first row advances one day. The second row applies the swim.

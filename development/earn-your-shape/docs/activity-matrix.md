@@ -132,9 +132,21 @@ supported. Movement quantity is measured separately in real seconds: changing
 the game's timescale changes calendar progression, not the measured seconds of
 locomotion per observation.
 
-Sleep, waiting and fast travel can advance the calendar without submitting
-exercise. Their elapsed time is considered on the next eligible simulation
-tick; they grant no invented movement load. Paused menus do not submit training.
+Sleep and waiting advance the calendar without exercise. Paused menus
+do not submit training. A scripted teleport alone has no walking credit.
+
+For the player, an identified fast trip counts 0%, 25% (default), 50% or
+100% of the journey towards muscle inactivity. The exempt fraction shifts
+the per-region inactivity clock. Nutrition, the calendar and daily quotas
+still use elapsed game time. A 48-hour ride at 25% counts as 12 hours of
+inactivity and 48 hours of nutrition.
+
+On foot, the arrival also applies the installed walk row once. Each game
+hour gives ten seconds of equivalent walking, capped at 360 seconds per
+trip, subject to normal growth and daily limits. Riding and uncertain
+mount state give no walking exercise. The game adapter bounds the trip
+by elapsed calendar time still unaccounted for at arrival.
+
 Closing the application does not independently advance the saved game calendar.
 The default sampling interval is one real second and morph reconciliation is
 every five real seconds. These are polling/write intervals, not the duration of

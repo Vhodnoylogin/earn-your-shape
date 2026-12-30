@@ -49,7 +49,10 @@ Open **Mod Configuration → Earn Your Shape → General** in the
 [SkyUI menu](development/earn-your-shape/docs/mcm.md). **Mode** controls nutrition.
 **Applies to** includes only the player, the player and current followers,
 or the player and all eligible NPCs. Each actor has independent progress.
-Both choices are saved with the character. The menu is recommended.
+**Fast travel inactivity** counts 0%, 25% (default), 50% or 100% of travel
+time towards muscle loss. Walking gives a little exercise to the legs and
+core. Riding gives none. Hunger follows the full clock. All three choices
+are saved with the character. The menu is recommended.
 The no-menu option works without an ESP or SkyUI.
 If updating a save that already uses the menu, keep it installed.
 

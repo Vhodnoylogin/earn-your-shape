@@ -6,7 +6,7 @@ filename, form ID and script name are stable across the change of title.
 
 LivingPhysiqueMCM is an optional regular ESP and authored PEX component. It has
 one start-game-enabled quest, one vanilla player alias using SkyUI's existing
-SKI_PlayerLoadGameAlias and a General page with two separate selectors.
+SKI_PlayerLoadGameAlias and a General page with three separate selectors.
 
 Both TES4 and QUST use record version 44. MO2 checks the little-endian
 version at byte 20 of the TES4 header. The HEDR value (1.71) is a separate
@@ -34,6 +34,13 @@ high-process actors, supported bodies and the existing scheduling limits.
 Losing eligibility pauses progress and clears the mod's RaceMenu contribution.
 Returning to the selected group resumes that actor's saved progress.
 
+**Fast travel inactivity** selects the fraction of a player's journey
+that counts towards muscle inactivity. Choose 0%, 25%, 50% or 100%.
+The initial value comes from `travelInactivityPercent` in `settings.json`
+(default 25). The choice persists in the current save. Reset restores
+the configured value. [Travel rules](activity-matrix.md#native-game-clock)
+explain walking, mounted travel and hunger.
+
 The native DLL and JSON
 configuration work without SkyUI or this component. The menu component requires
 SkyUI's runtime scripts; leave its ESP disabled when SkyUI is absent. Its plugin
@@ -56,9 +63,12 @@ hunger timing, physiological balance, or AE/VR acceptance. See
 
 ## Save and reset
 
-A menu selection is local to the current save. Default on either selector
+A menu selection is local to the current save. Default on any selector
 restores just that field from the last successfully loaded file. Explicit
-`ReloadConfiguration()` reads the file again and resets both selectors.
+`ReloadConfiguration()` reads the file again and resets all three selectors.
+LPFT stores the travel rate as a single percentage byte, including an
+explicit zero. If absent, the configured value applies. Invalid rates,
+duplicate records and unsupported versions fail the same validation as LPSC.
 The new LPSC record stores one byte (0, 1 or 2, version 1). Without LPSC
 the installed actor flags apply, including on older saves. A custom combination
 displays **Custom (settings.json)** and reads as 3. Opening the list leaves it
@@ -69,7 +79,7 @@ The native DLL stores an applied nutrition choice in the per-save LPNM record.
 It applies that mode before the first safe game task admits observations or
 advances restored actor state. A new game uses the current JSON configuration.
 Successful JSON reload clears the choice and stores file authority for future
-loads. Other settings continue to come from JSON. A failed reload preserves the
+loads. Settings without a saved override come from JSON. A failed reload preserves the
 applied mode and its authority.
 
 The menu still reads the applied mode after an ordinary selection and displays
@@ -92,9 +102,10 @@ replacement, time boundary and projection token path. An equal explicit choice
 records its authority without adding a time boundary. JSON reload
 uses that same existing replacement body. Earlier accepted actions retain their
 rules, and old result tokens cannot publish against the new configuration.
-Actor selection uses the same replacement path, including the batch admission
+Actor and travel selection use the same replacement path, including the batch admission
 boundary. A true setter result means queued. Read back the applied values
-through GetActorScope and GetNutritionMode. No VM thread accesses actors or SKEE.
+through GetActorScope, GetTravelInactivityPercent and GetNutritionMode.
+No VM thread accesses actors or SKEE.
 
 Fitness continues under the existing enabled/actor selection rules. Off hides
 nutrition contributions and preserves reserve. Standalone selects only LP's
