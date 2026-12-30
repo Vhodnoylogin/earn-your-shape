@@ -67,6 +67,37 @@ energy cost. Stop on combat, interruption, moving away or loading. Restore
 control and never force the VR camera. Test a single optional placement
 before proposing any world edits. No global Workout power.
 
+### Repetition contract
+
+A station has a single occupant. Bind a session to the actor, reference
+and world generation on activation. One complete repetition goes from
+rest to effort and back to rest. On SE use authored animation events.
+For VR offer controller activation and an explicit return action with
+a visible equipment animation. A future tracked interaction may replace
+this input only if it reliably detects both end stops. Never move the
+player's head, lock the camera or require a physical push-up.
+
+Count once on return. Mark the session and repetition number consumed
+before sending an activity. Ignore delayed or repeated completion events,
+another actor's input and callbacks from a previous session. For a lift
+use arms, shoulders and back, for a press use chest, arms and core.
+Calibrate against ordinary gameplay before setting numerical weights.
+A station uses a single completion signal, never a second hit award.
+For a dummy choose either confirmed engine hits or a dedicated detector
+per target, never both. Keep separate alternating strikes distinct.
+
+Cancel on a new world, lost device tracking, lost actor, interruption,
+combat or leaving the interaction area. Drop unfinished effort, free
+the station and restore only controls changed by this interaction.
+Do not resume a half-completed repetition after loading. A rejected
+submission earns nothing and cannot be retried by a stale callback.
+
+Acceptance in each edition requires one award for a completed cycle,
+two for two cycles, none for half a cycle or repeated activation alone,
+no extra award for duplicated callbacks and no stuck controls on cancel.
+On VR repeat with both hands, loss of tracking and controller-only input.
+This design introduces no new gameplay asset or dependency in 0.5.0.
+
 ## Automatic portions
 
 A read-only scan of the base SE Skyrim.esm ALCH group found 76 food-flagged

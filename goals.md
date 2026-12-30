@@ -34,7 +34,9 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "VR"
     ],
     "completedAt": "",
-    "acceptance": "Show six signed conditions, daily loads, last training, grace remaining, 24-hour changes, reserve, active source and limits on growth. Distinguish unavailable history from zero."
+    "acceptance": "Show six signed conditions, daily loads, last training, grace remaining, 24-hour changes, reserve, active source and limits on growth. Distinguish unavailable history from zero.",
+    "workBranch": "dev/condition-menu",
+    "checkpoint": "095a30f"
   },
   {
     "id": "EYS-BALANCE",
@@ -47,7 +49,9 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "VR"
     ],
     "completedAt": "",
-    "acceptance": "Slow, Balanced, Fast and Custom. Adjust gain, loss, grace, daily cap, fat gain and loss, energy use, nutrition influence and player/NPC multipliers. Preserve custom ratios and verify save, reload and reset."
+    "acceptance": "Slow, Balanced, Fast and Custom. Adjust gain, loss, grace, daily cap, fat gain and loss, energy use, nutrition influence and player/NPC multipliers. Preserve custom ratios and verify save, reload and reset.",
+    "workBranch": "dev/condition-menu",
+    "checkpoint": "095a30f"
   },
   {
     "id": "EYS-VR",
@@ -60,7 +64,9 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "VR"
     ],
     "completedAt": "",
-    "acceptance": "Compare real action signals and negative controls for SE and VR. Record physical, virtual and API-only coverage separately. Identify losses and duplicates before adding detectors."
+    "acceptance": "Compare real action signals and negative controls for SE and VR. Record physical, virtual and API-only coverage separately. Identify losses and duplicates before adding detectors.",
+    "workBranch": "dev/condition-menu",
+    "checkpoint": "095a30f"
   },
   {
     "id": "EYS-DUMMIES",
@@ -72,8 +78,9 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "SE/AE",
       "VR"
     ],
-    "completedAt": "",
-    "acceptance": "Specify existing targets, optional new stations, interaction, interruption and duplicate prevention for SE and VR. Design only. No training power."
+    "completedAt": "2026-12-31",
+    "acceptance": "Specify existing targets, optional new stations, interaction, interruption and duplicate prevention for SE and VR. Design only. No training power.",
+    "evidence": "development/earn-your-shape/docs/gameplay-plans.md#practice-targets-and-strength-stations-design-only"
   },
   {
     "id": "EYS-WORK",
