@@ -15,6 +15,7 @@ struct NutritionRules {
     double reserveDays{14.0};
     double foodPortion{1.0}; // automatic food event portion size
     double maxMeal{8.0};
+    double storage{1}, depletion{1}, energy{1}, influence{1};
     bool operator==(const NutritionRules&) const = default;
 };
 struct NutritionState {
@@ -52,7 +53,7 @@ struct Interval {
 Interval advanceInterval(const NutritionState& state, double from, double day,
     const NutritionRules& rules, const SurvivalSample& sample);
 double gainScale(const NutritionState& state, NutritionSource source,
-    const SurvivalSample& sample) noexcept;
+    const SurvivalSample& sample, double influence = 1) noexcept;
 // Apply a single event at the already advanced clock. The source belongs to
 // the current sample, which may differ from the sample covering elapsed time.
 void applyMeal(NutritionState& state, double portions, const NutritionRules& rules,

@@ -1,4 +1,4 @@
-# Earn Your Shape 0.4.0
+# Earn Your Shape 0.5.0
 
 Earn Your Shape changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
@@ -7,7 +7,7 @@ actor's base weight stay the same.
 
 ## Requirements
 
-Use the same **EarnYourShape-0.4.0-SE.zip** for Windows x64 SE/AE and VR.
+Use the same **EarnYourShape-0.5.0-SE.zip** for Windows x64 SE/AE and VR.
 Pick **one** column for your game. Match plugins to the installed executable.
 
 | Component | Special Edition / Anniversary Edition | Skyrim VR |
@@ -55,7 +55,7 @@ when continuing a save that already has the menu.
 2. Keep each NIF and its matching TRI together in the winning mod. Check
    the body and outfits for your preset. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Open **EarnYourShape-0.4.0-SE.zip** in the mod manager. The installer sets an
+3. Open **EarnYourShape-0.5.0-SE.zip** in the mod manager. The installer sets an
    initial mode. Keep the recommended SkyUI menu to change all three settings in game. To use it,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save
@@ -139,6 +139,32 @@ JSON-only `auto` mode prefers active Survival and otherwise uses standalone.
 An active but unreadable provider suspends nutrition. For NPCs, `auto` uses
 standalone and `survival` is unavailable. Third-party survival overhauls have
 no automatic integration.
+
+## Condition and Balance
+
+Open Condition to read one player snapshot. Form and reserve run from -100 to
++100 relative to the starting shape. The second number is the change in points
+over one game day, using the nearest sample within 15 game minutes. These are
+game scales, not body-fat percentages. A dash pair means the session has no
+matching sample or no observed training yet. Loading a save clears this recent
+history. The actual condition, reserve and grace clocks are saved. Load resets
+at midnight. Exercise at the daily cap still refreshes the grace period.
+The nutrition factor applies alongside each region's growth limit.
+
+Balance scales the installed settings without changing files. Slow halves and
+Fast multiplies by 1.5 the gain and loss rates for muscles and reserve.
+Balanced restores the installed rates. Custom recalls saved sliders. Editing
+a named preset starts a new custom set from its current values. Each slider
+runs from 0 to 200 percent. Default on a slider restores that multiplier to
+100 percent. Reset all also clears the remembered custom set.
+
+Player and NPC rates scale both muscle gain and loss. Grace and daily cap
+scale the time before decay and the daily load allowance. Reserve gain scales
+food storage, reserve loss scales passive depletion, exercise cost scales
+activity expenditure, and hunger impact scales the penalty to muscle gain
+and the extra muscle loss during a deficit. Survival still owns its hunger.
+The standalone MorphBench simulation uses the installed baseline without
+reading game saves.
 
 ## If the shape does not change
 

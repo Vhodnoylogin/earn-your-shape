@@ -4,6 +4,7 @@
 namespace lp {
 
 namespace {
+constexpr std::uint32_t balanceRecord = 0x4142504C; // LPBA
 constexpr std::uint32_t legacyRecord = 0x5453504C; // LPST
 constexpr std::uint32_t actorRecord = 0x5341504C; // LPAS
 static_assert(actorScopeRecordId != actorRecord);
@@ -50,6 +51,9 @@ void Runtime::save(SKSE::SerializationInterface* serial) {
             if (!serial->OpenRecord(actorScopeRecordId, actorScopeRecordVersion) ||
                 !serial->WriteRecordData(&scope, sizeof(scope))) failed = true;
         }
+        const auto balance = impl_->menu.balance.encode();
+        if (!serial->OpenRecord(balanceRecord, 1) ||
+            !serial->WriteRecordData(balance.data(), static_cast<std::uint32_t>(balance.size()))) failed = true;
         if (impl_->menu.travel && (!serial->OpenRecord(travelRecordId, travelRecordVersion) ||
             !serial->WriteRecordData(&*impl_->menu.travel, sizeof(std::uint8_t)))) failed = true;
         if (impl_->runtimeFault || failed) serial->OpenRecord(invalidRecord, 1);
@@ -65,6 +69,8 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     bool seen = false, seenInbox = false, seenClock = false, requiresInbox = false;
     std::size_t retained{};
     DeferredCheckpoint candidate;
+    Balance balance;
+    bool seenBalance{};
     NutritionSelection nutritionSelection;
     std::optional<ActorScope> actorScope;
     std::optional<std::uint8_t> travel;
@@ -72,11 +78,16 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     while (serial->GetNextRecordInfo(type, version, length)) {
         if (type == invalidRecord) { impl_->corrupt = true; continue; }
         if (type != actorRecord && type != legacyRecord && type != inboxRecord && type != clockRecord &&
-            type != nutritionModeRecordId && type != actorScopeRecordId && type != travelRecordId) continue;
+            type != nutritionModeRecordId && type != actorScopeRecordId && type != travelRecordId && type != balanceRecord) continue;
         if (length > maximumRecord || retained + length > maximumRecord + 1024*1024) { impl_->corrupt = true; continue; }
         std::vector<std::uint8_t> bytes(length);
         const bool read = serial->ReadRecordData(bytes.data(), length) == length;
         if (read) { impl_->loadedRecords.push_back({type, version, bytes}); retained += length; }
+        if (type == balanceRecord) {
+            if (!read || seenBalance || version != 1 || !balance.decode(bytes)) impl_->corrupt = true;
+            seenBalance = true;
+            continue;
+        }
         if (type == travelRecordId) {
             if (!read || !readTravelSelection(travel, version, bytes)) impl_->corrupt = true;
             continue;
@@ -115,7 +126,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
             else { ActorCheckpoint actor; actor.id = playerID; actor.state = state; candidate.actors.push_back(actor); }
         }
     }
-    if (((seenInbox || seenClock || actorScope || travel || !nutritionSelection.needsLegacyRestore()) && !seen) ||
+    if (((seenBalance || seenInbox || seenClock || actorScope || travel || !nutritionSelection.needsLegacyRestore()) && !seen) ||
         (requiresInbox && !seenInbox)) impl_->corrupt = true;
     if (impl_->corrupt) { SKSE::log::error("Invalid/duplicate/incomplete/unsupported co-save; simulation disabled"); return; }
     DeferredCheckpoint remapped;
@@ -146,6 +157,7 @@ void Runtime::load(SKSE::SerializationInterface* serial) {
     else {
         impl_->menu.nutrition = nutritionSelection;
         impl_->menu.scope = actorScope;
+        impl_->menu.balance = balance;
         impl_->menu.travel = travel;
     }
 }

@@ -10,7 +10,7 @@ inline std::vector<std::string> describeCondition(const ConditionReport& report,
     if (!report.active) return {"Paused"};
     const auto& s = report.state;
     const auto source = nutritionSource(nutrition, report.sample);
-    const auto scale = hunger::gainScale(s.nutrition, source, report.sample);
+    const auto scale = hunger::gainScale(s.nutrition, source, report.sample, nutrition.influence);
     const auto* old = report.history.previous(s.day);
     auto delta = [&](double value) { return old ? std::format("{:+.1f}", value * 100) : "--"; };
     std::vector<std::string> rows{
