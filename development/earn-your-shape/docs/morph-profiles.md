@@ -1,5 +1,9 @@
 # Morph profiles
 
+For the optional [local BodySlide projects](bodyslide.ru.md), the EYS
+profile overlay supplies ten extra channels and revised endpoints.
+The standard profiles below also work without that overlay.
+
 The current source uses the prospective [two-layer schema](matrix-layers.md)
 with signedSmoothstep responses. The coefficients/bounds below are retained
 endpoint tuning, not qualification of the new intermediate response. Historical
@@ -30,7 +34,7 @@ at condition +1. Each layer/row chooses the response magnitude between endpoints
 (legacy schema 1 is linear). Zero condition
 produces zero contribution. Only the profile's named regions contribute, and the
 result is clamped to each rule's `minimum` and `maximum`. The names `arms`,
-`shoulders`, `chest`, `core`, `back`, and `legs` match `Core.hpp` exactly.
+`shoulders`, `chest`, `core`, `back`, and `legs` match [Training.hpp](../src/main/fitness/Training.hpp) exactly.
 In legacy schema 1, `nutritionAbove`/`nutritionBelow` are the signed contributions
 at reserve +1/-1. Schema 2 authors them as the nutrition matrix's reserve column.
 Missing nutrition coefficients mean zero. These scalar columns share the
@@ -53,7 +57,11 @@ approximations, not an anatomically isolated muscle. CBBE `Back` changes back
 thickness without using `BackArch` to force posture. 3BA/BHUNP wing targets expand
 back volume while keeping the existing muscle-detail limits. `LegsGlutes`,
 `MuscleButt` and conservative `Butt` contributions supply glute development and
-loss in proportion to the thighs; no breast, genital or posture slider is added.
+loss in proportion to the thighs. The 0.4 CBBE and 3BA profiles drive
+`BreastsSmall` and `BreastFlatness` only from negative reserve. The equivalent
+HIMBO changes to pec volume and shape use both fitness and nutrition.
+See the [shape and amplitude changes](bodyslide.ru.md) and the
+[low-condition tests](../src/test/bodyslide/README.md).
 
 The preceding calibration increased limb and chest mass contributions visibly,
 with independently enlarged reverse contributions for loss of form. It preserves
@@ -87,7 +95,15 @@ uses `MuscleLegs`, `CalfSize`, `MuscleButt` and `Butt` for leg and glute growth.
 training and full reserve the count reached 16. The positive endpoints
 for Thighs, ChubbyLegs and ChubbyButt are now 0.14, 0.04 and 0.20.
 Scaling the positive coefficients as well as the limits preserves a smooth
-response through intermediate states. Negative endpoints are unchanged.
+response through intermediate states. That 0.3.x change affected only the positive endpoints.
+
+The 0.4.0 minimum for HIMBO, CBBE and 3BA uses recalibrated existing
+channels. The [local BodySlide workflow](bodyslide.ru.md) covers optional
+shape corrections, their limits and the weight endpoints. The installer
+contains no third-party NIF, TRI, OSP or OSD data. The independent
+[regional training](activity-matrix.md#individual-muscles) choice selects
+a different positive projection for the three families. The BHUNP mapping
+remains unchanged. Earlier measurements below apply to their stated inputs.
 
 BHUNP deliberately excludes the broad `Arms`, `Thighs`, `Legs` and `CalfSize`
 targets. In the inspected NeverNude output they move a wrist or ankle cut ring,
@@ -129,11 +145,12 @@ separates those source groups, though much less. The verified `ThighThicker` and
 general soft volume, rather than using unsafe broad leg sliders. No source asset
 is patched to hide these differences.
 
-The external calibration evidence retains original and trial configurations,
-actual front/side/back renders, shared-C++ generated states, camera/lighting data,
-and geometry diagnostics. The plugin's `development/earn-your-shape/src/test/browser/calibration-capture.cjs`
-and `calibration-gallery.cjs` reproduce the comparison on a private Morphbench
-host. Diagnostics can reveal local folds or coincident-vertex separation; visual
+The [body and outfit experiments](testing/morph-fit.ru.md) document measured
+changes, rejected adjustments and independent camera checks. For a new comparison
+on a private Morphbench host, see the editor's
+[capture](../../morphbench-plugin/src/test/browser/calibration-capture.cjs) and
+[gallery](../../morphbench-plugin/src/test/browser/calibration-gallery.cjs) tools.
+Diagnostics can reveal local folds or coincident-vertex separation. Visual
 inspection still decides whether the silhouette looks appropriate. The stronger
 calibration has actual shared-C++ scenario renders and an additional static
 coefficient-corner probe. The whole-body/nutrition revision extends this to all

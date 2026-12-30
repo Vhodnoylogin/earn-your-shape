@@ -21,16 +21,21 @@ ROOT = Path(__file__).resolve().parents[3]
 REPOSITORY = ROOT.parents[1]
 PRODUCT = ROOT.parent / "earn-your-shape"
 LOCK = ROOT / "src/main/resources/native-source.json"
-MODEL_LIST = "src/main/cpp/model-sources.txt"
-MODEL = tuple("src/main/cpp/" + line for line in (PRODUCT / MODEL_LIST).read_text(encoding="utf-8").splitlines())
+
+
+def shared_units(source_list: str) -> tuple[str, ...]:
+    path = "src/main/" + source_list
+    entries = (PRODUCT / path).read_text(encoding="utf-8").splitlines()
+    return (path, *("src/main/" + entry for entry in entries))
+
+
 SHARED_FILES = (
     "src/main/dependencies/projection-source.json",
     "src/main/python/projection.py",
-    MODEL_LIST,
-    *MODEL,
-    "src/main/cpp/editor/Workbench.cpp",
-    "src/main/cpp/include/living_physique/Activity.hpp",
-    "src/main/cpp/include/living_physique/Workbench.hpp",
+    *shared_units("model-sources.txt"),
+    *shared_units("workbench/workbench-sources.txt"),
+    "tools/regional/preview.py",
+    "tools/regional/profiles.py",
     "src/main/resources/settings.json",
     "src/main/resources/profiles/himbo.json",
     "src/main/resources/profiles/cbbe.json",
@@ -189,6 +194,12 @@ def build(args: argparse.Namespace) -> dict:
     locked = verify_source(source, json_include, projection_dir, args.pin_source)
     if args.pin_only:
         return {"sourceLock": str(LOCK), "source": locked}
+    # Use only pinned code to regenerate matrix variants. An optional local
+    # overlay chooses approved inputs and never supplies user-authored files.
+    sys.path.insert(0, str(source / "tools"))
+    from regional.preview import variants
+    selected = variants(source / "src/main/resources/profiles",
+                        Path(args.regional_overlay).resolve() if args.regional_overlay else None)
     notices = runtime_notices(local, source)
     output.mkdir(parents=True, exist_ok=True)
     web = ROOT / "src/main/web"
@@ -229,7 +240,7 @@ def build(args: argparse.Namespace) -> dict:
     ))
     command = [*compiler, "-std=c++23", "-O2", "-fexceptions", "-ffp-contract=off", "-fno-fast-math",
                *path_maps,
-               "-I", str(source / "src/main/cpp/include"), "-I", str(json_include), "-I", str(projection_dir / "include"),
+               "-I", str(source / "src/main"), "-I", str(json_include), "-I", str(projection_dir / "include"),
                *(str(source / path) for path in SHARED_FILES if path.endswith(".cpp")),
                "-sSINGLE_FILE=1", "-sMODULARIZE=1", "-sEXPORT_NAME=LivingPhysiqueModule",
                "-sENVIRONMENT=web,node", "-sDYNAMIC_EXECUTION=0", "-sFILESYSTEM=0",
@@ -251,8 +262,11 @@ def build(args: argparse.Namespace) -> dict:
     catalog = {"settings": json.loads((source / "src/main/resources/settings.json").read_text(encoding="utf-8")),
                "profiles": [json.loads((source / f"src/main/resources/profiles/{name}.json").read_text(encoding="utf-8"))
                             for name in ("himbo", "cbbe", "3ba", "bhunp", "unp")], "source": locked}
+    catalog["regional"] = {name: json.loads(raw) for name, raw in selected.items()}
+    catalog["source"] = dict(locked, regionalProfiles={
+        name: hashlib.sha256(raw).hexdigest() for name, raw in selected.items()})
     (output / "catalog.js").write_text("globalThis.LivingPhysiqueCatalog=" + json.dumps(catalog, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8")
-    write_json(output / "source.json", locked)
+    write_json(output / "source.json", catalog["source"])
     write_json(output / "notices.json", notices)
     expected_names = web_names | generated
     actual_paths = sorted(path for path in output.rglob("*") if path.is_file())
@@ -299,6 +313,7 @@ def main() -> int:
     parser.add_argument("--emscripten", "--emxx", help="External em++ compiler")
     parser.add_argument("--json-include", help="External include folder containing nlohmann/json.hpp")
     parser.add_argument("--output-dir", default="target/plugin")
+    parser.add_argument("--regional-overlay", help="Same optional developer selection as the game installer")
     parser.add_argument("--pin-source", action="store_true", help="Explicitly refresh reviewed shared-source hashes")
     parser.add_argument("--pin-only", action="store_true", help="Validate or refresh source identity without compiling")
     args = parser.parse_args()

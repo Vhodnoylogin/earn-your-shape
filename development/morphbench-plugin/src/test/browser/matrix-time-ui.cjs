@@ -108,7 +108,7 @@ async function run(){
   await screenshot("last-time-effect",frame.locator("#history"));
   await click("close");
   await select("profile","cbbe");
-  await select("model",require("./paths.cjs").models(args).cbbe);
+  await select("model",require("./paths.cjs").models(args.models).cbbe);
   const cbbe=await snapshot("cbbe-declined"),cbbeProfile=cbbe.config.profiles.find(p=>p.id==="cbbe");
   await tab("matrix");
   await expand(frame,"morphPanel");

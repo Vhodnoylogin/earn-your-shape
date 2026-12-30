@@ -148,16 +148,23 @@ python development/earn-your-shape/tools/build.py all --reproducible --offline -
 
 The equivalent CMake option is `LP_REPRODUCIBLE_RELEASE=ON`. It maps diagnostic
 paths from the source and build directories and the configured dependencies to
-stable names, and enables deterministic compilation and linking for Release.
+stable names and enables deterministic compilation and linking for Release.
 Keep SDK and projection path mappings before the source root. Otherwise
 the offline kit embeds a different CommonLib diagnostic path for the same
 header when the SDK lives inside the checkout under `target/deps`.
+MSVC 19.51 produced different instructions in a standard library conversion
+inside `Plugin.cpp` on repeated compiles with the same inputs. The reproducible
+configuration uses `/cgthreads1` within each translation unit. The build can
+still compile distinct files in parallel with `--jobs`.
 Run reference builds serially and compare the resulting DLL and archives by
 SHA-256. Packaging also requires identical compiled Papyrus and menu inputs.
 
 The `papyrus` command does not require CMake. It invokes the configured compiler
 with `LivingPhysique.psc`, `-f=<flags>`, `-i=<source directory>` and
-`-o=<target/papyrus>` as separate arguments, from `development/earn-your-shape/src/main/papyrus`. It creates
+`-o=<target/papyrus>` as separate arguments, from `development/earn-your-shape/src/main/papyrus`.
+The MCM target also compiles `src/main/mcm/LivingPhysiqueMCM.psc` from its
+own directory and deserializes the adjacent `LivingPhysiqueMCM/` project.
+Both scripts retain their original names and the plugin keeps its original forms. The build creates
 the output directory and verifies that the compiler produced a refreshed Skyrim
 PEX. The compiler's account, host and timestamp fields are blanked in our
 Skyrim 3.2 PEX metadata. This keeps the source basename, indexed strings,
@@ -198,7 +205,7 @@ in `target/native`, run the following.
 ```powershell
 python -B development/earn-your-shape/tools/build.py mcm --build-dir target/native
 python -B development/earn-your-shape/tools/package.py --build-dir target/native
-$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.3.1-SE.zip').Path
+$env:LP_INSTALLER_ZIP = (Resolve-Path 'target/package/EarnYourShape-0.4.0-SE.zip').Path
 python -B development/earn-your-shape/src/test/python/run_suite.py --native target/native --component target/native/mcm
 ```
 
@@ -208,10 +215,16 @@ missing historical fixtures separately.
 
 | ZIP folder | Installed files |
 | --- | --- |
-| `00 Runtime` | DLL, four supported profiles, Papyrus API, user guide and license notices |
+| `00 Runtime` | DLL, BHUNP profile, optional-use BodySlide group filter, Papyrus API, user guide and license notices |
 | `10 Modes` | Exactly one settings file selected from off, standalone and survival |
 | `20 SkyUI` | Optional menu ESP and its PEX |
+| `30 Training` | One set of HIMBO, CBBE and 3BA profiles, standard by default or regional |
 | `fomod` | Installer schema and metadata |
+
+Select one entry in each group. The three modes, two menu choices and two
+training choices give twelve installation plans. The optional regional profiles
+are generated from [reviewed choices](../tools/regional/preview.py). Use the
+[offline checks](../src/test/regional/README.md) for parity with the editor.
 
 The packager rejects incomplete builds, mismatched projection receipts and
 changed dependency notices. It reopens the ZIP and compares all payload hashes.
@@ -231,7 +244,7 @@ product files under `development`, records the Git revision and file digests
 in `SOURCE.json` and rejects nested archives and game binaries.
 
 ```powershell
-python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.3.1-source.zip
+python -B development/earn-your-shape/tools/source_companion.py --upstream '<extracted-kit>/upstream' --output target/package/EarnYourShape-0.4.0-source.zip
 ```
 
 ## Comparing repeated Papyrus builds

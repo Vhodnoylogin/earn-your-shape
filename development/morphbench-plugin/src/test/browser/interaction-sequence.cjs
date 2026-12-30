@@ -64,7 +64,7 @@ async function test() {
     assert.deepEqual(await previews(), []);
     await require("./studio.cjs")({args, page, frame, click, idle, snapshot, sdk, passed, report});
     await mode("standalone");
-    await frame.locator("#model").selectOption(args.model || require("./paths.cjs").models(args).himbo);
+    await frame.locator("#model").selectOption(args.model || require("./paths.cjs").models(args.models).himbo);
     await idle();
     await click("open");
     const [left, right] = (await previews()).map(item => item.preview);

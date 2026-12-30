@@ -72,7 +72,7 @@ module.exports = async function studio({args, page, frame, click, idle, snapshot
   };
 
   const initial = await sdk("morphs.get");
-  const expected = models(args);
+  const expected = models(args.models);
   assert.deepEqual(await frame.getByRole("tab").allTextContents(), ["Симуляция", "Матрица"]);
   assert.equal(await field("simulationTab").getAttribute("aria-selected"), "true");
   assert.equal(await field("model").inputValue(), args.model || expected.himbo);

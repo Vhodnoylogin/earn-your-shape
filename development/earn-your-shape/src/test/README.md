@@ -1,5 +1,17 @@
 # Verification inputs
 
+The [C++ test targets](cpp/Tests.cmake) follow the runtime domains. The
+[model](cpp/model/) covers training, nutrition and body profiles. The
+[scheduler](cpp/scheduling/) separates deferred processing, worker faults and
+observations. [Serialization](cpp/serialization/) includes the co-save inspector.
+Run the configured targets with `ctest --test-dir target/native -C Release --output-on-failure`.
+
+The [BodySlide comparison](bodyslide/README.md) verifies the optional EYS
+body projects with stock presets and individual detail sliders. The
+[0.4.0 integration checks](release/0.4.0.md) cover the common runtime,
+training choices and corresponding MorphBench simulations. For the Skyrim
+SE check on the unmodified BHUNP profile see [0.3.1](release/0.3.1.md#skyrim-se-and-racemenu).
+
 ## Release checks on SE
 
 For a fresh native build run `python -B development/earn-your-shape/src/test/python/run_suite.py
@@ -141,6 +153,14 @@ each camera marker, the actual frames and the restoration receipt. A window
 capture does not guarantee synchronization with a particular render frame.
 Keep selected illustrations and a concise result. Remove disposable sessions
 after checking restoration, queue closure and unchanged save inventories.
+
+## Regional morph experiments
+
+The [offline research guide](morphs/README.md) covers the procedural split,
+editor comparison file, read-only BodySlide measurements and numeric checks.
+See the [technical and distribution notes](../../docs/morph-research.ru.md)
+before considering changes to the original bodies. The release profiles
+and installer exclude the experimental mappings.
 
 ## Earlier verification plans
 

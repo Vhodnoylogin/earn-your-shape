@@ -41,7 +41,7 @@ def menu_checks(q, reload, checkpoint):
     q.await_value("Player remained active", "Tracked", True)
 
 
-def scenario(menu=None):
+def scenario(menu=None, *, swim=None):
     q = Sequence("vr")
     q.step("Realm loaded", "inspect", {"kind": "scene"},
            {"playerLoaded": True, "cell.editorId": CELL})
@@ -68,7 +68,7 @@ def scenario(menu=None):
     q.await_value("Default mode", "Source", "off")
     # Only poll world readiness during gameplay. An open journal pauses the world.
     if not menu:
-        gameplay(q, checkpoint)
+        gameplay(q, checkpoint, swim)
     for step in q.steps:
         if step.get("poll"):
             step["guardWorld"] = True
@@ -81,8 +81,9 @@ def scenario(menu=None):
                 startMode="new-game", requireSaveCustody=True, steps=q.steps)
 
 
-def gameplay(q, checkpoint):
+def gameplay(q, checkpoint, swim=None):
     player = q.await_value
+    forearm, upper_arm = swim or ({"min": .034, "max": .037}, {"min": .02, "max": .05})
 
     def npc(name, getter, expected):
         q.call(name, "LPReleaseRead", getter, [{"form": YSOLDA}], expected, poll=True)
@@ -92,7 +93,7 @@ def gameplay(q, checkpoint):
     q.call("Submit a swimming session", PLUGIN, "SubmitActivity", ["swim", 600.], True)
     player("Player arms", "ArmCondition", TRAINED)
     player("Player legs", "LegCondition", TRAINED)
-    player("Own player RaceMenu key", "Forearm", {"min": .034, "max": .037})
+    player("Own player RaceMenu key", "Forearm", forearm)
     q.call("Enable nutrition", PLUGIN, "SetNutritionMode", [1], True)
     player("Standalone nutrition", "Source", "standalone")
     q.meals(3)
@@ -106,7 +107,7 @@ def gameplay(q, checkpoint):
     player("Saved mode restored", "Source", "standalone")
     player("Saved meals restored", "Reserve", {"min": .067, "max": .072})
     player("Saved training restored", "ArmCondition", TRAINED)
-    player("Saved RaceMenu key restored", "Forearm", {"min": .034, "max": .037})
+    player("Saved RaceMenu key restored", "Forearm", forearm)
     q.call("Bring Ysolda to the test world", "ObjectReference", "MoveTo",
            [{"form": PLAYER}, 100., 0., 0., True], subject=YSOLDA)
     q.wait("NPC arrival", 2.)
@@ -119,7 +120,7 @@ def gameplay(q, checkpoint):
     npc("CBBE neutral key", "CbbeArm", 0.)
     q.call("Exercise for female NPC", PLUGIN, "SubmitActivityFor", [{"form": YSOLDA}, "swim", 600.], True)
     npc("NPC arm progress", "ArmCondition", TRAINED)
-    npc("CBBE MuscleArms value", "CbbeArm", {"min": .02, "max": .05})
+    npc("CBBE MuscleArms value", "CbbeArm", upper_arm)
     q.call("Restore player only", PLUGIN, "SetActorScope", [0], True)
     npc("NPC contribution removed", "CbbeArm", 0.)
     npc("NPC progress retained", "ArmCondition", TRAINED)

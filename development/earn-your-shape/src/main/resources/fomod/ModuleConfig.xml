@@ -48,6 +48,24 @@
             </plugin>
           </plugins>
         </group>
+        <group name="Training detail" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Standard training">
+              <description>Train six regions. Choose this to keep the original save format when upgrading from 0.3.x. Both choices include the revised low-condition profiles.</description>
+              <files>
+                <folder source="30 Training\standard" destination="" />
+              </files>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Regional training">
+              <description>Track biceps, triceps, forearms, lats, calves and glutes separately. Uses existing HIMBO, CBBE or 3BA morphs. Back up your save and its SKSE file before switching. Version 0.3.x cannot read the new muscle data.</description>
+              <files>
+                <folder source="30 Training\regional" destination="" />
+              </files>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
       </optionalFileGroups>
     </installStep>
   </installSteps>

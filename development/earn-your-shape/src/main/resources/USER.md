@@ -1,4 +1,4 @@
-# Earn Your Shape 0.3.1
+# Earn Your Shape 0.4.0 (development)
 
 Earn Your Shape changes your character's shape through exercise, rest and
 optional nutrition. Running trains the legs most. Melee hits build the upper
@@ -7,7 +7,7 @@ actor's base weight stay the same.
 
 ## Requirements
 
-Use the same **EarnYourShape-0.3.1-SE.zip** for Windows x64 SE/AE and VR.
+Use the same **EarnYourShape-0.4.0-SE.zip** for Windows x64 SE/AE and VR.
 Pick **one** column for your game. Match plugins to the installed executable.
 
 | Component | Special Edition / Anniversary Edition | Skyrim VR |
@@ -32,12 +32,25 @@ Pick **one** column for your game. Match plugins to the installed executable.
   Choose **Muscle and body fat** for nutrition without it, including in VR.
   OBody, CLAW and MorphBench are optional.
 
-## Updating from 0.3.0
+## Training detail
+
+Keep **Standard training** for the original six regions. **Regional training**
+tracks biceps, triceps, forearms, lats, calves and glutes separately. For
+example, archery favors biceps while blocking favors triceps. The appearance
+depends on which morphs your body and outfit provide. Regional mappings are
+included for HIMBO, CBBE and 3BA. BHUNP keeps its standard mapping. Both
+choices work with all three nutrition modes and with or without the menu.
+
+Before choosing regional training, back up the matching .ess and .skse files.
+Older versions cannot read the extra muscle data. Switching back to standard
+profiles keeps that data. To roll back to 0.3.x restore the original save
+pair with the old installation.
+
+## Updating from 0.3.x
 
 Replace the previous installation and keep your SkyUI menu choice. The
-optional `LivingPhysiqueMCM.esp` now uses a Form 44 header so MO2 stops
-flagging it as an older plugin. The quest, scripts, profiles and save
-format are unchanged. The **No menu** option still installs no ESP.
+optional `LivingPhysiqueMCM.esp` retains the Form 44 header introduced
+in 0.3.1. The **No menu** option still installs no ESP.
 
 ## Updating from Living Physique
 
@@ -54,7 +67,7 @@ when continuing a save that already has the menu.
 2. Keep each NIF and its matching TRI together in the winning mod. Check
    the body and outfits for your preset. Vanilla bodies and plain UNP
    Renewal have no supported profile.
-3. Open **EarnYourShape-0.3.1-SE.zip** in the mod manager. The installer sets an
+3. Open **EarnYourShape-0.4.0-SE.zip** in the mod manager. The installer sets an
    initial mode. Keep the recommended SkyUI menu to change both options in game. To use it,
    enable the regular `LivingPhysiqueMCM.esp` after SkyUI. With **No menu** the
    installer skips the ESP and menu script. Keep the menu if your existing save

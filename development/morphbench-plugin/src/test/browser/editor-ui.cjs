@@ -94,7 +94,7 @@ async function run(){
 
   const training = [["wait/days", 1], ["activity/swim", 600]];
   await mode("off");
-  await ui.select("model", require("./paths.cjs").models(args).himbo);
+  await ui.select("model", require("./paths.cjs").models(args.models).himbo);
   await runList(training, 30);
   const initial = await snapshot("initial-simulation");
   assert.equal(initial.previewMode, "sequence");

@@ -117,7 +117,7 @@ async function run() {
     }
     // Use catalog references to the installed BodySlide output. The test
     // never needs its own copies of a body mesh, TRI or skin texture.
-    const catalog = require("./paths.cjs").models(args);
+    const catalog = require("./paths.cjs").models(args.models);
     const training = [["wait/days", 1], ["activity/swim", 600]];
     await ui.mode("off");
     assert.deepEqual(Object.keys(catalog).sort(),["3ba","bhunp","cbbe","himbo"]);
@@ -181,7 +181,11 @@ async function run() {
       assert.equal(closed.geometry, null);
       assert.equal(closed.model, null);
       assert.equal(closed.previewApplied, null);
-      report.profiles.push({profile, model, passed: true,
+      let regional;
+      if (args.regional === "required" && profile !== "bhunp") {
+        regional = await require("./regional-geometry.cjs")({profile, model, sdk, frame, ui});
+      }
+      report.profiles.push({profile, model, passed: true, regional,
         trainingDay: trained.result.day, restDay: rested.result.day,
         trainedConditions: Object.fromEntries(Object.entries(trained.result.regions).map(([k,v]) => [k,v.condition])),
         restedConditions: Object.fromEntries(Object.entries(rested.result.regions).map(([k,v]) => [k,v.condition])),

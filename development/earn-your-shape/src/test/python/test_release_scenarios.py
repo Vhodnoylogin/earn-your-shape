@@ -7,9 +7,12 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 try:
     import actor_scope
+    import bhunp
     import modes
     import movement
     import photographs
+    import regional_gameplay
+    import smi
 finally:
     del sys.path[0]
 
@@ -19,6 +22,87 @@ def returned(step):
 
 
 class ReleaseScenarios(unittest.TestCase):
+    def test_regional_training_needs_a_measurable_change_in_each_key(self):
+        def case(biceps, triceps, forearm):
+            return dict(regions={"arms": {"condition": .113}},
+                        morphs=dict(ArmsBiceps=biceps, ArmsBicepsBack=triceps, ArmsFore=forearm))
+
+        archery = case(.007, .015, .028)
+        shield = case(.003, .034, .024)
+        with self.assertRaisesRegex(ValueError, "ArmsBiceps does not exceed"):
+            regional_gameplay.se(archery, case(.000388, .0043, .003), .002)
+        doc = regional_gameplay.se(archery, shield, .002)
+        submitted = [s["args"]["args"][-2:] for s in doc["steps"]
+                     if s["args"].get("function") in ("SubmitActivity", "SubmitActivityFor")]
+        self.assertEqual(submitted, [["archery", regional_gameplay.ARCHERY],
+                                     ["block", regional_gameplay.BLOCKS]])
+        by_name = {s["name"]: s for s in doc["steps"]}
+        for actor in ("player", "NPC"):
+            for key in regional_gameplay.ARM_KEYS:
+                self.assertEqual(by_name[f"trained {actor} {key}"]["assert"],
+                                 by_name[f"loaded {actor} {key}"]["assert"])
+
+    def test_smi_requests_toggle_and_observes_the_providers_own_hunger(self):
+        doc = smi.scenario()
+        self.assertTrue(doc["requireSaveCustody"])
+        self.assertEqual(doc["cell"], "QASmoke")
+        steps = doc["steps"]
+        reference = modes.scenario(2, via_menu=True)["steps"]
+        self.assertEqual(steps[:len(reference)], reference)
+        named = {s["name"]: s for s in steps}
+        self.assertEqual(len(named), len(steps))
+        commands = [s["args"]["command"] for s in steps if s["tool"] == "console"]
+        self.assertEqual(commands, [
+            "set Survival_HelpShown_Hunger to 1",
+            "set Survival_HelpShown_Exhaustion to 1",
+            "set Survival_HelpShown_Cold to 1",
+            "set Survival_ModeToggle to 1",
+            "set Survival_ModeToggle to 0",
+        ])
+        self.assertIn({"path": "returned", "min": 0x100}, named["SMI plugin present"]["assert"])
+        self.assertEqual(sum(s["args"].get("function") == "EquipItem" for s in steps), 6)
+        self.assertFalse(any(s.get("poll") and s["args"].get("function") in
+                             {"EquipItem", "AdvanceTo", "AddItem", "SubmitActivity"} for s in steps))
+        self.assertEqual(returned(named["Survival enabled by SMI"]), 1.)
+        self.assertEqual(returned(named["Delegated after load"]), True)
+        self.assertEqual(returned(named["Survival disabled by SMI"]), 0.)
+        for i in range(2, 7):
+            self.assertEqual(named[f"Hunger after apple {i}"]["args"]["function"], "Hunger")
+            self.assertEqual(named[f"Reserve after apple {i}"]["args"]["function"], "Reserve")
+
+    def test_bhunp_uses_real_npc_geometry_and_separate_meals(self):
+        root = Path(__file__).resolve().parents[2] / "main/resources"
+        profile = json.loads((root / "profiles/bhunp.json").read_bytes())
+        expected = {row["name"]: 0. for row in profile["outputs"]}
+        indices = [21, 174, 327]
+        for diet in (False, True):
+            doc = bhunp.scenario(indices, expected, diet=diet)
+            self.assertTrue(doc["requireSaveCustody"])
+            self.assertEqual(doc["cell"], "QASmoke")
+            steps = doc["steps"]
+            by_name = {step["name"]: step for step in steps}
+            self.assertEqual(len(by_name), len(steps))
+            samples = [x["args"]["request"] for x in steps if x["name"].startswith("Vertices ")]
+            self.assertEqual(samples, [dict(targetFormId=int(bhunp.NPC, 16),
+                                            selection=dict(name="BaseShape", indices=indices, topology=True))] * 4)
+            for stage in (("fed", "low") if diet else ("trained",)):
+                for key in expected:
+                    args = by_name[stage + " " + key]["args"]
+                    self.assertEqual(args["function"], "GetBodyMorph")
+                    self.assertEqual(args["args"], [bhunp.ACTOR, key, "LivingPhysique.Morphs"])
+            meals = [s for s in steps if s["args"].get("function") == "EquipItem"]
+            self.assertEqual(len(meals), 6 if diet else 0)
+            self.assertTrue(all(s["args"]["self"] == bhunp.ACTOR and not s.get("poll") for s in meals))
+            self.assertEqual("NPC 600 seconds swim input" in by_name, not diet)
+            if diet:
+                self.assertTrue(by_name["NPC caught up"]["poll"])
+                self.assertEqual(by_name["NPC caught up"]["args"]["function"], "Reserve")
+                for index in range(1, 7):
+                    step = by_name[f"Meal {index} credited"]
+                    self.assertTrue(step["poll"])
+                    self.assertEqual(step["args"]["function"], "Reserve")
+                self.assertFalse(any(x.get("poll") for x in steps if x["args"].get("function") == "AdvanceTo"))
+
     def test_actual_movement_uses_no_training_api(self):
         doc = movement.scenario()
         self.assertNotIn("startMode", doc)
