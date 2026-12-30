@@ -58,6 +58,21 @@ button labels). The script checks the full dialogue twice before accepting
 the first button in a new, disposable world. It reads the two official
 globals without ever writing them. Review the before/after hunger readings.
 
+For fast travel, build separate `menu` and `journey` scenarios with
+`python -B development/earn-your-shape/src/test/release/fast_travel.py <case> <new-scenario.json>`.
+Use an empty local-save profile with only the EYS menu registered, muscle
+only and default settings. Compile LPReleaseRead as a separate fixture
+and include Mounted (bool), WhiterunDistance and RiftenDistance (float)
+in the registered player reads. Each scenario uses an owned save and load.
+The journey marks the initial Survival offer as seen only in this world,
+makes both vanilla stable markers available and assigns a vanilla horse to
+the player. No test function submits exercise or advances the clock.
+After the managed run, put its receipt, config and exact input in the trial
+folder as `managed.json`, `config.json` and `scenario.json`. Run
+`python -B development/earn-your-shape/src/test/release/check_travel.py <folder>`
+before discarding the restored runtime. The checker compares walking gain
+with elapsed time and requires unchanged condition through mounting and riding.
+
 For an independent locomotion regression use
 `python -B development/earn-your-shape/src/test/release/movement.py <new-scenario.json>`.
 Run this scenario in the disposable muscle-only profile through the same

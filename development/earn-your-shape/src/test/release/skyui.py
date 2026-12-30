@@ -27,6 +27,9 @@ def batch(q, name, *operations):
 SCOPES = ("Player only", "Player and followers", "Player and all NPCs")
 # SkyUI fills the left column first in TOP_TO_BOTTOM mode.
 SCOPE_ROW = 2
+TRAVEL_ROW = 4
+TRAVEL_RATES = (0, 25, 50, 100)
+TRAVEL_LABELS = tuple(f"{value}%" for value in TRAVEL_RATES)
 
 
 def verify(q, label, index, scope):
@@ -39,7 +42,7 @@ def verify(q, label, index, scope):
     })
 
 
-def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
+def page(q, initial, choices, *, scope=0, scopes=(), photos=False, travel=None, rates=()):
     captured = set()
 
     def photograph(key):
@@ -73,15 +76,20 @@ def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
 
     def change(row, labels, index):
         get(q, "Ready before choice", "_state", {"value": 0})
-        batch(q, "Select " + ("Mode" if row == 0 else "Applies to"),
+        control, check, prefix = {
+            0: ("Mode", "Three displayed choices", "mode-"),
+            SCOPE_ROW: ("Applies to", "Three displayed scopes", "scope-"),
+            TRAVEL_ROW: ("Fast travel inactivity", "Four displayed travel rates", "travel-"),
+        }[row]
+        batch(q, "Select " + control,
               select(OPTIONS, row), call("selectOption", row))
         q.wait("menu choices", .6)
-        get(q, "Three displayed choices" if row == 0 else "Three displayed scopes", "dialog.menuList.entryList", {
+        get(q, check, "dialog.menuList.entryList", {
             **{f"value.{i}.text": text for i, text in enumerate(labels)},
             **{f"value.{i}.itemIndex": i for i in range(len(labels))},
         })
         highlight = (call("dialog.setActiveMenuIndex", index), select("dialog.menuList.", index))
-        key = ("mode-" if row == 0 else "scope-") + str(index + 1)
+        key = prefix + str(index + 1)
         if photos and key not in captured:
             batch(q, "Highlight " + labels[index], *highlight)
             q.wait("highlight animation", .45)
@@ -103,7 +111,19 @@ def page(q, initial, choices, *, scope=0, scopes=(), photos=False):
         verify(q, "After scope", initial, scope)
         if scope == 2:
             photograph("general-all")
-    if choices or scopes:
+    def check_rate(value):
+        q.call(f"Native travel rate {value}%", "LivingPhysique", "GetTravelInactivityPercent", [], value)
+        get(q, f"Rendered travel rate {value}%", OPTIONS + "entryList", {
+            f"value.{TRAVEL_ROW}.text": "Fast travel inactivity", f"value.{TRAVEL_ROW}.optionType": 5,
+            f"value.{TRAVEL_ROW}.strValue": f"{value}%",
+        })
+
+    if travel is not None:
+        check_rate(travel)
+    for value in rates:
+        change(TRAVEL_ROW, TRAVEL_LABELS, TRAVEL_RATES.index(value))
+        check_rate(value)
+    if choices or scopes or rates:
         photograph("general-applied")
     q.step("Close configuration", "menu", dict(action="close", name=JOURNAL))
     q.wait("gameplay", .5)
