@@ -1,16 +1,16 @@
 # Earn Your Shape
 
-This branch develops **0.4.0**. See the [module map](development/earn-your-shape/docs/architecture.md#one-character-one-timeline)
-for the shared simulator and the Skyrim and MorphBench adapters. The current release is **0.3.1**.
-The screenshots show the same gameplay and menus in **0.3.0**.
+This experimental branch contains the [local BodySlide generator](development/earn-your-shape/docs/bodyslide.ru.md).
+The generator is a separate tool. Its profiles and model changes are outside
+the 0.4.0 gameplay release. Standard training uses the six original regions.
+The [regional training prototype](development/earn-your-shape/docs/regional-muscles.ru.md)
+and its matching editor are for experiments on this branch only.
 
-The 0.4.0 installer keeps standard training as the default. Choose
-[regional training](development/earn-your-shape/docs/activity-matrix.md#individual-muscles)
-to track biceps, triceps, forearms, lats, calves and glutes separately.
-The [MorphBench editor](development/morphbench-plugin/README.md) can run the
-same sequence with either choice. Back up both save files before changing
-training detail. See the [regional guide](development/earn-your-shape/docs/regional-muscles.ru.md)
-and [local BodySlide workflow](development/earn-your-shape/docs/bodyslide.ru.md).
+Build just the generator with
+`python -B development/earn-your-shape/tools/package_bodyslide.py --output target/EarnYourShape-Morphs-Preview.zip`.
+The ZIP ships the generator and its inputs from this repository. BodySlide
+source projects and generated meshes remain on the user's machine.
+See [the geometry checks](development/earn-your-shape/src/test/bodyslide/README.md).
 
 ![Earn Your Shape cover illustration. The same adventurer is slim on the left and muscular on the right.](development/earn-your-shape/src/main/resources/publication/nexus/draft/Earn-Your-Shape-Split.png)
 
