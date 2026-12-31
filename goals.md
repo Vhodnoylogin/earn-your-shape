@@ -51,10 +51,11 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "SE/AE",
       "VR"
     ],
-    "completedAt": "",
+    "completedAt": "2026-12-31",
+    "evidence": "development/earn-your-shape/src/test/release/0.5.0.md#history-and-action-audit",
     "acceptance": "Show six signed conditions, daily loads, last training, grace remaining, 24-hour changes, reserve, active source and limits on growth. Distinguish unavailable history from zero.",
     "workBranch": "dev/condition-menu",
-    "checkpoint": "095a30f"
+    "checkpoint": "72c5e43"
   },
   {
     "id": "EYS-BALANCE",
@@ -82,10 +83,11 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "SE/AE",
       "VR"
     ],
-    "completedAt": "",
+    "completedAt": "2026-12-31",
+    "evidence": "development/earn-your-shape/src/test/release/0.5.0.md#action-signals",
     "acceptance": "Compare real action signals and negative controls for SE and VR. Record physical, virtual and API-only coverage separately. Identify losses and duplicates before adding detectors.",
     "workBranch": "dev/condition-menu",
-    "checkpoint": "095a30f"
+    "checkpoint": "72c5e43"
   },
   {
     "id": "EYS-DUMMIES",
