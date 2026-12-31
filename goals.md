@@ -19,8 +19,11 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
       "SE/AE",
       "VR"
     ],
-    "completedAt": "",
-    "acceptance": "Audit both Nexus downloads against release hashes. Record the commercial licence or explicit DP permission for each bundled component, including linked code and JS/WASM. Separate external requirements. Resolve unclear rights by permission, replacement or removal. Verify notices, credits, AI disclosures and a clear link to matching corresponding source on GitHub. Check Mod Rewards eligibility without enrolling the owner.",
+    "completedAt": "2026-12-31",
+    "acceptance": "Audit both Nexus downloads against release hashes. Record the commercial licence or explicit DP permission for each bundled component, including linked code and JS/WASM. Separate external requirements. Resolve unclear rights by permission, replacement or removal. Verify notices, credits, AI disclosures and a clear link to matching corresponding source on GitHub. Check Mod Rewards eligibility and enable only on explicit owner instruction.",
+    "evidence": "https://www.nexusmods.com/skyrimspecialedition/mods/198750 confirmed participation after owner-authorized opt-in. Added direct GitHub v0.4.0 source kit link and clarified AI use. Recheck changed files and update source link for 0.5.0.",
+    "runtime": "0.4.0 NOTICES: MIT for EYS, CLAW Projection, JSON, fmt, spdlog, DirectXMath and DirectXTK. BSD terms for OpenVR and rapidcsv. CommonLibSSE-NG GPLv3 with upstream exceptions and legacy MIT notice. Corresponding source includes CommonLibSSE-NG and linked inputs. RaceMenu, SkyUI, SKSE and bodies are external.",
+    "editor": "0.4.0 notices.json: EYS, CLAW Projection and JSON MIT, Emscripten MIT option, musl MIT with component notices, LLVM libc++, libc++abi, libunwind and compiler-rt Apache 2.0 with LLVM exceptions. No models included.",
     "baseline": "Nexus 198750 files 871704 and 871705 match GitHub v0.4.0. NOTICES and notices.json present. Source kit includes CommonLibSSE-NG 0c95630. Nexus links to the repository root. Not opted in.",
     "rules": "https://help.nexusmods.com/article/68-donation-points-system-terms-of-service"
   },
