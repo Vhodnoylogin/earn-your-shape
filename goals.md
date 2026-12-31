@@ -10,6 +10,21 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
 ```json
 [
   {
+    "id": "EYS-DP",
+    "title": "Prepare Earn Your Shape for Nexus Donation Points opt-in",
+    "kind": "verification",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.5.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Audit both Nexus downloads against release hashes. Record the commercial licence or explicit DP permission for each bundled component, including linked code and JS/WASM. Separate external requirements. Resolve unclear rights by permission, replacement or removal. Verify notices, credits, AI disclosures and a clear link to matching corresponding source on GitHub. Check Mod Rewards eligibility without enrolling the owner.",
+    "baseline": "Nexus 198750 files 871704 and 871705 match GitHub v0.4.0. NOTICES and notices.json present. Source kit includes CommonLibSSE-NG 0c95630. Nexus links to the repository root. Not opted in.",
+    "rules": "https://help.nexusmods.com/article/68-donation-points-system-terms-of-service"
+  },
+  {
     "id": "EYS-SMI",
     "title": "Confirm the existing SMI 1.7.1 result for the published build",
     "kind": "verification",
