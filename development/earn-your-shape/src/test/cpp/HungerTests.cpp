@@ -63,6 +63,18 @@ void eventAfterInterval()
 
 int main()
 {
+    near(automaticPortion(rules, 0.1, false), std::sqrt(0.2));
+    near(automaticPortion(rules, 0.5, true), 0.3);
+    near(automaticPortion(rules, 0.5, false), 1);
+    near(automaticPortion(rules, 0.001, false), 0.25);
+    near(automaticPortion(rules, 100, false), 2);
+    near(automaticPortion(rules, 0, false), 1);
+    near(automaticPortion(rules, -1, false), 1);
+    near(automaticPortion(rules, std::numeric_limits<double>::quiet_NaN(), false), 1);
+    auto limited = rules;
+    limited.foodPortion = 1.5;
+    limited.maxMeal = 2;
+    near(automaticPortion(limited, 2, false), 2);
     intervals();
     eventAfterInterval();
 }

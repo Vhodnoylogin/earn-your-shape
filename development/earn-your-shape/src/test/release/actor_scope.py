@@ -79,7 +79,7 @@ def scenario(photos=None, *, first_meal=False):
         q.call("Food in inventory", "ObjectReference", "GetItemCount", [apple], 1, subject=NPC)
         setting("Enable NPC nutrition", "SetNutritionMode", True, 1)
         q.call("First NPC meal", "Actor", "EquipItem", [apple, False, True], subject=NPC)
-        read("Exactly one meal credited", "Reserve", {"min": .022, "max": .024})
+        read("Exactly one meal credited", "Reserve", {"min": .009, "max": .011})
         q.call("Apple consumed", "ObjectReference", "GetItemCount", [apple], 0, subject=NPC)
         q.await_value("Player did not inherit meal", "Reserve", {"min": -.003, "max": 0.})
         setting("Restore nutrition", "ResetNutritionMode", True)

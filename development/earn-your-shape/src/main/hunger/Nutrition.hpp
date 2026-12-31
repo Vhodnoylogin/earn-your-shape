@@ -29,6 +29,7 @@ struct SurvivalSample {
     bool modeKnown{true}; // false: provider exists, but its enabled flag cannot be verified
     bool operator==(const SurvivalSample&) const = default;
 };
+double automaticPortion(const NutritionRules& rules, double weight, bool drink) noexcept;
 bool valid(const NutritionRules& rules) noexcept;
 bool valid(const NutritionState& state) noexcept;
 bool valid(const SurvivalSample& sample) noexcept;

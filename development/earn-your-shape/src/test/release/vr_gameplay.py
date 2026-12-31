@@ -119,15 +119,15 @@ def gameplay(q, checkpoint, swim=None):
     q.call("Enable nutrition", PLUGIN, "SetNutritionMode", [1], True)
     player("Standalone nutrition", "Source", "standalone")
     q.meals(3)
-    # One portion contributes 1 / (3 * 14). Two portions cannot pass.
-    player("Actual meals credited", "Reserve", {"min": .067, "max": .072})
+    # Three apples contribute 3 * sqrt(0.2) / 42 before metabolism.
+    player("Actual meals credited", "Reserve", {"min": .028, "max": .033})
     checkpoint(False)
     q.call("Change mode after saving", PLUGIN, "SetNutritionMode", [0], True)
     player("Mode changed before reload", "Source", "off")
     checkpoint(True)
     player("Tracked after load", "Tracked", True)
     player("Saved mode restored", "Source", "standalone")
-    player("Saved meals restored", "Reserve", {"min": .067, "max": .072})
+    player("Saved meals restored", "Reserve", {"min": .028, "max": .033})
     player("Saved training restored", "ArmCondition", TRAINED)
     player("Saved RaceMenu key restored", "Forearm", forearm)
     q.call("Bring Ysolda to the test world", "ObjectReference", "MoveTo",

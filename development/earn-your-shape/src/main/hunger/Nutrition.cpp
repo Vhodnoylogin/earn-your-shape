@@ -6,6 +6,15 @@
 namespace lp {
 using detail::require;
 using detail::validDay;
+
+double automaticPortion(const NutritionRules& rules, double weight, bool drink) noexcept
+{
+    const double size = std::isfinite(weight) && weight > 0 ?
+        std::clamp(std::sqrt(std::min(weight, 2.0) / 0.5), 0.25, 2.0) : 1.0;
+    const double units = rules.foodPortion * size * (drink ? 0.3 : 1.0);
+    return units > 0 ? std::min(units, rules.maxMeal) : rules.foodPortion;
+}
+
 bool valid(const NutritionRules& rules) noexcept
 {
     return rules.mode >= NutritionMode::off && rules.mode <= NutritionMode::automatic &&
