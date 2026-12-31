@@ -104,6 +104,19 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
     "evidence": "development/earn-your-shape/docs/gameplay-plans.md#practice-targets-and-strength-stations-design-only"
   },
   {
+    "id": "EYS-TRAINING-STATIONS",
+    "title": "Implement practice targets and optional strength stations from EYS-DUMMIES",
+    "kind": "feature",
+    "createdAt": "2026-12-31",
+    "targetVersion": "0.7.0",
+    "targetGameVersions": [
+      "SE/AE",
+      "VR"
+    ],
+    "completedAt": "",
+    "acceptance": "Verify one award per confirmed target hit or completed repetition. Reject misses, interruptions and duplicate credit. Check controller interaction in VR without forcing the camera."
+  },
+  {
     "id": "EYS-WORK",
     "title": "Recognize physical work",
     "kind": "feature",
@@ -147,7 +160,7 @@ and [community requests](development/earn-your-shape/docs/backlog.md).
     "title": "Calculate portions without food lists",
     "kind": "feature",
     "createdAt": "2026-12-31",
-    "targetVersion": "0.6.0",
+    "targetVersion": "0.5.0",
     "targetGameVersions": [
       "SE/AE",
       "VR"
