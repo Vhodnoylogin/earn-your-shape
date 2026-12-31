@@ -20,6 +20,10 @@
       }
       return [{op: "advance", days: quantity / minutesPerDay}];
     }
+    if (kind === "mealWeight" || kind === "drinkWeight") {
+      if (quantity > 10000) throw new Error("Максимальный вес предмета 10000.");
+      return [{op: "feed", weight: quantity, drink: kind === "drinkWeight"}];
+    }
     if (kind === "food") {
       if (!Number.isSafeInteger(quantity) || quantity > maxOperations) throw new Error("Введите целое число предметов еды от 1 до 2048.");
       return Array.from({length: quantity}, () => ({op: "feed", portions: portion}));

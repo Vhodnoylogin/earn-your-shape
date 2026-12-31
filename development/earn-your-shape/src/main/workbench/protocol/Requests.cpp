@@ -103,7 +103,17 @@ Json evaluateStep(const Json& request, const std::string& operation,
             }
             action = trip;
         } else if (operation == "feed") {
-            action = Meal{number(request.at("portions"))};
+            if (request.contains("weight")) {
+                require(!request.contains("portions"), "Choose weight or portions");
+                const auto weight = number(request.at("weight"));
+                const auto drink = request.at("drink").get<bool>();
+                const auto& rules = config.settings.nutrition;
+                action = Meal{source == NutritionSource::standalone ?
+                    automaticPortion(rules, weight, drink) : rules.foodPortion};
+            } else {
+                require(!request.contains("drink"), "Drink needs weight");
+                action = Meal{number(request.at("portions"))};
+            }
         }
         for (auto& load : requested) load *= units;
         const auto before = state;
@@ -167,6 +177,7 @@ Json dispatch(const Json& request, std::size_t bytes) {
         require(op == "advance" || op == "activity" || op == "feed" || op == "travel", "Invalid sequence operation");
         for (const auto& [key, value] : step.items()) {
             require(key == "op" || key == "day" || key == "survival" ||
+                (op == "feed" && (key == "weight" || key == "drink")) ||
                 (op == "travel" ? key == "mounted" : key == "activity" || key == "units" || key == "portions"),
                 "Invalid sequence field");
         }

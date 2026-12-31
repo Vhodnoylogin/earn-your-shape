@@ -28,10 +28,10 @@ def meals(q):
     q.await_value("No retroactive credit", "Reserve", {"min": -.003, "max": .001})
     for index in (2, 3):
         q.consume_apple(index, 3, settle=1.6)
-        credit = .024 * (index - 1)
+        credit = (.2 ** .5 / 42) * (index - 1)
         q.await_value(f"Single credit {index}", "Reserve", {"min": credit - .005, "max": credit + .001})
     q.wait("late duplicates", 3.)
-    q.call("Still two credits", "LPReleaseRead", "Reserve", [dict(form=PLAYER)], {"min": .042, "max": .049})
+    q.call("Still two credits", "LPReleaseRead", "Reserve", [dict(form=PLAYER)], {"min": .017, "max": .022})
 
 
 def scenario(vr):

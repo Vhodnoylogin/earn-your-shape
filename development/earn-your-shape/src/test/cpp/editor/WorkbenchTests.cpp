@@ -256,6 +256,18 @@ int main() {
         check(fed.at("ok") && fed.at("nutrition").at("source") == "standalone" &&
             fed.at("nutrition").at("reserve") > 0, "Workbench feeding uses native nutrition");
         check(fed.at("regions") == initial.at("regions"), "Same-day meal changes no muscle region");
+        auto weighted = request;
+        weighted.erase("portions");
+        weighted["weight"] = 0.5;
+        weighted["drink"] = true;
+        auto explicitMeal = request;
+        explicitMeal["portions"] = 0.3;
+        check(call(weighted).at("nutrition") == call(explicitMeal).at("nutrition"),
+            "Weight-based drink matches its explicit portion");
+        weighted["drink"] = false;
+        explicitMeal["portions"] = 1.0;
+        check(call(weighted).at("nutrition") == call(explicitMeal).at("nutrition"),
+            "Equal-weight meal earns a full portion");
         request["state"] = capped.at("state");
         request["op"] = "activity";
         request["activity"] = "run";

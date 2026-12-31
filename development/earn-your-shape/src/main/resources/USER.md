@@ -121,15 +121,20 @@ selector to restore that setting from the last loaded file. A successful
 and the full Balance page, including Custom.
 
 Standalone starts with three portions per day for maintenance, before
-exercise. Ordinary food adds one abstract portion per consumption event.
+exercise. Foods from any plugin use the final item weight. At default settings
+a weight of 0.5 gives one portion and 2 gives two. The multiplier is the
+square root of twice the weight, limited to 0.25 to 2. Missing or invalid
+weights default to one. Food with Skyrim's ITMPotionUse sound gets 30%
+of that amount as a drink estimate. Custom sounds get no reduction.
+The result scales foodPortion up to maxMeal. Scripted items that bypass
+the food equip event need integration.
 Ordinary potions do not count. Activity still spends energy after reaching a
 daily training limit. A negative reserve gives a leaner appearance. At rest
 with the defaults, more than 2.1 days without food starts to slow muscle gain
 and costs muscle even if you keep training. When the reserve reaches its
 minimum, gains stop. Eating replenishes the reserve. Rebuilding lost muscle
 still takes exercise. A surplus adds body fat and softens definition.
-Portions are game balance values, independent
-of food type. Disabled or unavailable nutrition hides its visual contribution
+Portions are game balance estimates. Disabled or unavailable nutrition hides its visual contribution
 and retains the reserve.
 
 Turn on Bethesda Survival Mode separately before selecting its hunger option.

@@ -44,7 +44,7 @@ The last completed result remains available until a new run succeeds.
 | Walk, run, sprint, swim, sneak | Real seconds of movement | None |
 | Combat | Counted events such as hits | None |
 | Smithing and custom integrations | Events submitted by the integration | None |
-| Еда | Whole food items, each worth `foodPortion` portions | None |
+| Еда | Standard servings, each worth `foodPortion` portions | None |
 | Быстрое перемещение пешком | Game hours | Advances the clock and adds light walking on arrival |
 | Быстрое перемещение верхом | Game hours | Advances the clock without walking |
 | Пауза | Game hours, days or minutes, as selected | Advances the clock |
@@ -169,6 +169,9 @@ Importing an individual profile replaces the matching ID or adds it to the
 catalogue.
 
 ## Food, body reserve and activity energy
+
+Еда по весу and Напиток по весу each simulate one item by inventory weight.
+Standalone uses the game formula including the drink adjustment.
 
 Nutrition starts off. Standalone simulates portions consumed and elapsed game
 days. Survival requires an available enabled provider. Auto uses standalone

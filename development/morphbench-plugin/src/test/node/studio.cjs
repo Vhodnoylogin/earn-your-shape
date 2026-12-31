@@ -32,6 +32,18 @@ module.exports = async function studio({plugin, kernel, config, test, both, chec
     equal(choices(entries, "custom").preferred, "", "No guess for custom profiles");
   });
 
+  await test("weighted food and drinks use matching native and WASM portions", async () => {
+    const request = {schema: 1, config: fed, profile, survival, day: 0};
+    const {state} = (await both({...request, op: "initial"})).n;
+    for (const [kind, quantity, portions] of [["mealWeight", .1, Math.sqrt(.2)],
+      ["drinkWeight", .5, .3], ["mealWeight", 2, 2]]) {
+      const [operation] = queue.operationsFor({kind, quantity}, new Map(), 1);
+      const measured = (await both({...request, state, ...operation})).n;
+      const expected = (await both({...request, state, op: "feed", portions})).n;
+      assert.deepEqual(measured.nutrition, expected.nutrition);
+    }
+  });
+
   await test("daily and no-training plans match individual native operations", async () => {
     for (const input of [plan, {...plan, units: 0}, {...plan, units: 0, food: 0, rest: 1.25}]) {
       const projected = daily.replay(kernel, fed, profile, input);

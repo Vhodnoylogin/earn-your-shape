@@ -30,7 +30,7 @@ def verify(path):
              "Single credit 3", "Still two credits")
     reserve = [observations[key]["returned"] for key in names]
     for i in (2, 3):
-        require(.020 < reserve[i] - reserve[i - 1] < .025, "Missed or duplicate apple")
+        require(.009 < reserve[i] - reserve[i - 1] < .011, "Missed or duplicate apple")
     require(-.004 < reserve[4] - reserve[3] <= 0, "Delayed credit")
     print(state["id"], elapsed, reserve)
 

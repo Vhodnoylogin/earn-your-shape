@@ -6,6 +6,8 @@
   // One choice and one number. The action fixes the unit and validation.
   const extras = [
     {key: "food", label: "Еда", unit: "шт.", amount: 1, max: api.maxOperations},
+    {key: "mealWeight", label: "Еда по весу", unit: "вес", amount: .5, max: 10000, weighted: true},
+    {key: "drinkWeight", label: "Напиток по весу", unit: "вес", amount: .5, max: 10000, weighted: true},
     {key: "wait", label: "Пауза", unit: "игр. ч", amount: 24, minutes: 60},
     {key: "wait/days", label: "Пауза в днях", unit: "сут.", amount: 1, minutes: 1440},
     {key: "wait/minutes", label: "Пауза в минутах", unit: "игр. мин", amount: 30, minutes: 1},
@@ -67,7 +69,7 @@
       const suffix = row.querySelector(".unit");
       if (suggest && suffix.textContent !== item.unit) input.value = String(item.amount);
       suffix.textContent = item.unit;
-      const fractional = item.seconds || item.minutes;
+      const fractional = item.seconds || item.minutes || item.weighted;
       input.min = fractional ? "0" : "1";
       input.max = String(item.max || 3650 * 1440 / item.minutes);
       input.step = fractional ? "any" : "1";
@@ -116,6 +118,9 @@
         key = activityKey(step.activity);
         // Convert legacy minutes/cadence into explicit engine units once.
         quantity = api.operationsFor(step, this.activities, 1)[0].units;
+      } else if (step?.kind === "mealWeight" || step?.kind === "drinkWeight") {
+        key = step.kind;
+        quantity = step.quantity;
       } else if (step?.kind === "food") {
         key = "food";
         quantity = step.quantity;
@@ -166,6 +171,7 @@
       const item = this.choices.get(key);
       if (item?.mounted !== undefined) return {kind: "travel", mounted: item.mounted, quantity: quantity * item.minutes};
       if (item?.minutes) return {kind: "wait", quantity: quantity * item.minutes};
+      if (item?.weighted) return {kind: key, quantity};
       if (key === "food") return {kind: "food", quantity};
       return {kind: "activity", activity: key.slice(9), quantity, unit: item?.seconds ? "seconds" : "events"};
     }
