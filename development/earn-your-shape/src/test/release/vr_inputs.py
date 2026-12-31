@@ -16,7 +16,7 @@ def sample(q, label):
         q.call(label + read, "LPReleaseRead", read, [dict(form=PLAYER)])
 
 
-def hands(q, water):
+def hands(q, water, close=False, deep=False):
     scratch = Sequence("frames")
     movement(scratch)
     base = next(row["args"]["frame"] for row in scratch.steps if row["name"] == "Left Vive north")
@@ -34,11 +34,17 @@ def hands(q, water):
         q.call("Draw sword", "Actor", "DrawWeapon", [], subject=PLAYER)
         q.wait("blade", 2.)
         q.call("Weapon ready", "Actor", "IsWeaponDrawn", [], True, subject=PLAYER)
-        q.call("Target", "ObjectReference", "MoveTo", [dict(form=PLAYER), 23., -63., 0., True], subject=target)
+        q.call("Target", "ObjectReference", "MoveTo", [dict(form=PLAYER), 16. if close else 23., -46. if close else -63., 0., True], subject=target)
         q.wait("target", 2.)
         q.call("NPC loaded", "ObjectReference", "Is3DLoaded", [], True, subject=target)
         q.call("Hold target", "Actor", "SetRestrained", [True], subject=target)
         q.call("HP start", "Actor", "GetActorValue", ["Health"], subject=target)
+    if deep:
+        q.call("Lake centre", "ObjectReference", "SetPosition", [-30720., -51200., 150.], subject=PLAYER)
+        q.wait("Float", 6.)
+        q.call("Controls", "Game", "IsMovementControlsEnabled", [])
+        q.call("Tutorial setting", "Utility", "GetINIBool", ["bShowTutorials:Interface"])
+        q.step("Lake menus", "menu", dict(action="list"))
     sample(q, "start")
     for i in range(6):
         pose = deepcopy(base)
@@ -48,6 +54,16 @@ def hands(q, water):
                 pose[hand]["matrix"][3::4] = [.35 * sign, 1.38, -.68 if fore else .05]
             elif sign == 1:
                 pose[hand]["matrix"][3::4] = [.55 if i % 2 == 0 else -.28, 1.25, -.48]
+                if close:
+                    controller = pose[hand]
+                    if i < 2:
+                        controller["matrix"] = [1, 0, 0, .06, 0, 0, 1, 1.28, 0, -1, 0, -.15 if i == 0 else -.75]
+                    elif i < 4:
+                        controller["matrix"][3::4] = [.02, 1.8 if i == 2 else .82, -.55]
+                    else:
+                        controller["matrix"][3::4] = [.02, 1.26, -.10 if i == 4 else -.85]
+                    controller["controller"].update(pressed=1 << 33, touched=1 << 33,
+                                              axes=[[0, 0], [1, 0]] + [[0, 0]] * 3)
         q.step("Hand pose " + str(i), "driver", dict(action="publish", holdSeconds=2, frame=pose))
         q.step("Tracked pose " + str(i), "input", dict(device="vrTrackedSet", action="observe"),
                {"frame.right.valid": True, "frame.left.valid": True})
@@ -68,8 +84,8 @@ def scenario(mode):
     q.wait("baseline", 4.)
     if mode == "teleport":
         movement(q)
-    elif mode in ("sword", "water"):
-        hands(q, mode == "water")
+    elif mode in ("sword", "close", "water", "deep"):
+        hands(q, mode in ("water", "deep"), mode == "close", mode == "deep")
     else:
         raise ValueError(mode)
     return dict(schemaVersion=1, requireSaveCustody=True, cell="RealmLorkhan",

@@ -38,8 +38,8 @@ With the [shipped settings](../src/main/resources/settings.json), ten minutes
 of continuous recorded swimming spend another 0.48 portions (600 × 0.0008).
 For the same recorded duration, walking spends 0.06, sneaking 0.09, running
 0.30 and sprinting 0.60. A game day with that swim and no other activity
-costs 3.48 portions in standalone mode. Each food item provides one portion,
-so fractional costs carry over to subsequent days. The official hunger
+costs 3.48 portions in standalone mode. Fractional meal sizes and costs
+carry over to subsequent days. The official hunger
 provider has its own meal values.
 
 ### Muscle maintenance
@@ -73,7 +73,13 @@ when disabled or unavailable, while the stored reserve remains recoverable.
 
 The native adapter admits selected-actor TESEquipEvent records with `equipped=true`,
 resolves the form on the game task thread, and requires AlchemyItem::IsFood().
-Each admitted event credits the configured foodPortion. Ordinary potions,
+In standalone mode [automaticPortion](../src/main/hunger/Nutrition.cpp)
+uses the final record weight, capped at 2, and a reduced factor for the
+ITMPotionUse sound. This sound is a hint, so custom drinks can count as
+solids and a mod using this sound for solids can give reduced credit.
+The [player guide](../src/main/resources/USER.md) describes the limits.
+Explicit API portions already specify a size. Official hunger retains
+its own rules and receives no second weight adjustment. Ordinary potions,
 weapons and unequip events do not count. Each selected actor receives its own
 food event; NPC actions do not change the player reserve. Inventory menus may be
 paused while food is consumed, so this event does not use the locomotion menu
@@ -82,7 +88,7 @@ through Actor.EquipItem, an inventory decrease and a later reserve reading.
 They do not exercise manual selection in a paused inventory. Scripted
 feeding without an equipped food form (including werewolf/Namira feeding) is
 not an automatically detected meal. Food size/nutrition differences are not
-inferred from price, weight, healing or visual appearance.
+inferred from price, healing or visual appearance.
 
 The event captures the effective nutrition rules, including the mode and
 portion. The first eligible game-task preparation, after identity registration
