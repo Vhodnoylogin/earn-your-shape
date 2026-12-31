@@ -143,7 +143,7 @@ void Runtime::Impl::drainObservations(std::size_t maximum, double budget, double
                 auto* actor = RE::TESForm::LookupByID<RE::Actor>(receipt.actor);
                 const auto* food = RE::TESForm::LookupByID<RE::AlchemyItem>(receipt.source);
                 if (!acceptOrigin(receipt.actorOrigin, actor) || !usable(actor) || eligibility(actor, false, *config) != ActorEligibility::active ||
-                    !food || !food->IsFood()) return true;
+                    !food || !food->IsFood() || food->IsPoison()) return true;
                 auto* view = observeIdentity(actor, capturedDay);
                 if (!view || !view->desired) return false;
                 if (receipt.actor == playerID)
@@ -154,6 +154,12 @@ void Runtime::Impl::drainObservations(std::size_t maximum, double budget, double
                     throw std::logic_error("Invalid food observation");
                 // The receipt pins file rules. Balance cannot change until the inbox drains.
                 menu.balance.applyFood(command.nutrition);
+                if (nutritionSource(command.nutrition, command.sample) == NutritionSource::standalone) {
+                    // Skyrim.esm ITMPotionUse is a drink hint only on food records.
+                    const auto* sound = food->data.consumptionSound;
+                    command.units = automaticPortion(command.nutrition, food->GetWeight(),
+                        sound && sound->GetFormID() == 0x000B6435);
+                }
                 projections[count] = {receipt.actor, actor, command.sample};
                 commands[count++] = {receipt.actor, std::move(command)};
             }
