@@ -1,7 +1,7 @@
 {
   "id": "living-physique",
   "name": "Earn Your Shape",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "apiVersion": 1,
   "entry": "index.html",
   "description": "Use MorphBench 0.11.0 or 0.12.0 (SDK v1) with a local NIF and matching TRI to preview training and nutrition. Skyrim and the game plugin are optional."

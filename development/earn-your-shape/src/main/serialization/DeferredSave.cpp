@@ -19,6 +19,9 @@ Json commandJson(const DeferredCommand& c) {
         Json::array({c.rules.gain, c.rules.decay, c.rules.graceDays, c.rules.dailyLimit}),
         Json::array({static_cast<unsigned>(c.nutrition.mode), c.nutrition.basalPerDay, c.nutrition.reserveDays, c.nutrition.foodPortion, c.nutrition.maxMeal}),
         Json::array({c.activity.weights, c.activity.scale, c.activity.energyPerUnit}), sampleJson(c.sample)});
+    const auto& n = c.nutrition;
+    if (n.storage != 1 || n.depletion != 1 || n.energy != 1 || n.influence != 1)
+        row[4].push_back(Json::array({n.storage, n.depletion, n.energy, n.influence}));
     if (c.kind == CommandKind::fastTravel)
         row.push_back(Json::array({c.travel.inactivityPercent, c.travel.onFoot}));
     return row;
@@ -37,7 +40,7 @@ unsigned unsignedSmall(const Json& j, unsigned maximum) {
 }
 DeferredCommand commandFrom(const Json& j) {
     if (!j.is_array() || (j.size() != 7 && j.size() != 8) || !j[3].is_array() || j[3].size() != 4 ||
-        !j[4].is_array() || j[4].size() != 5 || !j[5].is_array() || j[5].size() != 3) throw std::invalid_argument("bad command");
+        !j[4].is_array() || (j[4].size() != 5 && j[4].size() != 6) || !j[5].is_array() || j[5].size() != 3) throw std::invalid_argument("bad command");
     DeferredCommand c;
     c.kind = static_cast<CommandKind>(unsignedSmall(j[0], static_cast<unsigned>(CommandKind::fastTravel)));
     if ((c.kind == CommandKind::fastTravel) != (j.size() == 8)) throw std::invalid_argument("bad travel payload");
@@ -48,6 +51,14 @@ DeferredCommand commandFrom(const Json& j) {
     c.day = j[1].get<double>(); c.units = j[2].get<double>();
     c.rules = {regionsFrom(j[3][0]), regionsFrom(j[3][1]), j[3][2].get<double>(), j[3][3].get<double>()};
     c.nutrition = {static_cast<NutritionMode>(unsignedSmall(j[4][0], 3)), j[4][1].get<double>(), j[4][2].get<double>(), j[4][3].get<double>(), j[4][4].get<double>()};
+    if (j[4].size() == 6) {
+        const auto& factors = j[4][5];
+        if (!factors.is_array() || factors.size() != 4) throw std::invalid_argument("bad balance");
+        c.nutrition.storage = factors[0].get<double>();
+        c.nutrition.depletion = factors[1].get<double>();
+        c.nutrition.energy = factors[2].get<double>();
+        c.nutrition.influence = factors[3].get<double>();
+    }
     c.activity = {regionsFrom(j[5][0]), j[5][1].get<double>(), j[5][2].get<double>()}; c.sample = sampleFrom(j[6]);
     return c;
 }

@@ -8,6 +8,8 @@ using detail::require;
 using detail::validDay;
 bool valid(const NutritionRules& rules) noexcept
 {
+    for (double factor : {rules.storage, rules.depletion, rules.energy, rules.influence})
+        if (!(factor >= 0 && factor <= 2)) return false;
     return rules.mode >= NutritionMode::off && rules.mode <= NutritionMode::automatic &&
         std::isfinite(rules.basalPerDay) && rules.basalPerDay >= 0.001 && rules.basalPerDay <= 1000 &&
         std::isfinite(rules.reserveDays) && rules.reserveDays >= 0.01 && rules.reserveDays <= 10000 &&
@@ -111,17 +113,20 @@ hunger::Interval hunger::advanceInterval(const NutritionState& state, double fro
     NutritionState next{state.reserve, day};
     const auto elapsed = day - state.day;
     const double rate = demand(source, sample);
+    if (rules.depletion == 0)
+        return {next, (day - from) * rate * severity(state.reserve) * rules.influence};
+    const auto days = rules.reserveDays / rules.depletion;
     if (nutritionActive(source)) {
-        const double loss = rate * (elapsed / rules.reserveDays);
+        const double loss = rate * (elapsed / days);
         next.reserve = std::clamp(state.reserve - loss, -1.0, 1.0);
     }
-    return {next, deficitDays(state, from, day, rate, rules.reserveDays)};
+    return {next, deficitDays(state, from, day, rate, days) * rules.influence};
 }
 
 double hunger::gainScale(const NutritionState& state, NutritionSource source,
-    const SurvivalSample& sample) noexcept
+    const SurvivalSample& sample, double influence) noexcept
 {
-    return 1.0 - demand(source, sample) * severity(state.reserve);
+    return std::max(0.0, 1.0 - demand(source, sample) * severity(state.reserve) * influence);
 }
 
 NutritionState advanceNutrition(const NutritionState& state, double day,
@@ -140,7 +145,7 @@ void hunger::applyMeal(NutritionState& next, double portions, const NutritionRul
         // In Survival, ordinary hunger relief is entirely owned by Bethesda.
         // Only food observed below the stage-1 boundary adds body reserve.
         // This low-hunger gate does not inspect Bethesda's private hasBonus.
-        next.reserve = std::clamp(next.reserve + portions / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
+        next.reserve = std::clamp(next.reserve + rules.storage * portions / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
     }
 }
 
@@ -148,12 +153,12 @@ void hunger::applyEnergy(NutritionState& next, double portions, const NutritionR
     NutritionSource source)
 {
     require(detail::nonnegativeFinite(portions), "activity energy must be finite and nonnegative");
-    if (nutritionActive(source)) {
+    if (nutritionActive(source) && rules.energy > 0) {
         // Divide before multiplying and clamp against remaining reserve first,
         // so even a finite extreme integration demand cannot overflow.
         const auto remainingPortions = (next.reserve + 1.0) * rules.basalPerDay * rules.reserveDays;
-        next.reserve = portions >= remainingPortions ? -1.0 :
-            std::clamp(next.reserve - portions / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
+        next.reserve = portions >= remainingPortions / rules.energy ? -1.0 :
+            std::clamp(next.reserve - portions * rules.energy / rules.basalPerDay / rules.reserveDays, -1.0, 1.0);
     }
 }
 

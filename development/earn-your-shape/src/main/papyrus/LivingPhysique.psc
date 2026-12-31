@@ -5,6 +5,10 @@ Scriptname LivingPhysique Hidden
 Bool Function SubmitActivity(String activity, Float units = 1.0) Global Native
 
 ; 0 arms, 1 shoulders, 2 chest, 3 core, 4 back, 5 legs. Range -1..1.
+; Balance page returns preset and ten percentages. -1 selects preset, -2 resets.
+Int[] Function GetBalancePage() Global Native
+Bool Function SetBalance(Int index, Int percent) Global Native
+String[] Function GetConditionPage() Global Native
 Float Function GetCondition(Int region) Global Native
 
 ; Independent body reserve -1..1. Negative emaciation, positive fat, zero baseline.

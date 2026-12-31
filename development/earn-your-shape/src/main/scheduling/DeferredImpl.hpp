@@ -19,6 +19,7 @@ struct Deferred::Impl {
     using Due = std::multimap<Clock::time_point, ActorId>;
     struct Record {
         ActorCheckpoint checkpoint;
+        std::unique_ptr<ConditionHistory> history;
         std::uint64_t incarnation{}, revision{};
         std::uint64_t selectionSequence{};
         std::shared_ptr<const Profile> profile;

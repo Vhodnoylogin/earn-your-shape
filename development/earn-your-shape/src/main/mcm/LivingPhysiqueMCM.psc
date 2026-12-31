@@ -9,12 +9,17 @@ String[] _choices
 Int _requestSerial = 0
 Bool _restorePending = False
 Bool _menuOpen = False
+Int _presetOption = -1
+Int _resetOption = -1
+Int[] _sliders
+String[] _presets
+Int[] _balance
 Int _travelOption
 Int[] _travelRates
 String[] _travelChoices
 
 Int Function GetVersion()
-    Return 5
+    Return 6
 EndFunction
 
 Function RefreshTitle()
@@ -23,8 +28,7 @@ EndFunction
 
 Event OnConfigInit()
     RefreshTitle()
-    Pages = New String[1]
-    Pages[0] = "General"
+    SetupPages()
     InitializeChoices()
 EndEvent
 
@@ -57,6 +61,7 @@ Event OnGameReload()
     _menuOpen = False
     ; ModName can be restored from a save created before the rename.
     RefreshTitle()
+    SetupPages()
     Parent.OnGameReload()
     If _selectedMode >= 0 && _selectedMode <= 2
         ; Only a legacy save without native mode state can use this request.
@@ -156,7 +161,145 @@ Function RequestChoice(Int option, Int wanted, Bool reset = False)
     EndIf
 EndFunction
 
+Function SetupPages()
+    Pages = New String[3]
+    Pages[0] = "General"
+    Pages[1] = "Condition"
+    Pages[2] = "Balance"
+EndFunction
+
+Function ShowCondition()
+    String[] data = LivingPhysique.GetConditionPage()
+    If !data || data.Length < 33
+        If data && data.Length == 1
+            AddHeaderOption(data[0])
+        Else
+            AddHeaderOption("Waiting for player data")
+        EndIf
+        Return
+    EndIf
+    String[] zones = New String[6]
+    zones[0] = "Arms"
+    zones[1] = "Shoulders"
+    zones[2] = "Chest"
+    zones[3] = "Core"
+    zones[4] = "Back"
+    zones[5] = "Legs"
+    SetCursorFillMode(LEFT_TO_RIGHT)
+    AddTextOption("Nutrition", data[0])
+    AddTextOption("Reserve / 24h", data[1])
+    AddTextOption("Fed gain factor", data[2])
+    AddTextOption("--", "No history")
+    Int i = 0
+    While i < 6
+        SetCursorPosition(4 + (i / 2) * 12 + (i % 2))
+        SetCursorFillMode(TOP_TO_BOTTOM)
+        Int k = 3 + i * 5
+        AddHeaderOption(zones[i])
+        AddTextOption("Form / 24h", data[k])
+        AddTextOption("Load / cap", data[k + 1])
+        AddTextOption("Trained", data[k + 2])
+        AddTextOption("Grace left", data[k + 3])
+        AddTextOption("Growth", data[k + 4])
+        i += 1
+    EndWhile
+EndFunction
+
+Function ShowBalance()
+    _balance = LivingPhysique.GetBalancePage()
+    If !_balance || _balance.Length != 11
+        AddHeaderOption("Balance unavailable")
+        Return
+    EndIf
+    _presets = New String[4]
+    _presets[0] = "Slow"
+    _presets[1] = "Balanced"
+    _presets[2] = "Fast"
+    _presets[3] = "Custom"
+    String[] names = New String[10]
+    names[0] = "Muscle gain"
+    names[1] = "Muscle loss"
+    names[2] = "Grace period"
+    names[3] = "Daily cap"
+    names[4] = "Reserve gain"
+    names[5] = "Reserve loss"
+    names[6] = "Exercise cost"
+    names[7] = "Hunger impact"
+    names[8] = "Player muscle rates"
+    names[9] = "NPC muscle rates"
+    SetCursorFillMode(LEFT_TO_RIGHT)
+    _presetOption = AddMenuOption("Preset", _presets[_balance[0]])
+    _resetOption = AddTextOption("Reset all", "Balanced")
+    _sliders = New Int[10]
+    Int i = 0
+    While i < 10
+        _sliders[i] = AddSliderOption(names[i], _balance[i+1], "{0}%")
+        i += 1
+    EndWhile
+EndFunction
+
+Function ChangeBalance(Int field, Int value)
+    _requestSerial += 1
+    Int serial = _requestSerial
+    If LivingPhysique.SetBalance(field, value)
+        Utility.WaitMenuMode(0.1)
+        If serial != _requestSerial || !_menuOpen
+            Return
+        EndIf
+        Int[] actual = LivingPhysique.GetBalancePage()
+        If !actual || actual.Length != 11
+            Debug.Notification("Balance unavailable")
+        ElseIf field == -2
+            If actual[0] != 1
+                Debug.Notification("Balance reset pending")
+            EndIf
+        ElseIf actual[field + 1] != value
+            Debug.Notification("Balance change pending or declined")
+        EndIf
+    Else
+        Debug.Notification("Balance change declined")
+    EndIf
+    If _menuOpen
+        ForcePageReset()
+    EndIf
+EndFunction
+
+Event OnOptionSelect(Int option)
+    If option == _resetOption
+        ChangeBalance(-2, 0)
+    EndIf
+EndEvent
+
+Event OnOptionSliderOpen(Int option)
+    If _sliders && _sliders.Find(option) >= 0
+        SetSliderDialogStartValue(_balance[_sliders.Find(option) + 1])
+        SetSliderDialogDefaultValue(100)
+        SetSliderDialogRange(0, 200)
+        SetSliderDialogInterval(5)
+    EndIf
+EndEvent
+
+Event OnOptionSliderAccept(Int option, Float value)
+    If _sliders && _sliders.Find(option) >= 0
+        ChangeBalance(_sliders.Find(option), value as Int)
+    EndIf
+EndEvent
+
 Event OnPageReset(String page)
+    _presetOption = -1
+    _resetOption = -1
+    _sliders = None
+    _modeOption = -1
+    _scopeOption = -1
+    _travelOption = -1
+    If page == "Balance"
+        ShowBalance()
+        Return
+    EndIf
+    If page == "Condition"
+        ShowCondition()
+        Return
+    EndIf
     InitializeChoices()
     SetCursorFillMode(TOP_TO_BOTTOM)
     _modeOption = AddMenuOption("Mode", ModeLabel(LivingPhysique.GetNutritionMode()))
@@ -167,7 +310,11 @@ EndEvent
 Event OnOptionMenuOpen(Int option)
     Int current
     Int fallback = 0
-    If option == _modeOption
+    If option == _presetOption
+        SetMenuDialogOptions(_presets)
+        current = _balance[0]
+        fallback = 1
+    ElseIf option == _modeOption
         current = LivingPhysique.GetNutritionMode()
         If current < 0 || current > 2
             ; Highlight resolves legacy auto without selecting or rewriting it.
@@ -198,7 +345,9 @@ Event OnOptionMenuOpen(Int option)
 EndEvent
 
 Event OnOptionMenuAccept(Int option, Int index)
-    If option == _travelOption && index >= 0 && index < _travelRates.Length
+    If option == _presetOption
+        ChangeBalance(-1, index)
+    ElseIf option == _travelOption && index >= 0 && index < _travelRates.Length
         RequestChoice(option, index)
     ElseIf (option == _modeOption || option == _scopeOption) && index >= 0 && index <= 2
         RequestChoice(option, index)
@@ -206,13 +355,23 @@ Event OnOptionMenuAccept(Int option, Int index)
 EndEvent
 
 Event OnOptionDefault(Int option)
-    If option == _modeOption || option == _scopeOption || option == _travelOption
+    If option == _presetOption
+        ChangeBalance(-1, 1)
+    ElseIf _sliders && _sliders.Find(option) >= 0
+        ChangeBalance(_sliders.Find(option), 100)
+    ElseIf option == _modeOption || option == _scopeOption || option == _travelOption
         RequestChoice(option, 0, True)
     EndIf
 EndEvent
 
 Event OnOptionHighlight(Int option)
-    If option == _modeOption
+    If option == _presetOption
+        SetInfoText("Slow and Fast scale muscle and reserve rates to 50% and 150%. Balanced uses your installed settings. Custom recalls your slider edits.")
+    ElseIf option == _resetOption
+        SetInfoText("Restore all multipliers to 100% and clear saved custom values for this save.")
+    ElseIf _sliders && _sliders.Find(option) >= 0
+        SetInfoText("Percentage of the installed setting. Changes switch to Custom. Player and NPC rates multiply both muscle gain and loss.")
+    ElseIf option == _modeOption
         SetInfoText("Food helps maintain muscle in both body fat modes. Enable Bethesda Survival Mode to use its hunger. Default restores the installed mode.")
     ElseIf option == _scopeOption
         SetInfoText("The player, current followers or all eligible NPCs train independently. Excluding an actor pauses progress and removes this mod's morphs. Default restores your installed scope.")

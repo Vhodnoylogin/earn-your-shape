@@ -17,7 +17,7 @@ API header is used externally. RaceMenu remains a separate installation.
 
 Earn Your Shape original code and documentation: MIT (NOTICES/EarnYourShape-MIT.txt).
 The compiled plugin includes CommonLibSSE-NG under its accompanying GPL v3
-terms and exceptions. The matching source kit is EarnYourShape-0.4.0-source.zip.
+terms and exceptions. The matching source kit is EarnYourShape-0.5.0-source.zip.
 It contains the exact CommonLibSSE-NG sources and redistributable build inputs.
 Development builds must be paired with their own kit before distribution.
 https://github.com/Vhodnoylogin/earn-your-shape

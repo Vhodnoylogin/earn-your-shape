@@ -25,6 +25,9 @@ public:
     float condition(std::int32_t index, RE::FormID actor = 0x14);
     float nutritionReserve(RE::FormID actor = 0x14);
     std::string nutritionStatus(RE::FormID actor = 0x14);
+    std::vector<int> balancePage() const;
+    bool queueBalance(int index, int percent);
+    std::vector<std::string> conditionPage() const;
     std::int32_t nutritionMode() const;
     std::int32_t actorScope() const;
     std::int32_t travelInactivityPercent() const;
@@ -41,8 +44,8 @@ public:
     RE::BSEventNotifyControl ProcessEvent(const RE::PositionPlayerEvent*, RE::BSTEventSource<RE::PositionPlayerEvent>*) override;
     RE::BSEventNotifyControl ProcessEvent(const RE::TESFastTravelEndEvent*, RE::BSTEventSource<RE::TESFastTravelEndEvent>*) override;
 private:
-    enum class MenuSetting { nutrition, actors, travel };
-    bool queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore);
+    enum class MenuSetting { nutrition, actors, travel, balance };
+    bool queueMenuChoice(MenuSetting setting, std::optional<std::int32_t> choice, bool legacyRestore, int index = -1);
     Runtime();
     ~Runtime();
     struct Impl;

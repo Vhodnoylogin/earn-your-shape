@@ -67,6 +67,8 @@ void Deferred::Impl::run(std::stop_token stop) {
         const auto projectionRevision = actor.projectionRevision, token = actor.token;
         const auto& saved = actor.checkpoint;
         Physiology candidate{saved.state, saved.observation, saved.active, saved.pauseDay};
+        std::optional<ConditionHistory> history;
+        if (actor.history) history.emplace(*actor.history);
         const auto count = std::min(saved.pending.size(), options.batchEvents);
         static_assert(std::is_nothrow_copy_assignable_v<DeferredCommand> && std::is_nothrow_move_assignable_v<DeferredCommand>);
         std::copy_n(saved.pending.begin(), count, batch.begin());
@@ -86,7 +88,14 @@ void Deferred::Impl::run(std::stop_token stop) {
         std::unique_ptr<DeferredResult> prepared;
         bool success = true;
         try {
-            for (const auto& command : std::span{batch}.first(consumed)) apply(candidate, command);
+            for (const auto& command : std::span{batch}.first(consumed)) {
+                apply(candidate, command);
+                if (!history) continue;
+                if (command.kind == CommandKind::activity ||
+                    (command.kind == CommandKind::fastTravel && command.travel.onFoot))
+                    history->exercise(command.day, command.units, command.activity);
+                history->observe(candidate.state);
+            }
             if (candidate.active && profile) {
                 prepared = std::make_unique<DeferredResult>();
                 prepared->id = id; prepared->incarnation = jobIncarnation;
@@ -119,6 +128,7 @@ void Deferred::Impl::run(std::stop_token stop) {
             cv.notify_all(); continue;
         }
         current.retryAfter = Clock::time_point::min();
+        if (current.history && history) *current.history = *history;
         current.checkpoint.state = candidate.state; current.checkpoint.observation = candidate.observation;
         current.checkpoint.active = candidate.active; current.checkpoint.pauseDay = candidate.pauseDay;
         current.checkpoint.committedSequence = committedSequence;

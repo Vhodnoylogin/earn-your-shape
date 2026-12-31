@@ -7,6 +7,7 @@ DeferredCommand Runtime::Impl::boundary(double day, ActorId id, std::optional<Su
     command.day = day;
     command.rules = config->settings.rules;
     command.nutrition = config->settings.nutrition;
+    menu.balance.apply(command.rules, command.nutrition, id == playerID);
     if (observation) command.sample = *observation;
     else {
         if (id == playerID) playerSurvival = survivalSample();
@@ -151,6 +152,8 @@ void Runtime::Impl::drainObservations(std::size_t maximum, double budget, double
                 command.day = capturedDay;
                 if (!inbox.prepareFood(command))
                     throw std::logic_error("Invalid food observation");
+                // The receipt pins file rules. Balance cannot change until the inbox drains.
+                menu.balance.applyFood(command.nutrition);
                 projections[count] = {receipt.actor, actor, command.sample};
                 commands[count++] = {receipt.actor, std::move(command)};
             }

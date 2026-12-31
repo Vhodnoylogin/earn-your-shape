@@ -22,7 +22,7 @@ State simulate(const State& state, double day, const Rules& rules,
 
     if (const auto* exercise = std::get_if<Exercise>(&action)) {
         const auto& activity = exercise->activity;
-        const auto gainScale = hunger::gainScale(reserve, source, current);
+        const auto gainScale = hunger::gainScale(reserve, source, current, nutrition.influence);
         fitness::applyLoad(next.regions, next.day, exercise->units * activity.scale, activity.weights, rules, gainScale);
         const auto energy = exercise->units * activity.energyPerUnit;
         hunger::applyEnergy(next.nutrition, energy, nutrition, source);
@@ -31,7 +31,7 @@ State simulate(const State& state, double day, const Rules& rules,
         // The calendar already accounts for hunger. Only fitness gets the
         // estimated walk. A deficit still limits gains, just as for real steps.
         fitness::applyLoad(next.regions, day, travel->walkingSeconds() * travel->walk.scale,
-            travel->walk.weights, rules, hunger::gainScale(reserve, source, current));
+            travel->walk.weights, rules, hunger::gainScale(reserve, source, current, nutrition.influence));
     } else if (const auto* meal = std::get_if<Meal>(&action)) {
         hunger::applyMeal(next.nutrition, meal->portions, nutrition, source, current);
     }

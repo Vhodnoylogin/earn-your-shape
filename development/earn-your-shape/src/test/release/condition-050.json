@@ -1,0 +1,129 @@
+{
+  "package": "EarnYourShape-0.5.0-SE.zip",
+  "sha256": "4982e09b5afc0a97df9321fb40c38245645aaf8088d9d7cc0b08b459c0254ddd",
+  "fomod": [
+    "0.0.0 Muscle only",
+    "0.1.1 SkyUI"
+  ],
+  "autotest": "0.7.0",
+  "devbench": "1.44.0",
+  "queue": "0.6.0",
+  "se": {
+    "run": "20261231-015810-972890",
+    "steps": 98,
+    "assertions": 76,
+    "vfsEntries": 25,
+    "planSha256": "a816148ebb5b2678d3a709eb0d17e4f1a4871d99a329c68c5d44793f45e4c373",
+    "inputs": {
+      "RaceMenu NG": {
+        "version": "0.5.0.0",
+        "installationFile": "RaceMenu Anniversary Edition v0-5-0-0-b6 - Release.7z",
+        "sha256": "d87e37df752a545ae356ab59a6d188e5f6f6314bb8a87c9d195e8f9b2e1d500e"
+      },
+      "HIMBO": {
+        "version": "5.8.0.0",
+        "installationFile": "01b) HIMBO V5 - Core (Nude SOS or TNG for Obody)-46311-5-8-1772908604.7z",
+        "sha256": "127417f14677e26b61d3dc418ad95350e398d3f68e48cdd28ba76bac1016c914"
+      },
+      "XP32 Maximum Skeleton Special Extended": {
+        "version": "f5.07",
+        "installationFile": "XP32 Maximum Skeleton Special Extended 1988 5.07 2026-12-13T09-59Z bqv3tI135.7z",
+        "sha256": "649032b2dd5746715b00de83066b37904afd70abca7ddc379eaf4e7c1faf26ea"
+      },
+      "BodySlide Output - NeverNude": {
+        "version": "d2026.10.31.0",
+        "installationFile": "BodySlide Output - CLAW NeverNude Photography.zip",
+        "sha256": "1f1742dedd2aff8eac56c81c089d61bb886e53525a00f3ffbf523629d629b504"
+      },
+      "test_EYS_Observation": {
+        "version": "d2026.12.30.0",
+        "installationFile": "test_EYS_Observation.zip",
+        "sha256": "2a4208765eb62ef90deda7b3c02191bb8a026610aa72be21ddbbcc3dcc2ac7d6"
+      },
+      "SkyUI": {
+        "version": "6.11.0.0",
+        "installationFile": "SkyUI-12604-6-11-1778020881.zip",
+        "sha256": "4eb0c9fc5241e5c3dd2fd773ee8a89627c924bf4445cf70373d3a4c7c4393ff1"
+      },
+      "Address Library for SKSE Plugins": {
+        "version": "13.0.0.0",
+        "installationFile": "Address Library All in One (1.7.104.0) v13 32444 13 2026-08-27T15-29Z Ae46W7Fw2.zip",
+        "sha256": "be0c7c07fb63fd1c1403690d4797c7a8fdf8799118acceb605f285d7b0ee055f"
+      },
+      "Realm of Lorkhan - Freeform Alternate Start": {
+        "version": "4.2.0.0",
+        "installationFile": "Realm of Lorkhan-18223-4-2-1715729998.7z",
+        "sha256": "c20c24e3f3314fa1e96aa212508d4dbeee03a4b4c0ec21bc67cfd15337c9ba77"
+      }
+    }
+  },
+  "vr": {
+    "run": "20261231-021515-6e73b9",
+    "steps": 98,
+    "assertions": 76,
+    "vfsEntries": 29,
+    "planSha256": "db861627fedad7641af88a9ec76a68a0ae5f9d23b56e4f8e6096d027d6135592",
+    "inputs": {
+      "RaceMenu 0.4.20.0 - VR resources": {
+        "version": "0.4.20.0",
+        "installationFile": "1_RaceMenu Anniversary Edition v0-4-20-0-19080-0-4-20-0-1776620918.7z",
+        "sha256": "e0f5e923f1eaaefefcb0a98822df091c5b96b010d2df2b52dc377aae539097da"
+      },
+      "RacemenuVR": {
+        "version": "0.5.0.0",
+        "installationFile": "RacemenuVR 0.5-156898-0-5-1755251470.7z",
+        "sha256": "ea0033fc30c15c5f3f0f0b5e249294161fe757b3b74694cb5648edfe70943c08"
+      },
+      "Caliente's Beautiful Bodies Enhancer -CBBE-": {
+        "version": "2.0.3.0",
+        "installationFile": "Caliente's Beautiful Bodies Enhancer CBBE - v2.0.3-198-2-0-3-1712683181.7z",
+        "sha256": "97ec02715ff60465e6e888cc449df856ad712508edb5af31cad2db098987a216"
+      },
+      "XP32 Maximum Skeleton Special Extended": {
+        "version": "f5.07",
+        "installationFile": "XP32 Maximum Skeleton Special Extended 1988 5.07 2026-12-13T09-59Z bqv3tI135.7z",
+        "sha256": "649032b2dd5746715b00de83066b37904afd70abca7ddc379eaf4e7c1faf26ea"
+      },
+      "Skyrim VR Tools": {
+        "version": "2.3.0.0-BETA",
+        "installationFile": "1_SkyrimVRTools-27782-2-3-BETA-1590789255.zip",
+        "sha256": "e86446fbc20d96c1b40ccae7431ba860105e6b97cdebc178cc97f035504bb01a"
+      },
+      "SkyUI - VR": {
+        "version": "1.2.2.0",
+        "installationFile": "SkyUI VR-91535-1-2-2-1684306071.7z",
+        "sha256": "a26c20d4237d3df7e64ef3a397e5e7c35d3629a534825089d8479a2bde8e80b8"
+      },
+      "Crash Logger": {
+        "version": "1.25.0.0",
+        "installationFile": "CrashLogger 59818 1.25.0 2026-08-21T09-21Z yIjvuh041.7z",
+        "sha256": "ce8592d60a2394bc05874d4cc759d3513686c3e26f841fe831a98c9d66fa979c"
+      },
+      "Realm of Lorkhan - Freeform Alternate Start": {
+        "version": "4.2.0.0",
+        "installationFile": "Realm of Lorkhan-18223-4-2-1715729998.7z",
+        "sha256": "c20c24e3f3314fa1e96aa212508d4dbeee03a4b4c0ec21bc67cfd15337c9ba77"
+      },
+      "Skyrim VR ESL Support": {
+        "version": "1.3.2.0",
+        "installationFile": "Skyrim VR ESL-106712-1-3-2-1773195184.7z",
+        "sha256": "f432da9b073b9edea39b368c9c0028d876208b531eacc1d367d68ff0e1e073f1"
+      },
+      "VR Address Library for SKSEVR": {
+        "version": "0.328.0.0",
+        "installationFile": "VR Address Library 58101 0.328.0 2026-12-27T17-53Z 6Xybdt04p.7z",
+        "sha256": "d17c093be1c4c053df4b83a5b85d1731705327a1748b4582a7b47a08e1660130"
+      },
+      "Skyrim Script Extender for VR (SKSEVR)": {
+        "version": "2.0.12.0",
+        "installationFile": "1_Skyrim Script Extender for VR (SKSEVR)-30457-2-0-12-1715212974.7z",
+        "sha256": "f03df5d8663f2c9a781f830fb0809c63a9a0e3b626d6d1a96e38493f81a3c9ad"
+      },
+      "test_EYS_Observation050": {
+        "version": "d2026.12.30.0",
+        "installationFile": "test_EYS_Observation.zip",
+        "sha256": "2a4208765eb62ef90deda7b3c02191bb8a026610aa72be21ddbbcc3dcc2ac7d6"
+      }
+    }
+  }
+}
